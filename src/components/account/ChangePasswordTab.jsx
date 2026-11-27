@@ -28,8 +28,8 @@ export const ChangePasswordTab = ({ onDone }) => {
 
   return (
     <Card style={{ maxWidth: 420 }}>
-      <h3 style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 800, color: T.green }}>Change Password</h3>
-      <p style={{ margin: '0 0 18px', fontSize: 12, color: T.muted }}>
+      <h2 style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 600, color: T.green }}>Change Password</h2>
+      <p style={{ margin: '0 0 18px', fontSize: 13, color: T.muted }}>
         You'll be logged out of all devices and need to sign in again after this.
       </p>
       <form onSubmit={submit}>
@@ -48,7 +48,7 @@ export const ChangePasswordTab = ({ onDone }) => {
           <input id="changepasswordtab-f3" type="password" required style={inputStyle} value={form.confirmPassword}
             onChange={e => setForm(f => ({ ...f, confirmPassword: e.target.value }))} />
         </div>
-        {error && <p style={{ color: T.danger, fontSize: 12, marginBottom: 12 }}>{error}</p>}
+        {error && <p style={{ color: T.danger, fontSize: 13, marginBottom: 12 }}>{error}</p>}
         <Btn type="submit" variant="primary" disabled={busy} style={{ width: '100%' }}>
           {busy ? 'Updating…' : 'Update Password'}
         </Btn>

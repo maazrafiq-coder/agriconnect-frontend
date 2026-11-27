@@ -6,8 +6,8 @@ import { money, describeTerms } from '../../lib/paymentTerms';
 import { roundTotal } from './charges';
 import { fmtDateTime } from './transportStatus';
 
-const row = { display: 'flex', justifyContent: 'space-between', gap: 10, padding: '3px 0', fontSize: 12.5 };
-const head = { fontSize: 11, fontWeight: 800, color: T.muted, letterSpacing: 0.4, margin: '10px 0 4px' };
+const row = { display: 'flex', justifyContent: 'space-between', gap: 10, padding: '3px 0', fontSize: 13 };
+const head = { fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, margin: '10px 0 4px' };
 
 // round: { price, additionalCharges, totalPrice?, estimatedPickup, estimatedArrival, vehicleDetails, paymentTerms, conditions }
 // compact: one-line payment terms (history); otherwise the full instalment table
@@ -19,7 +19,7 @@ export default function RoundDetails({ round, compact = false, showPayment = tru
     <div data-testid="round-details">
       <div style={row}><span>Base freight</span><strong>{money(round.price)}</strong></div>
       {charges.map((c, i) => <div key={i} style={row}><span>{c.label}</span><span>{money(c.amount)}</span></div>)}
-      <div style={{ ...row, borderTop: `1px solid ${T.border}`, marginTop: 3, paddingTop: 6, fontWeight: 800, fontSize: 14 }}>
+      <div style={{ ...row, borderTop: `1px solid ${T.border}`, marginTop: 3, paddingTop: 6, fontWeight: 600, fontSize: 14 }}>
         <span>Total price</span><span data-testid="round-total">{money(total)}</span>
       </div>
       {(round.estimatedPickup || round.estimatedArrival || round.vehicleDetails) && (
@@ -32,7 +32,7 @@ export default function RoundDetails({ round, compact = false, showPayment = tru
       {showPayment && (
         <>
           <div style={head}>PAYMENT TERMS</div>
-          {compact ? <div style={{ fontSize: 12, fontWeight: 700 }}>{describeTerms(round.paymentTerms)}</div> : <PaymentTermsView terms={round.paymentTerms} total={total} />}
+          {compact ? <div style={{ fontSize: 12, fontWeight: 600 }}>{describeTerms(round.paymentTerms)}</div> : <PaymentTermsView terms={round.paymentTerms} total={total} />}
         </>
       )}
       {round.conditions && (

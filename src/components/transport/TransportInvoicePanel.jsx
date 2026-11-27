@@ -14,14 +14,15 @@ import {
 import { money, describeTerms } from '../../lib/paymentTerms';
 import { fmtDate } from './transportStatus';
 
+import Icon from '../ui/Icon';
 const INVOICE_STATUS = {
-  ISSUED:            { label: 'Awaiting payment',  bg: '#FEF3C7', c: '#92400E' },
-  PAYMENT_SUBMITTED: { label: 'Payment submitted', bg: '#DBEAFE', c: '#1E40AF' },
-  PAYMENT_CONFIRMED: { label: 'Paid',              bg: '#DCFCE7', c: '#166534' },
-  VOID:              { label: 'Void',              bg: '#F3F4F6', c: '#4B5563' },
+  ISSUED:            { label: 'Awaiting payment',  bg: '#FBF4E3', c: '#7A5208' },
+  PAYMENT_SUBMITTED: { label: 'Payment submitted', bg: '#EDF2F7', c: '#2F5D8A' },
+  PAYMENT_CONFIRMED: { label: 'Paid',              bg: '#EAF1EB', c: '#1F5E3F' },
+  VOID:              { label: 'Void',              bg: '#F2F5F1', c: '#4C5A52' },
 };
 const ISSUABLE = ['DELIVERED', 'COMPLETED', 'DISPUTED'];
-const input = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
+const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
 const min5 = (_s, reason) => (reason.length < 5 ? 'Please write at least 5 characters.' : null);
 
 export default function TransportInvoicePanel({ request, role, onChanged }) {
@@ -58,20 +59,20 @@ export default function TransportInvoicePanel({ request, role, onChanged }) {
 
   return (
     <div data-testid="transport-invoices">
-      {loadError && <div role="alert" style={{ color: T.danger, fontSize: 12, marginBottom: 6 }}>⚠ {loadError}</div>}
+      {loadError && <div role="alert" style={{ color: T.danger, fontSize: 12, marginBottom: 6 }}><Icon name="warning" /> {loadError}</div>}
       {invoices.map(inv => {
         const st = INVOICE_STATUS[inv.status] || INVOICE_STATUS.ISSUED;
         const isLive = inv.status !== 'VOID';
         return (
           <div key={inv.id} data-testid="transport-invoice-card" data-focus-id={inv.id} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: '10px 12px', marginBottom: 8, background: isLive ? '#fff' : T.surface, opacity: isLive ? 1 : 0.8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <div style={{ fontWeight: 800 }}>{inv.invoiceNumber}{inv.version > 1 ? ` (v${inv.version})` : ''}</div>
-              <span style={{ background: st.bg, color: st.c, padding: '2px 8px', borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{st.label}</span>
+              <div style={{ fontWeight: 600 }}>{inv.invoiceNumber}{inv.version > 1 ? ` (v${inv.version})` : ''}</div>
+              <span style={{ background: st.bg, color: st.c, padding: '2px 8px', borderRadius: 10, fontSize: 12, fontWeight: 600 }}>{st.label}</span>
             </div>
             {(inv.orderNumber || request.transportOrderRef) && <div data-testid="invoice-order" style={{ fontSize: 12, margin: '4px 0' }}>Transport order: <strong>{inv.orderNumber || request.transportOrderRef}</strong></div>}
             {inv.description && <div style={{ margin: '4px 0', fontSize: 12 }}>{inv.description}</div>}
             {(inv.paymentTermsSnapshot || request.paymentTermsSnapshot) && <div data-testid="invoice-terms" style={{ fontSize: 12, margin: '4px 0' }}>Payment terms: {describeTerms(inv.paymentTermsSnapshot || request.paymentTermsSnapshot)}</div>}
-            <div style={{ fontWeight: 800 }}>{provider ? 'Requester owes' : 'Amount due'}: {money(inv.amount)}
+            <div style={{ fontWeight: 600 }}>{provider ? 'Requester owes' : 'Amount due'}: {money(inv.amount)}
               {isLive && inv.status !== 'PAYMENT_CONFIRMED' && (inv.dueDate
                 ? <span style={{ fontWeight: 400, color: T.muted }}> · due {fmtDate(inv.dueDate)}</span>
                 : <span data-testid="invoice-due-rule" style={{ fontWeight: 400, color: T.muted }}> · Per payment terms</span>)}
@@ -81,9 +82,9 @@ export default function TransportInvoicePanel({ request, role, onChanged }) {
             {inv.paymentReference && ['PAYMENT_SUBMITTED', 'PAYMENT_CONFIRMED'].includes(inv.status) && (
               <div style={{ marginTop: 6, fontSize: 12 }}>Payment reference: <strong>{inv.paymentReference}</strong>{inv.paymentNote ? ` — ${inv.paymentNote}` : ''}</div>
             )}
-            {disputed && isLive && inv.status === 'ISSUED' && <div style={{ marginTop: 6, fontSize: 12, color: '#991B1B' }}>This shipment is under dispute{provider ? '' : ' - payment can be submitted once it is resolved'}.</div>}
+            {disputed && isLive && inv.status === 'ISSUED' && <div style={{ marginTop: 6, fontSize: 12, color: '#9B2C24' }}>This shipment is under dispute{provider ? '' : ' - payment can be submitted once it is resolved'}.</div>}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-              {isLive && <Btn variant="ghost" size="sm" onClick={() => openPdf(inv)}>📄 Invoice PDF</Btn>}
+              {isLive && <Btn variant="ghost" size="sm" onClick={() => openPdf(inv)}><Icon name="document" /> Invoice PDF</Btn>}
               {!provider && inv.status === 'ISSUED' && !disputed && <Btn variant="primary" size="sm" onClick={() => setDialog({ kind: 'submit', invoice: inv })}>I've paid — submit payment</Btn>}
               {provider && inv.status === 'PAYMENT_SUBMITTED' && (
                 <>
@@ -101,7 +102,7 @@ export default function TransportInvoicePanel({ request, role, onChanged }) {
           </div>
         );
       })}
-      {pdfError && <div role="alert" style={{ color: T.danger, margin: '4px 0', fontSize: 12 }}>⚠ {pdfError}</div>}
+      {pdfError && <div role="alert" style={{ color: T.danger, margin: '4px 0', fontSize: 12 }}><Icon name="warning" /> {pdfError}</div>}
       {provider && !live && ISSUABLE.includes(request.status) && (
         <Btn variant="primary" size="sm" onClick={() => setDialog({ kind: 'issue' })}>Issue invoice</Btn>
       )}
@@ -126,9 +127,9 @@ export default function TransportInvoicePanel({ request, role, onChanged }) {
           initialState={{ reference: '', note: '' }}
           renderFields={(state, set) => (
             <>
-              <label htmlFor="tpay-ref" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Payment reference *</label>
+              <label htmlFor="tpay-ref" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>Payment reference *</label>
               <input id="tpay-ref" value={state.reference} onChange={e => set({ reference: e.target.value })} placeholder="Bank transfer / cheque / receipt number" style={{ ...input, marginBottom: 8 }} />
-              <label htmlFor="tpay-note" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Note (optional)</label>
+              <label htmlFor="tpay-note" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>Note (optional)</label>
               <input id="tpay-note" value={state.note} onChange={e => set({ note: e.target.value })} style={input} />
             </>
           )}

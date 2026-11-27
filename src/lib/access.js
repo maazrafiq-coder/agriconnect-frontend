@@ -8,31 +8,31 @@ export const APPROVED = 'APPROVED';
 
 const STATES = {
   SUBMITTED: {
-    tone: 'info', label: 'Under review', icon: '⏳',
+    tone: 'info', label: 'Under review', icon: 'pending',
     title: 'Your account is waiting for admin approval',
     message: 'You can browse the marketplace and your documents are with our team. Making offers, listing, booking and other transactions unlock once you are approved — you do not need to register again.',
     cta: { label: 'View my verification status', to: '/account' },
   },
   RECOMMENDED: {
-    tone: 'info', label: 'Final review', icon: '⏳',
+    tone: 'info', label: 'Final review', icon: 'pending',
     title: 'Your account is in final review',
     message: 'A moderator has reviewed your registration and recommends approval. An admin gives the final decision; transactions unlock as soon as it is approved.',
     cta: { label: 'View my verification status', to: '/account' },
   },
   INFO_REQUESTED: {
-    tone: 'warn', label: 'Action needed', icon: '✉️',
+    tone: 'warn', label: 'Action needed', icon: 'mail',
     title: 'The review team needs more information from you',
     message: 'Please read the request and reply. Until your account is approved you can browse, but not transact.',
     cta: { label: 'Open the request and reply', to: '/account' },
   },
   REJECTED: {
-    tone: 'danger', label: 'Not approved', icon: '⛔',
+    tone: 'danger', label: 'Not approved', icon: 'ban',
     title: 'Your registration was not approved',
     message: 'You can still browse the marketplace. Read the reason on your account page; you can upload corrected documents there to have it reviewed again.',
     cta: { label: 'See the reason and next steps', to: '/account' },
   },
   PENDING: {
-    tone: 'info', label: 'Verify phone', icon: '📱',
+    tone: 'info', label: 'Verify phone', icon: 'phone',
     title: 'Please finish verifying your phone number',
     message: 'Complete the OTP step to continue your registration.',
     cta: null,

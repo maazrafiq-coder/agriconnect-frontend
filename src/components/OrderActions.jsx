@@ -5,6 +5,7 @@ import ConfirmDialog from './ui/ConfirmDialog';
 import { apiUpdateOrderStatus } from '../lib/api';
 import T from '../theme';
 
+import Icon from './ui/Icon';
 // Which moves each party may make from each order status. This mirrors the
 // backend state machine (ORDER_TRANSITIONS in offers.service.ts) — the
 // server is the authority; this only decides which buttons to show.
@@ -43,7 +44,7 @@ export default function OrderActions({ order, role, onChanged }) {
   const orderId = order._raw?.id || order.id;
 
   if (order.status === 'disputed') {
-    return <span style={{ fontSize: 11, color: '#B91C1C', fontWeight: 700 }}>⚖️ Under dispute — an admin will review it</span>;
+    return <span style={{ fontSize: 12, color: '#9B2C24', fontWeight: 600 }}><Icon name="scale" /> Under dispute — an admin will review it</span>;
   }
   const actions = ACTIONS[role]?.[order.status] || [];
   if (!actions.length) return null;
@@ -67,7 +68,7 @@ export default function OrderActions({ order, role, onChanged }) {
           <Btn key={a[0]} variant={a[2]} size="sm" disabled={busy} onClick={() => click(a)}>{a[1]}</Btn>
         ))}
       </div>
-      {error && <div style={{ fontSize: 11, color: T.danger, maxWidth: 260, textAlign: 'right' }}>{error}</div>}
+      {error && <div style={{ fontSize: 12, color: T.danger, maxWidth: 260, textAlign: 'right' }}>{error}</div>}
       {confirming && (
         <ConfirmDialog
           title={confirming[1]}

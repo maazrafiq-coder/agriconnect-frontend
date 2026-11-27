@@ -21,15 +21,16 @@ import { money } from '../lib/paymentTerms';
 import { roundTotal } from './transport/charges';
 import T from '../theme';
 
+import Icon from './ui/Icon';
 export { TRANSPORT_STATUS };
 
 export function StatusPill({ status }) {
-  const s = TRANSPORT_STATUS[status] || { l: status, bg: '#F3F4F6', c: '#6B7280' };
-  return <span style={{ background: s.bg, color: s.c, padding: '3px 9px', borderRadius: 8, fontSize: 10, fontWeight: 700 }}>{s.l}</span>;
+  const s = TRANSPORT_STATUS[status] || { l: status, bg: '#F2F5F1', c: '#66736B' };
+  return <span style={{ background: s.bg, color: s.c, padding: '3px 9px', borderRadius: 8, fontSize: 12, fontWeight: 600 }}>{s.l}</span>;
 }
 
 const section = { marginTop: 12, borderTop: `1px solid ${T.border}`, paddingTop: 10 };
-const h = { fontSize: 11, fontWeight: 800, color: T.muted, letterSpacing: 0.4, marginBottom: 6 };
+const h = { fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, marginBottom: 6 };
 
 export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged }) {
   const [dialog, setDialog] = useState(null);
@@ -51,46 +52,46 @@ export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
         <div>
           {r.transportOrderRef && (
-            <div data-testid="transport-order-ref" style={{ fontSize: 13, fontWeight: 800, color: T.text, marginBottom: 2 }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: T.muted, letterSpacing: 0.4, textTransform: 'uppercase' }}>Transport order </span>{r.transportOrderRef}
+            <div data-testid="transport-order-ref" style={{ fontSize: 13, fontWeight: 600, color: T.text, marginBottom: 2 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, textTransform: 'uppercase' }}>Transport order </span>{r.transportOrderRef}
             </div>
           )}
-          <div style={{ fontWeight: 800, fontSize: 14, color: T.green }}>{r.from} → {r.to}</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: T.green }}>{r.from} → {r.to}</div>
           <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>
-            {r.requestRef && <span data-testid="request-ref"><span style={{ fontSize: 10, fontWeight: 700 }}>Request ref </span><strong style={{ color: T.text }}>{r.requestRef}</strong> · </span>}
+            {r.requestRef && <span data-testid="request-ref"><span style={{ fontSize: 12, fontWeight: 600 }}>Request ref </span><strong style={{ color: T.text }}>{r.requestRef}</strong> · </span>}
             {counterpart}
             {r.requiredDate ? ` · Needed by ${r.requiredDate}` : ''}
             {r.cargo ? ` · ${r.cargo}` : ''}{r.weight ? ` · ${r.weight} t` : ''}
           </div>
-          {r.orderRef && <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>Marketplace order {r.orderRef}{r.orderProduct ? ` · ${r.orderProduct}` : ''}</div>}
+          {r.orderRef && <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>Marketplace order {r.orderRef}{r.orderProduct ? ` · ${r.orderProduct}` : ''}</div>}
         </div>
         <StatusPill status={r.status} />
       </div>
 
       {/* ── price on the table ── */}
       {r.status === 'REQUESTED' && (
-        <div style={{ marginTop: 10, fontSize: 12.5, color: T.muted }}>
+        <div style={{ marginTop: 10, fontSize: 13, color: T.muted }}>
           {requester ? (r.provider ? 'Waiting for the transporter to send a quote.' : 'Send this request to a transporter from the Transport page.') : 'This customer is waiting for your quote.'}
         </div>
       )}
       {r.status === 'QUOTED' && cur && (
-        <div data-testid="current-round" style={{ background: '#EFF6FF', borderRadius: 8, padding: '10px 14px', marginTop: 12 }}>
-          <div style={{ fontSize: 11, color: T.muted }}>{cur.proposerRole === 'PROVIDER' ? (requester ? "Transporter's quote" : 'Your quote') : (requester ? 'Your counter-offer' : "Requester's counter-offer")} · round {cur.roundNo}</div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: '#0891B2' }}>{money(curTotal)}</div>
-          {cur.additionalCharges?.length > 0 && <div style={{ fontSize: 11, color: T.muted }}>Base {money(cur.price)}{cur.additionalCharges.map(c => ` + ${c.label} ${money(c.amount)}`).join('')}</div>}
+        <div data-testid="current-round" style={{ background: '#EDF2F7', borderRadius: 8, padding: '10px 14px', marginTop: 12 }}>
+          <div style={{ fontSize: 12, color: T.muted }}>{cur.proposerRole === 'PROVIDER' ? (requester ? "Transporter's quote" : 'Your quote') : (requester ? 'Your counter-offer' : "Requester's counter-offer")} · round {cur.roundNo}</div>
+          <div style={{ fontSize: 20, fontWeight: 600, color: '#2F5D8A' }}>{money(curTotal)}</div>
+          {cur.additionalCharges?.length > 0 && <div style={{ fontSize: 12, color: T.muted }}>Base {money(cur.price)}{cur.additionalCharges.map(c => ` + ${c.label} ${money(c.amount)}`).join('')}</div>}
           {cur.estimatedPickup && <div style={{ fontSize: 12, color: T.muted }}>Estimated pickup: {new Date(cur.estimatedPickup).toLocaleString('en-PK')}</div>}
           {cur.estimatedArrival && <div style={{ fontSize: 12, color: T.muted }}>Estimated arrival: {r.eta || new Date(cur.estimatedArrival).toLocaleString('en-PK')}</div>}
           {cur.vehicleDetails && <div style={{ fontSize: 12, color: T.muted }}>Vehicle: {cur.vehicleDetails}</div>}
           {cur.message && <div style={{ fontSize: 12, color: T.text, marginTop: 4 }}>“{cur.message}”</div>}
           {waiting && <div style={{ fontSize: 12, color: T.muted, marginTop: 6 }}>Waiting for the {requester ? 'transporter' : 'requester'} to respond.</div>}
-          {cur.expiresAt && <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>Valid until {new Date(cur.expiresAt).toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>}
+          {cur.expiresAt && <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>Valid until {new Date(cur.expiresAt).toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>}
         </div>
       )}
       {r.status === 'QUOTED' && !cur && r.quotedPrice != null && (
         // older payloads without rounds: show the legacy single quote
-        <div style={{ background: '#EFF6FF', borderRadius: 8, padding: '10px 14px', marginTop: 12 }}>
-          <div style={{ fontSize: 11, color: T.muted }}>Provider's quote</div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: '#0891B2' }}>{money(r.quotedPrice)}</div>
+        <div style={{ background: '#EDF2F7', borderRadius: 8, padding: '10px 14px', marginTop: 12 }}>
+          <div style={{ fontSize: 12, color: T.muted }}>Provider's quote</div>
+          <div style={{ fontSize: 20, fontWeight: 600, color: '#2F5D8A' }}>{money(r.quotedPrice)}</div>
         </div>
       )}
 
@@ -114,12 +115,12 @@ export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged 
           {r.agreedCharges?.length > 0 && <div style={{ color: T.muted }}>Includes {r.agreedCharges.map(c => `${c.label} ${money(c.amount)}`).join(', ')}</div>}
           {r.paymentTermsSnapshot && (
             <div data-testid="agreed-terms" style={{ margin: '4px 0' }}>
-              <div style={{ fontSize: 10, fontWeight: 800, color: T.muted, letterSpacing: 0.4 }}>AGREED PAYMENT TERMS</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4 }}>Agreed payment terms</div>
               <PaymentTermsView terms={r.paymentTermsSnapshot} total={r.agreedPrice} compact />
             </div>
           )}
           {r.agreedConditions && <div data-testid="agreed-conditions">Conditions: {r.agreedConditions}</div>}
-          {r.currentLocation && <div>📍 Last known location: {r.currentLocation}</div>}
+          {r.currentLocation && <div><Icon name="pin" /> Last known location: {r.currentLocation}</div>}
           {r.eta && r.status !== 'DELIVERED' && live && <div>ETA: {r.eta}</div>}
           <div data-testid="driver-details">
             {r.driverName
@@ -135,19 +136,19 @@ export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged 
             </div>
           )}
           {r.acknowledgedAt && <div>Delivery acknowledged: {r.acknowledgedAt}</div>}
-          <a href={`/track/${r.id}`} style={{ color: '#0891B2', fontWeight: 700, fontSize: 12 }} title={trackUrl}>Open tracking page →</a>
+          <a href={`/track/${r.id}`} style={{ color: '#2F5D8A', fontWeight: 600, fontSize: 12 }} title={trackUrl}>Open tracking page</a>
         </div>
       )}
       {!requester && live && <div style={{ marginTop: 8 }}><Btn variant="secondary" size="sm" onClick={() => setDialog('tracking')}>Update tracking & driver</Btn></div>}
 
       {requester && r.status === 'DELIVERED' && (
-        <div style={{ background: '#F0FDF4', borderRadius: 8, padding: '10px 14px', marginTop: 12 }}>
-          <div style={{ fontSize: 12.5, marginBottom: 8 }}>The transporter marked this delivered. Please check the goods, then confirm receipt — or raise a dispute below if something is wrong.</div>
+        <div style={{ background: '#F1F6F2', borderRadius: 8, padding: '10px 14px', marginTop: 12 }}>
+          <div style={{ fontSize: 13, marginBottom: 8 }}>The transporter marked this delivered. Please check the goods, then confirm receipt — or raise a dispute below if something is wrong.</div>
           <Btn variant="primary" size="sm" disabled={!r.canAcknowledge} onClick={() => setDialog('acknowledge')}>Acknowledge delivery</Btn>
         </div>
       )}
       {r.status === 'DISPUTED' && (
-        <div role="status" style={{ background: '#FEF2F2', borderRadius: 8, padding: '10px 14px', marginTop: 12, fontSize: 12.5, color: '#991B1B' }}>
+        <div role="status" style={{ background: '#FBEEEC', borderRadius: 8, padding: '10px 14px', marginTop: 12, fontSize: 13, color: '#9B2C24' }}>
           This shipment is under dispute. It can’t be acknowledged and payment can’t be submitted until an admin resolves it.
         </div>
       )}

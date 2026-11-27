@@ -13,6 +13,7 @@ import { inputStyle } from './shared';
 import useConfirm from '../ui/useConfirm';
 import { notify } from '../../lib/notify';
 
+import Icon from '../ui/Icon';
 // ─── UNITS PANEL ────────────────────────────────────────────────────────────
 export function UnitsPanel() {
   const [units, setUnits] = useState([]);
@@ -36,14 +37,14 @@ export function UnitsPanel() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <p style={{ fontSize: 12, color: T.muted, margin: 0 }}>
+        <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>
           {globalUnits.length} global units (apply to all categories) · {scopedUnits.length} category-specific
         </p>
         <Btn variant="gold" onClick={() => setAddModal(true)}>+ Add Unit</Btn>
       </div>
 
       <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: T.green, marginBottom: 8 }}>🌐 Global — available for every category</div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: T.green, marginBottom: 8 }}><Icon name="globe" /> Global — available for every category</div>
         <UnitGrid list={globalUnits} onEdit={setEditModal} setUnits={setUnits} />
       </div>
 
@@ -52,7 +53,7 @@ export function UnitsPanel() {
         if (list.length === 0) return null;
         return (
           <div key={cat.id} style={{ marginBottom: 20 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: T.green, marginBottom: 8 }}>{cat.icon} {cat.name}-specific</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: T.green, marginBottom: 8 }}><Icon name={cat.icon} /> {cat.name}-specific</div>
             <UnitGrid list={list} onEdit={setEditModal} setUnits={setUnits} />
           </div>
         );
@@ -132,26 +133,26 @@ export function UnitFormModal({ title, initial, categories, isEdit, onClose, onS
 
   return (
     <Modal title={title} onClose={onClose}>
-      <label htmlFor="unitspanel-f1" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>UNIT NAME *</label>
+      <label htmlFor="unitspanel-f1" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>UNIT NAME *</label>
       <input id="unitspanel-f1" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Crates, Litres, Bales" style={{ ...inputStyle, marginBottom: 12 }} />
 
       {!isEdit && (
         <>
-          <label htmlFor="unitspanel-f2" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>APPLIES TO</label>
+          <label htmlFor="unitspanel-f2" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>Applies to</label>
           <select id="unitspanel-f2" value={categoryId} onChange={e => setCategoryId(e.target.value)} style={{ ...inputStyle, marginBottom: 12 }}>
-            <option value="">🌐 All categories (global)</option>
-            {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name} only</option>)}
+            <option value=""><Icon name="globe" /> All categories (global)</option>
+            {categories.map(c => <option key={c.id} value={c.id}>{c.name} only</option>)}
           </select>
         </>
       )}
       {isEdit && (
-        <div style={{ background: T.surface, borderRadius: 8, padding: 10, marginBottom: 12, fontSize: 11, color: T.muted }}>
+        <div style={{ background: T.surface, borderRadius: 8, padding: 10, marginBottom: 12, fontSize: 12, color: T.muted }}>
           Scope ({initial.categoryId ? initial.category?.name : 'Global — all categories'}) can't be changed after creation — deactivate this unit and create a new one to move it to a different category.
         </div>
       )}
 
-      {error && <div style={{ fontSize: 12, color: T.danger, marginBottom: 12, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>⚠ {error}</div>}
-      <Btn variant="primary" style={{ width: '100%' }} onClick={handleSave} disabled={loading}>{loading ? 'Saving…' : isEdit ? 'Save Changes →' : 'Create Unit →'}</Btn>
+      {error && <div style={{ fontSize: 13, color: T.danger, marginBottom: 12, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}><Icon name="warning" /> {error}</div>}
+      <Btn variant="primary" style={{ width: '100%' }} onClick={handleSave} disabled={loading}>{loading ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Unit'}</Btn>
     </Modal>
   );
 }

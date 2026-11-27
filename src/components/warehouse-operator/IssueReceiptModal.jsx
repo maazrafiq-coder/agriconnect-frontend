@@ -17,7 +17,7 @@ export function IssueReceiptModal({ booking, onClose, onIssued }) {
 
   const form = (
     <div>
-      <p style={{ fontSize: 12.5, color: T.muted, marginBottom: 16 }}>
+      <p style={{ fontSize: 13, color: T.muted, marginBottom: 16 }}>
         For {depositor} - {booking.commodity}
       </p>
       <div style={{ marginBottom: 12 }}>
@@ -64,7 +64,7 @@ export function IssueReceiptModal({ booking, onClose, onIssued }) {
         return apiIssueReceipt(booking.id, { actualQuantityTons: Number(actualQuantityTons), qualityMetrics }, requestKey());
       }}
       success={(res) => ({
-        icon: '📄',
+        icon: 'document',
         title: 'Receipt issued',
         reference: res?.receiptNumber || res?.receipt?.receiptNumber,
         referenceLabel: 'Receipt',

@@ -4,7 +4,7 @@ import { Card, Btn } from '../ui';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import T from '../../theme';
 
-const fieldStyle = { padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
+const fieldStyle = { padding: '9px 12px', border: `1px solid ${T.borderStrong}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
 
 export default function AdminPricingPanel() {
   const [fee, setFee] = useState('');
@@ -34,7 +34,7 @@ export default function AdminPricingPanel() {
     <div>
       <Card style={{ padding: 18, marginBottom: 16 }}>
         <h3 style={{ margin: '0 0 4px', fontSize: 15, color: T.green }}>Platform fee</h3>
-        <p style={{ fontSize: 12, color: T.muted, margin: '0 0 12px' }}>Percentage kept on each order. A change applies to <strong>new</strong> orders only; existing orders keep the fee they were accepted at.</p>
+        <p style={{ fontSize: 13, color: T.muted, margin: '0 0 12px' }}>Percentage kept on each order. A change applies to <strong>new</strong> orders only; existing orders keep the fee they were accepted at.</p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <input type="number" step="0.1" min="0" max="25" value={fee} onChange={e => setFee(e.target.value)} style={{ ...fieldStyle, width: 110 }} />
           <span style={{ fontSize: 13 }}>%</span>
@@ -44,7 +44,7 @@ export default function AdminPricingPanel() {
 
       <Card style={{ padding: 18 }}>
         <h3 style={{ margin: '0 0 4px', fontSize: 15, color: T.green }}>Commodity prices (PKR per ton)</h3>
-        <p style={{ fontSize: 12, color: T.muted, margin: '0 0 12px', lineHeight: 1.5 }}>
+        <p style={{ fontSize: 13, color: T.muted, margin: '0 0 12px', lineHeight: 1.5 }}>
           Used to value warehouse receipts (and cap loans at 70%). With no price set, new receipts are "valuation pending" and cannot be used for loans. Setting a price also values receipts that were waiting for it. Name must match the commodity on the booking (e.g. "Rice").
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
@@ -55,7 +55,7 @@ export default function AdminPricingPanel() {
             if (ok) { setName(''); setPrice(''); }
           }}>Set price</Btn>
         </div>
-        <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <div style={{ overflowX: 'auto' }}><table className="ac-table">
           <tbody>
             {prices.map(p => (
               <tr key={p.commodity} style={{ borderTop: `1px solid ${T.border}` }}>
@@ -80,7 +80,7 @@ export default function AdminPricingPanel() {
           onClose={() => setRemoving(null)}
         />
       )}
-      {msg && <div style={{ marginTop: 12, fontSize: 13, color: msg.ok ? '#15803D' : T.danger }}>{msg.text}</div>}
+      {msg && <div style={{ marginTop: 12, fontSize: 13, color: msg.ok ? '#256B4A' : T.danger }}>{msg.text}</div>}
     </div>
   );
 }

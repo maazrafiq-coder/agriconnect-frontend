@@ -5,6 +5,7 @@ import useRequestId from '../../lib/useRequestId';
 import T from '../../theme';
 import { WarehouseFormFields } from './WarehouseFormFields';
 
+import Icon from '../ui/Icon';
 // ─── REGISTER FORM (shown when no warehouse profile exists yet) ────────────
 export function RegisterWarehouseForm({ onRegistered }) {
   const [form, setForm] = useState({
@@ -68,7 +69,7 @@ export function RegisterWarehouseForm({ onRegistered }) {
   if (done) {
     return (
       <Card style={{ maxWidth: 560, margin: '0 auto', textAlign: 'center' }}>
-        <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 10 }}>🏭</div>
+        <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 10 }}><Icon name="warehouse" /></div>
         <h3 role="status" style={{ margin: '0 0 8px', color: T.green }}>Warehouse submitted</h3>
         <p style={{ fontSize: 13, color: T.muted, lineHeight: 1.6, margin: '0 0 8px' }}>{form.name} is awaiting verification by AgriConnect. It is not visible to depositors until it is verified; you will be notified of the outcome.</p>
         <Btn variant="primary" onClick={() => onRegistered()}>Done</Btn>
@@ -79,8 +80,8 @@ export function RegisterWarehouseForm({ onRegistered }) {
   if (reviewing) {
     return (
       <Card style={{ maxWidth: 560, margin: '0 auto' }}>
-        <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 800, color: T.green }}>Review your warehouse</h3>
-        <p style={{ margin: '0 0 14px', fontSize: 12.5, color: T.muted }}>Submitting sends this listing to AgriConnect for verification before it goes live.</p>
+        <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: T.green }}>Review your warehouse</h3>
+        <p style={{ margin: '0 0 14px', fontSize: 13, color: T.muted }}>Submitting sends this listing to AgriConnect for verification before it goes live.</p>
         <div style={{ background: T.surface, borderRadius: 10, padding: '4px 14px', marginBottom: 14 }}>
           <InfoRow label="Name" value={form.name} />
           <InfoRow label="Type" value={form.type} />
@@ -93,7 +94,7 @@ export function RegisterWarehouseForm({ onRegistered }) {
         </div>
         {error && <p role="alert" style={{ color: T.danger, fontSize: 12, marginBottom: 12 }}>{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8 }}>
-          <Btn variant="ghost" onClick={() => { setError(''); setReviewing(false); }} disabled={busy}>← Back</Btn>
+          <Btn variant="ghost" onClick={() => { setError(''); setReviewing(false); }} disabled={busy}>Back</Btn>
           <Btn variant="primary" onClick={submit} disabled={busy}>{busy ? 'Submitting…' : 'Submit for verification'}</Btn>
         </div>
       </Card>
@@ -102,14 +103,14 @@ export function RegisterWarehouseForm({ onRegistered }) {
 
   return (
     <Card style={{ maxWidth: 560, margin: '0 auto' }}>
-      <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 800, color: T.green }}>List Your Warehouse</h3>
-      <p style={{ margin: '0 0 20px', fontSize: 12.5, color: T.muted }}>
+      <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: T.green }}>List Your Warehouse</h3>
+      <p style={{ margin: '0 0 20px', fontSize: 13, color: T.muted }}>
         Set up your storage facility once — buyers will be able to find and book it from the marketplace.
       </p>
       <form onSubmit={goReview}>
         <WarehouseFormFields form={form} set={set} toggleCommodity={toggleCommodity} />
         {error && <p style={{ color: T.danger, fontSize: 12, marginBottom: 12 }}>{error}</p>}
-        <Btn type="submit" variant="primary" style={{ width: '100%' }}>Review →</Btn>
+        <Btn type="submit" variant="primary" style={{ width: '100%' }}>Review</Btn>
       </form>
     </Card>
   );

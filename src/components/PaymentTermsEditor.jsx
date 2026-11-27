@@ -4,8 +4,8 @@
 import T from '../theme';
 import { TERM_TYPES, CREDIT_PRESETS, BALANCE_EVENTS } from '../lib/paymentTerms';
 
-const input = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
-const label = { fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 };
+const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
+const label = { fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 };
 
 export default function PaymentTermsEditor({ value, onChange, idPrefix = 'pt', disabled = false }) {
   const set = (patch) => onChange({ ...value, ...patch });
@@ -14,13 +14,13 @@ export default function PaymentTermsEditor({ value, onChange, idPrefix = 'pt', d
 
   return (
     <fieldset disabled={disabled} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: '12px 14px', margin: '0 0 12px' }}>
-      <legend style={{ fontSize: 11, fontWeight: 800, color: T.green, padding: '0 6px' }}>PAYMENT TERMS</legend>
+      <legend style={{ fontSize: 12, fontWeight: 600, color: T.green, padding: '0 6px' }}>PAYMENT TERMS</legend>
 
       <label htmlFor={`${idPrefix}-type`} style={label}>HOW WILL THE BUYER PAY?</label>
       <select id={`${idPrefix}-type`} value={value.type} onChange={e => set({ type: e.target.value })} style={input}>
         {TERM_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
       </select>
-      {hint && <div style={{ fontSize: 11, color: T.muted, margin: '5px 0 0' }}>{hint}</div>}
+      {hint && <div style={{ fontSize: 12, color: T.muted, margin: '5px 0 0' }}>{hint}</div>}
 
       {value.type === 'PARTIAL_ADVANCE' && (
         <div style={{ marginTop: 12 }}>

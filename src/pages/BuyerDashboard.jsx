@@ -3,8 +3,8 @@ import { apiGetOrders, apiGetMyTestingRequests, apiGetMyTransportRequests, apiGe
 import { adaptOrders, adaptProducts, adaptTestingRequests, adaptTransportRequests } from '../lib/adapters';
 import TransportRequestCard from '../components/TransportRequestCard';
 import { useNavigate } from 'react-router-dom';
-import { STATUS_COLORS as SC } from '../data';
-import { Card, Btn, Tabs, LoadingState, ErrorState, EmptyState } from '../components/ui';
+import { STATUS_COLORS as SC } from '../components/ui/statusColors';
+import { Card, Btn, StatCard, PortalLayout, PanelTitle, StatusBadge, LoadingState, ErrorState, EmptyState } from '../components/ui';
 import ProductCard from '../components/ProductCard';
 import OfferThread from '../components/OfferThread';
 import OrderActions from '../components/OrderActions';
@@ -22,6 +22,7 @@ import { clickable } from '../lib/a11y';
 import { useDeepLink } from '../lib/deeplink';
 import DeepLinkNotice from '../components/DeepLinkNotice';
 
+import Icon from '../components/ui/Icon';
 export default function BuyerDashboard() {
   const navigate = useNavigate();
   const [tab, setTab] = useState('overview');
@@ -134,74 +135,88 @@ export default function BuyerDashboard() {
 
   const activeOrderCount = ORDERS.filter(o => !['delivered', 'completed', 'cancelled', 'rejected'].includes(o.status)).length;
   const totalSpent = ORDERS.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + Number(o._raw?.totalAmount || 0), 0);
+  const awaitingCounter = sentOffers.filter(o => turnOf(o) === 'BUYER');
+  const unpaidInvoices = invoices.filter(i => i.status === 'ISSUED');
+  const pendingActions = [
+    ...awaitingCounter.map(o => ({ key: 'o' + o.id, icon: 'message', text: `${o.product?.seller?.profile?.fullName || 'The seller'} countered your offer on ${o.product?.name || 'a listing'}`, cta: 'Respond', go: () => setTab('offers') })),
+    ...unpaidInvoices.map(i => ({ key: 'i' + i.id, icon: 'receipt', text: `Invoice${i.invoiceNumber ? ' ' + i.invoiceNumber : ''} is awaiting your payment`, cta: 'View orders', go: () => setTab('orders') })),
+  ];
   const statsCards = [
-    ['📋', 'Active Orders',   activeOrderCount, '#2563EB'],
-    ['❤️', 'Saved Products', savedProducts.length, '#EC4899'],
-    ['🧪', 'Lab Reports',    TESTING.filter(t => t.report).length, '#059669'],
-    ['₨',  'Total Ordered',  `₨${totalSpent.toLocaleString()}`, T.gold],
+    ['Active orders', activeOrderCount, 'checklist'],
+    ['Saved products', savedProducts.length, 'heart'],
+    ['Lab reports', TESTING.filter(t => t.report).length, 'lab'],
+    ['Total ordered', `₨${totalSpent.toLocaleString()}`, 'wallet'],
+  ];
+  const nav = [
+    { id: 'overview', label: 'Overview', icon: 'dashboard' },
+    { id: 'saved', label: 'Saved', icon: 'heart' },
+    { id: 'offers', label: 'Offers', icon: 'message', badge: awaitingCounter.length },
+    { id: 'orders', label: 'Orders', icon: 'checklist' },
+    { id: 'messages', label: 'Messages', icon: 'mail' },
+    { id: 'testing', label: 'Testing', icon: 'lab' },
+    { id: 'transport', label: 'Transport', icon: 'truck' },
+    { id: 'warehouse', label: 'Warehouse', icon: 'warehouse' },
   ];
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '28px 20px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-        <div style={{ width: 44, height: 44, borderRadius: '50%', background: '#2563EB', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 18 }}>{portal.initial}</div>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: '#2563EB' }}>🛒 Buyer Portal</h1>
-          <p style={{ margin: 0, color: T.muted, fontSize: 12 }}>{portal.subtitle || ' '}</p>
-        </div>
-      </div>
-
-      <DeepLinkNotice notice={deepLink.notice} onDismiss={deepLink.dismiss} />
-      <Tabs
-        tabs={[['overview','📊 Overview'],['saved',`❤️ Saved${savedProducts.length ? ` (${savedProducts.length})` : ''}`],['offers',`💬 Offers${sentOffers.some(o => o.status === 'COUNTERED') ? ' •' : ''}`],['orders','📋 Orders'],['messages','✉️ Messages'],['testing','🧪 Testing'],['transport','🚛 Transport'],['warehouse','🏪 Warehouse']]}
-        active={tab} onChange={setTab} color="#2563EB"
-      />
+    <PortalLayout
+      title="Buyer Portal" description={portal.subtitle || 'Offers, orders and services in one place'} icon="cart"
+      actions={<Btn onClick={() => navigate('/marketplace')}><Icon name="search" size="md" /> Browse marketplace</Btn>}
+      nav={nav} active={tab} onChange={setTab}
+      banner={<DeepLinkNotice notice={deepLink.notice} onDismiss={deepLink.dismiss} />}
+    >
 
       {/* OVERVIEW */}
       {tab === 'overview' && (
         <div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: 14, marginBottom: 24 }}>
-            {statsCards.map(([icon, label, val, color]) => (
-              <Card key={label} style={{ padding: 16, position: 'relative', overflow: 'hidden' }}>
-                <div style={{ fontSize: 11, color: T.muted, fontWeight: 700, marginBottom: 6, letterSpacing: 0.3 }}>{label}</div>
-                <div style={{ fontSize: 22, fontWeight: 900, color }}>{val}</div>
-                <div style={{ fontSize: 28, position: 'absolute', opacity: 0.06, right: 12, top: 10 }}>{icon}</div>
-              </Card>
-            ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 14, marginBottom: 24 }}>
+            {statsCards.map(([label, val, icon]) => <StatCard key={label} label={label} value={val} icon={icon} />)}
           </div>
+
+          <Card style={{ marginBottom: 20 }}>
+            <PanelTitle>Needs your attention</PanelTitle>
+            {pendingActions.length === 0
+              ? <div style={{ fontSize: 14, color: T.muted }}><Icon name="success" size="md" color={T.teal} /> Nothing is waiting on you right now.</div>
+              : pendingActions.map(a => (
+                <div key={a.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${T.border}` }}>
+                  <Icon name={a.icon} size="md" color={T.warnText} />
+                  <span style={{ flex: 1, fontSize: 14 }}>{a.text}</span>
+                  <Btn size="sm" variant="secondary" onClick={a.go}>{a.cta}</Btn>
+                </div>
+              ))}
+          </Card>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
             <Card>
-              <h3 style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 800, color: '#2563EB' }}>Recent Orders</h3>
+              <h2 style={{ margin: '0 0 14px', fontSize: 17, fontWeight: 600, color: T.green }}>Recent Orders</h2>
               {ordersState === 'loading' && <LoadingState label="Loading orders…" />}
               {ordersState === 'error' && <ErrorState message="Could not load your orders." onRetry={loadOrders} />}
-              {ordersState === 'ready' && ORDERS.length === 0 && <EmptyState icon="📋" title="No orders yet" />}
+              {ordersState === 'ready' && ORDERS.length === 0 && <EmptyState icon="checklist" title="No orders yet" />}
               {ordersState === 'ready' && ORDERS.slice(0, 5).map(o => (
                 <div key={o.id} style={{ padding: '10px 0', borderBottom: `1px solid ${T.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: 12 }}>{o.product}</div>
-                    <div style={{ fontSize: 11, color: T.muted }}>{o.id} · {o.qty} · {o.value}</div>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{o.product}</div>
+                    <div style={{ fontSize: 12, color: T.muted }}>{o.id} · {o.qty} · {o.value}</div>
                   </div>
-                  <span style={{ background: SC[o.status]?.bg, color: SC[o.status]?.c, padding: '2px 8px', borderRadius: 8, fontSize: 10, fontWeight: 700 }}>{SC[o.status]?.l}</span>
+                  <StatusBadge status={o.status} />
                 </div>
               ))}
             </Card>
 
             <Card>
-              <h3 style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 800, color: '#059669' }}>Testing Reports</h3>
+              <h2 style={{ margin: '0 0 14px', fontSize: 17, fontWeight: 600, color: T.green }}>Testing Reports</h2>
               {testingState === 'loading' && <LoadingState label="Loading testing requests…" />}
               {testingState === 'error' && <ErrorState message="Could not load testing requests." onRetry={loadTesting} />}
-              {testingState === 'ready' && TESTING.length === 0 && <EmptyState icon="🧪" title="No testing requests yet" />}
+              {testingState === 'ready' && TESTING.length === 0 && <EmptyState icon="lab" title="No testing requests yet" />}
               {testingState === 'ready' && TESTING.slice(0, 5).map(t => (
                 <div key={t.id} style={{ padding: '10px 0', borderBottom: `1px solid ${T.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: 12 }}>{t.product}</div>
-                    <div style={{ fontSize: 11, color: T.muted }}>{t.agency}</div>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{t.product}</div>
+                    <div style={{ fontSize: 12, color: T.muted }}>{t.agency}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <span style={{ background: SC[t.status]?.bg, color: SC[t.status]?.c, padding: '2px 8px', borderRadius: 8, fontSize: 10, fontWeight: 700 }}>{SC[t.status]?.l}</span>
-                    {t.report && <span style={{ fontSize: 11 }}>📄</span>}
+                    <StatusBadge status={t.status} />
+                    {t.report && <span style={{ fontSize: 12 }}><Icon name="document" /></span>}
                   </div>
                 </div>
               ))}
@@ -214,11 +229,11 @@ export default function BuyerDashboard() {
       {tab === 'saved' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 800, color: T.green }}>Saved Products</h3>
-            <Btn variant="secondary" size="sm" onClick={() => navigate('/marketplace')}>Browse More →</Btn>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: T.green }}>Saved Products</h2>
+            <Btn variant="secondary" size="sm" onClick={() => navigate('/marketplace')}>Browse More</Btn>
           </div>
           {savedProducts.length === 0 ? (
-            <EmptyState icon="❤️" title="No saved products yet" subtitle="Products you save while browsing the marketplace will show up here." />
+            <EmptyState icon="heart" title="No saved products yet" subtitle="Products you save while browsing the marketplace will show up here." />
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 14 }}>
               {savedProducts.map(p => <ProductCard key={p.id} product={p} />)}
@@ -230,45 +245,44 @@ export default function BuyerDashboard() {
       {/* OFFERS — track negotiations; answer counter-offers */}
       {tab === 'offers' && (
         <Card>
-          <h3 style={{ margin: '0 0 16px', fontSize: 13, fontWeight: 800, color: '#2563EB' }}>Offers You've Made</h3>
-          {offerError && <div style={{ fontSize: 12, color: T.danger, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7, marginBottom: 12 }}>⚠ {offerError}</div>}
-          {sentOffers.length === 0 && <EmptyState icon="💬" title="No offers yet" subtitle="Make an offer on a marketplace listing and track it here." />}
+          <h2 style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 600, color: T.green }}>Offers You've Made</h2>
+          {offerError && <div style={{ fontSize: 13, color: T.danger, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7, marginBottom: 12 }}><Icon name="warning" /> {offerError}</div>}
+          {sentOffers.length === 0 && <EmptyState icon="message" title="No offers yet" subtitle="Make an offer on a marketplace listing and track it here." />}
           {sentOffers.map(o => {
             const st = String(o.status).toLowerCase();
             const unit = o.product?.unit || '';
             const cur = currentRound(o);
             const turn = turnOf(o);
-            const multi = (o.rounds || []).length > 1;
             return (
               <div key={o.id} data-focus-id={o.id} style={{ padding: '14px 0', borderBottom: `1px solid ${T.border}` }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{o.product?.name}</div>
-                    <div style={{ fontSize: 12, color: T.muted, margin: '3px 0' }}>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>{o.product?.name}</div>
+                    <div style={{ fontSize: 13, color: T.muted, margin: '3px 0' }}>
                       {o.product?.seller?.profile?.fullName || 'Seller'} · asking {money(o.product?.askingPrice)} per {unit}
                     </div>
                     {cur ? (
-                      <div style={{ fontSize: 12, marginTop: 4 }}>
-                        <span style={{ fontWeight: 700, color: turn === 'BUYER' ? T.warnText : undefined }}>{cur.proposerRole === 'SELLER' ? "Seller's counter" : 'You proposed'}:</span>{' '}
+                      <div style={{ fontSize: 13, marginTop: 4 }}>
+                        <span style={{ fontWeight: 600, color: turn === 'BUYER' ? T.warnText : undefined }}>{cur.proposerRole === 'SELLER' ? "Seller's counter" : 'You proposed'}:</span>{' '}
                         {money(cur.price)} per {unit} × {cur.quantity} = <strong>{money(Number(cur.price) * cur.quantity)}</strong>
-                        <div style={{ color: T.muted, fontSize: 11 }}>{describeTerms(cur.paymentTerms)}</div>
+                        <div style={{ color: T.muted, fontSize: 12 }}>{describeTerms(cur.paymentTerms)}</div>
                         {cur.message && <div style={{ fontStyle: 'italic', marginTop: 3 }}>"{cur.message}"</div>}
                       </div>
                     ) : (
-                      <div style={{ fontSize: 12, marginTop: 4 }}>{o.quantity} {unit} · You offered <strong style={{ color: T.goldText }}>{money(o.offeredPrice)}</strong></div>
+                      <div style={{ fontSize: 13, marginTop: 4 }}>{o.quantity} {unit} · You offered <strong style={{ color: T.goldText }}>{money(o.offeredPrice)}</strong></div>
                     )}
-                    {st === 'rejected' && o.rejectionReason && <div style={{ fontSize: 11, color: T.danger, marginTop: 4 }}>Declined: {o.rejectionReason}</div>}
+                    {st === 'rejected' && o.rejectionReason && <div style={{ fontSize: 12, color: T.danger, marginTop: 4 }}>Declined: {o.rejectionReason}</div>}
                     {['pending', 'countered'].includes(st) && o.expiresAt && (
-                      <div style={{ fontSize: 11, color: T.muted, marginTop: 4 }}>Expires {new Date(o.expiresAt).toLocaleString()}</div>
+                      <div style={{ fontSize: 12, color: T.muted, marginTop: 4 }}>Expires {new Date(o.expiresAt).toLocaleString()}</div>
                     )}
                     {(o.rounds || []).length > 0 && (
-                      <button type="button" onClick={() => setHistoryOffer(historyOffer === o.id ? null : o.id)} style={{ background: 'none', border: 'none', padding: 0, marginTop: 6, color: T.info, fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>
+                      <button type="button" onClick={() => setHistoryOffer(historyOffer === o.id ? null : o.id)} style={{ background: 'none', border: 'none', padding: 0, marginTop: 6, color: T.info, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
                         {historyOffer === o.id ? 'Hide negotiation history' : `Negotiation history (${o.rounds.length} round${o.rounds.length > 1 ? 's' : ''})`}
                       </button>
                     )}
                   </div>
                   <div style={{ display: 'flex', gap: 7, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ background: SC[st]?.bg, color: SC[st]?.c, padding: '3px 9px', borderRadius: 10, fontSize: 11, fontWeight: 700 }}>{SC[st]?.l || st}</span>
+                    <StatusBadge status={st} />
                     {turn === 'BUYER' && (
                       <>
                         <Btn variant="primary" size="sm" disabled={offerBusy === o.id} onClick={() => setAcceptingOffer(o)}>Accept counter</Btn>
@@ -298,28 +312,28 @@ export default function BuyerDashboard() {
       {/* ORDERS */}
       {tab === 'orders' && (
         <Card>
-          <h3 style={{ margin: '0 0 16px', fontSize: 13, fontWeight: 800, color: '#2563EB' }}>All Orders</h3>
+          <h2 style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 600, color: T.green }}>All Orders</h2>
           {ordersState === 'loading' && <LoadingState label="Loading orders…" />}
           {ordersState === 'error' && <ErrorState message="Could not load your orders." onRetry={loadOrders} />}
-          {ordersState === 'ready' && ORDERS.length === 0 && <EmptyState icon="📋" title="No orders yet" subtitle="Orders you place in the marketplace will appear here." />}
+          {ordersState === 'ready' && ORDERS.length === 0 && <EmptyState icon="checklist" title="No orders yet" subtitle="Orders you place in the marketplace will appear here." />}
           {ordersState === 'ready' && ORDERS.map(o => (
             <div key={o.id} data-focus-id={o.id} style={{ padding: '14px 0', borderBottom: `1px solid ${T.border}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
                 <div>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 5 }}>
-                    <span style={{ fontWeight: 800, fontSize: 12, color: '#2563EB' }}>{o.id}</span>
-                    <span style={{ background: SC[o.status]?.bg, color: SC[o.status]?.c, padding: '2px 8px', borderRadius: 8, fontSize: 10, fontWeight: 700 }}>{SC[o.status]?.l}</span>
+                    <span style={{ fontWeight: 600, fontSize: 13, color: T.green }}>{o.id}</span>
+                    <StatusBadge status={o.status} />
                   </div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>{o.product}</div>
-                  <div style={{ fontSize: 12, color: T.muted }}>Seller: {o.seller} · {o.qty} · {o.value} · Ordered: {o.date}</div>
-                  {o.eta !== '—' && <div style={{ fontSize: 12, color: T.green, fontWeight: 600, marginTop: 2 }}>ETA: {o.eta}</div>}
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>{o.product}</div>
+                  <div style={{ fontSize: 13, color: T.muted }}>Seller: {o.seller} · {o.qty} · {o.value} · Ordered: {o.date}</div>
+                  {o.eta !== '—' && <div style={{ fontSize: 13, color: T.green, fontWeight: 600, marginTop: 2 }}>ETA: {o.eta}</div>}
                 </div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   <OrderActions order={o} role="buyer" onChanged={loadOrders} />
                   <Btn variant="ghost" size="sm" onClick={() => setOpenOrder(openOrder === o.id ? null : o.id)}>{openOrder === o.id ? 'Hide details' : 'Details'}</Btn>
                 </div>
                 {openOrder === o.id && (
-                  <div style={{ flexBasis: '100%', background: T.surface, borderRadius: 8, padding: '10px 12px', fontSize: 12, marginTop: 8 }}>
+                  <div style={{ flexBasis: '100%', background: T.surface, borderRadius: 8, padding: '10px 12px', fontSize: 13, marginTop: 8 }}>
                     {o.timeline?.length ? o.timeline.map((h, i) => (
                       <div key={i} style={{ padding: '3px 0' }}>
                         <strong>{(SC[h.status]?.l) || h.status}</strong> · {h.date}{h.note ? ` — ${h.note}` : ''}
@@ -337,22 +351,22 @@ export default function BuyerDashboard() {
       {/* MESSAGES — chat with sellers about your offers */}
       {tab === 'messages' && (
         sentOffers.length === 0 ? (
-          <Card><EmptyState icon="✉️" title="No messages yet" subtitle="Make an offer on a listing and you can chat with the seller here." /></Card>
+          <Card><EmptyState icon="mail" title="No messages yet" subtitle="Make an offer on a listing and you can chat with the seller here." /></Card>
         ) : (() => {
           const cur = sentOffers.find(o => o.id === activeOffer) || sentOffers[0];
           return (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', border: `1px solid ${T.border}`, borderRadius: 12, overflow: 'hidden' }}>
               <div style={{ borderRight: `1px solid ${T.border}`, background: T.surface }}>
-                <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.border}`, fontWeight: 700, fontSize: 13, color: '#2563EB' }}>Your offers</div>
+                <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.border}`, fontWeight: 600, fontSize: 13, color: T.green }}>Your offers</div>
                 {sentOffers.map(o => (
-                  <div key={o.id} {...clickable(() => setActiveOffer(o.id))} style={{ padding: '11px 16px', borderBottom: `1px solid ${T.border}`, cursor: 'pointer', background: cur.id === o.id ? '#EFF6FF' : 'transparent' }}>
+                  <div key={o.id} {...clickable(() => setActiveOffer(o.id))} style={{ padding: '11px 16px', borderBottom: `1px solid ${T.border}`, cursor: 'pointer', background: cur.id === o.id ? '#EDF2F7' : 'transparent' }}>
                     <div style={{ fontWeight: cur.id === o.id ? 700 : 500, fontSize: 13 }}>{o.product?.seller?.profile?.fullName || 'Seller'}</div>
-                    <div style={{ fontSize: 10, color: T.muted }}>{o.product?.name} · ₨{Number(o.offeredPrice).toLocaleString()} · {String(o.status).toLowerCase()}</div>
+                    <div style={{ fontSize: 12, color: T.muted }}>{o.product?.name} · ₨{Number(o.offeredPrice).toLocaleString()} · {String(o.status).toLowerCase()}</div>
                   </div>
                 ))}
               </div>
               <div style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.border}`, fontWeight: 700, fontSize: 13 }}>{cur.product?.seller?.profile?.fullName || 'Seller'} — {cur.product?.name}</div>
+                <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.border}`, fontWeight: 600, fontSize: 13 }}>{cur.product?.seller?.profile?.fullName || 'Seller'} — {cur.product?.name}</div>
                 <OfferThread key={cur.id} offerId={cur.id} closed={['EXPIRED', 'WITHDRAWN'].includes(cur.status)} />
               </div>
             </div>
@@ -364,24 +378,24 @@ export default function BuyerDashboard() {
       {tab === 'testing' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 800, color: '#059669' }}>Testing Requests</h3>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: T.green }}>Testing Requests</h2>
             <Btn variant="teal" size="sm" onClick={() => navigate('/testing')}>+ Request Test</Btn>
           </div>
-          {reportError && <div style={{ color: '#B91C1C', fontSize: 12, marginBottom: 10 }}>⚠ {reportError}</div>}
+          {reportError && <div style={{ color: '#9B2C24', fontSize: 13, marginBottom: 10 }}><Icon name="warning" /> {reportError}</div>}
           {testingState === 'loading' && <LoadingState label="Loading testing requests…" />}
           {testingState === 'error' && <ErrorState message="Could not load testing requests." onRetry={loadTesting} />}
-          {testingState === 'ready' && TESTING.length === 0 && <EmptyState icon="🧪" title="No testing requests yet" subtitle="Request a lab test from a product page to see it here." />}
+          {testingState === 'ready' && TESTING.length === 0 && <EmptyState icon="lab" title="No testing requests yet" subtitle="Request a lab test from a product page to see it here." />}
           {testingState === 'ready' && TESTING.map(t => (
             <div key={t.id} data-focus-id={t.id}><Card style={{ marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: 12, color: '#059669', marginBottom: 3 }}>{t.id}</div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>{t.product}</div>
-                  <div style={{ fontSize: 12, color: T.muted }}>{t.agency} · {t.date}</div>
+                  <div style={{ fontWeight: 600, fontSize: 13, color: T.green, marginBottom: 3 }}>{t.id}</div>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>{t.product}</div>
+                  <div style={{ fontSize: 13, color: T.muted }}>{t.agency} · {t.date}</div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span style={{ background: SC[t.status]?.bg, color: SC[t.status]?.c, padding: '3px 9px', borderRadius: 8, fontSize: 10, fontWeight: 700 }}>{SC[t.status]?.l}</span>
-                  {(t.reportUrl || t.hasReportFile) && <Btn variant="secondary" size="sm" onClick={() => openReport(t)}>📄 View Report</Btn>}
+                  <StatusBadge status={t.status} />
+                  {(t.reportUrl || t.hasReportFile) && <Btn variant="secondary" size="sm" onClick={() => openReport(t)}><Icon name="document" /> View Report</Btn>}
                 </div>
               </div>
             </Card></div>
@@ -393,18 +407,18 @@ export default function BuyerDashboard() {
       {tab === 'transport' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 800, color: '#0891B2' }}>Transport Requests</h3>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: T.green }}>Transport Requests</h2>
             <Btn variant="cyan" size="sm" onClick={() => navigate('/transport')}>+ Request Transport</Btn>
           </div>
           {transportState === 'loading' && <LoadingState label="Loading transport requests…" />}
           {transportState === 'error' && <ErrorState message="Could not load transport requests." onRetry={loadTransport} />}
-          {transportState === 'ready' && TRANSPORT.length === 0 && <EmptyState icon="🚛" title="No transport requests yet" subtitle="Request a quote from a transporter and it will show up here." />}
+          {transportState === 'ready' && TRANSPORT.length === 0 && <EmptyState icon="truck" title="No transport requests yet" subtitle="Request a quote from a transporter and it will show up here." />}
           {transportState === 'ready' && TRANSPORT.map(r => <div key={r.id} data-focus-id={r.id}><TransportRequestCard r={r} onChanged={loadTransport} /></div>)}
         </div>
       )}
 
       {/* WAREHOUSE TAB */}
-      {tab === 'warehouse' && <PortalWarehouseTab accent="#B45309" />}
+      {tab === 'warehouse' && <PortalWarehouseTab accent="#8A5A0B" />}
 
       {acceptingOffer && (
         <AcceptRoundDialog offer={acceptingOffer} role="BUYER" accept={apiAcceptCounter}
@@ -422,6 +436,6 @@ export default function BuyerDashboard() {
           : { title: 'Withdraw offer', confirmLabel: 'Withdraw offer', danger: true, description: 'Withdraw this offer? The seller will no longer be able to accept it.' };
         return <ConfirmDialog {...copy} onConfirm={() => doOfferAction(offerConfirm)} onClose={() => setOfferConfirm(null)} />;
       })()}
-    </div>
+    </PortalLayout>
   );
 }

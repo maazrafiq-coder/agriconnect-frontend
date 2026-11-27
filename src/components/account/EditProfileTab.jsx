@@ -42,8 +42,8 @@ export const FIELD_GROUPS = {
 
 export const ProfileFormSection = ({ title, subtitle, fields, form, onChange }) => (
   <Card style={{ marginBottom: 14 }}>
-    <h3 style={{ margin: '0 0 2px', fontSize: 14, fontWeight: 800, color: T.green }}>{title}</h3>
-    {subtitle && <p style={{ margin: '0 0 14px', fontSize: 11.5, color: T.muted }}>{subtitle}</p>}
+    <h2 style={{ margin: '0 0 2px', fontSize: 14, fontWeight: 600, color: T.green }}>{title}</h2>
+    {subtitle && <p style={{ margin: '0 0 14px', fontSize: 12, color: T.muted }}>{subtitle}</p>}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12, marginTop: subtitle ? 0 : 10 }}>
       {fields.map(([key, label, type, placeholder]) => (
         <div key={key}>
@@ -141,7 +141,7 @@ export const EditProfileTab = ({ profile, onSaved }) => {
               value={form.cropsGrown}
               onChange={e => set('cropsGrown', e.target.value)}
             />
-            <p style={{ margin: '6px 0 0', fontSize: 11, color: T.muted }}>Separate multiple crops with commas.</p>
+            <p style={{ margin: '6px 0 0', fontSize: 12, color: T.muted }}>Separate multiple crops with commas.</p>
           </Card>
         </>
       )}
@@ -162,8 +162,8 @@ export const EditProfileTab = ({ profile, onSaved }) => {
         onChange={set}
       />
 
-      {error && <p style={{ color: T.danger, fontSize: 12.5, marginBottom: 12, fontWeight: 600 }}>{error}</p>}
-      {success && <p style={{ color: T.green, fontSize: 12.5, marginBottom: 12, fontWeight: 600 }}>{success}</p>}
+      {error && <p style={{ color: T.danger, fontSize: 13, marginBottom: 12, fontWeight: 600 }}>{error}</p>}
+      {success && <p style={{ color: T.green, fontSize: 13, marginBottom: 12, fontWeight: 600 }}>{success}</p>}
       <Btn type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save Changes'}</Btn>
     </form>
   );

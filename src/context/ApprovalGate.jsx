@@ -12,6 +12,7 @@ import { useAuth } from './AuthContext';
 import { accessInfo } from '../lib/access';
 import { Modal, Btn } from '../components/ui';
 import T from '../theme';
+import Icon from '../components/ui/Icon';
 
 const GateContext = createContext(null);
 
@@ -34,10 +35,10 @@ export function ApprovalGateProvider({ children }) {
       {children}
       {blocked && access.info && (
         <Modal title="Approval needed" onClose={() => setBlocked(null)} width={440}>
-          <div style={{ fontSize: 34, marginBottom: 8 }} aria-hidden="true">{access.info.icon}</div>
-          <p style={{ fontSize: 14, fontWeight: 800, color: T.green, margin: '0 0 8px' }}>You can't {blocked.action} yet</p>
+          <div style={{ fontSize: 34, marginBottom: 8 }} aria-hidden="true"><Icon name={access.info.icon} size={34} /></div>
+          <p style={{ fontSize: 14, fontWeight: 600, color: T.green, margin: '0 0 8px' }}>You can't {blocked.action} yet</p>
           <p style={{ fontSize: 13, color: T.text, lineHeight: 1.6, margin: '0 0 8px' }}>{access.info.title}.</p>
-          <p style={{ fontSize: 12.5, color: T.muted, lineHeight: 1.6, margin: '0 0 18px' }}>{access.info.message}</p>
+          <p style={{ fontSize: 13, color: T.muted, lineHeight: 1.6, margin: '0 0 18px' }}>{access.info.message}</p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <Btn variant="ghost" onClick={() => setBlocked(null)}>Keep browsing</Btn>
             {access.info.cta && <Btn variant="primary" onClick={() => { setBlocked(null); navigate(access.info.cta.to); }}>{access.info.cta.label}</Btn>}

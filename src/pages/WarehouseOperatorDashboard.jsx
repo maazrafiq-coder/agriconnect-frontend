@@ -15,7 +15,7 @@ import {
   apiGetMyProviderClarifications,
   apiRespondToClarification,
 } from '../lib/api';
-import { Card, Btn, Tabs, Modal, LoadingState } from '../components/ui';
+import { Card, Btn, Modal, LoadingState, PortalLayout, PanelTitle, StatCard } from '../components/ui';
 import TextPromptModal from '../components/ui/TextPromptModal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import MediaManagerModal from '../components/MediaManager';
@@ -31,6 +31,7 @@ import { OperatorListingTab } from '../components/warehouse-operator/OperatorLis
 import { OperatorReviewTab } from '../components/warehouse-operator/OperatorReviewTab';
 
 import { useDeepLink } from '../lib/deeplink';
+import Icon from '../components/ui/Icon';
 // ─── MAIN DASHBOARD ──────────────────────────────────────────────────────────
 export default function WarehouseOperatorDashboard() {
   const navigate = useNavigate();
@@ -141,81 +142,87 @@ export default function WarehouseOperatorDashboard() {
 
   if (notFound || !data) {
     return (
-      <div style={{ fontFamily: 'Inter,system-ui,sans-serif', background: T.bg, minHeight: '100vh', padding: '48px 20px' }}>
+      <div style={{ padding: '48px 20px' }}>
         <RegisterWarehouseForm onRegistered={load} />
       </div>
     );
   }
 
   const { warehouse, stats, recentBookings, warehouses = [] } = data;
+  const openClarifications = clarifications.filter(c => c.status === 'OPEN').length;
+  const requestedCount = recentBookings.filter(b => String(b.status).toLowerCase() === 'requested').length;
+  const toReceiptCount = recentBookings.filter(b => String(b.status).toLowerCase() === 'accepted').length;
+  const unpaidCount = recentBookings.filter(b => b.invoice?.status === 'UNPAID').length;
+  const attention = [
+    requestedCount > 0 && { key: 'req', icon: 'pending', text: `${requestedCount} booking request${requestedCount > 1 ? 's' : ''} awaiting your decision`, cta: 'Review bookings', go: () => setTab('overview') },
+    toReceiptCount > 0 && { key: 'rcpt', icon: 'document', text: `${toReceiptCount} accepted booking${toReceiptCount > 1 ? 's are' : ' is'} waiting for a receipt`, cta: 'Issue receipts', go: () => setTab('overview') },
+    unpaidCount > 0 && { key: 'unpaid', icon: 'receipt', text: `${unpaidCount} invoice${unpaidCount > 1 ? 's' : ''} unpaid`, cta: 'View invoices', go: () => setTab('invoices') },
+    openClarifications > 0 && { key: 'clar', icon: 'search', text: `${openClarifications} listing review question${openClarifications > 1 ? 's need' : ' needs'} your reply`, cta: 'Open review', go: () => setTab('review') },
+  ].filter(Boolean);
+  const nav = [
+    { id: 'overview', label: 'Bookings', icon: 'checklist', badge: requestedCount },
+    { id: 'invoices', label: 'Invoices', icon: 'receipt', badge: unpaidCount },
+    { id: 'gateout', label: 'Gate-Out Passes', icon: 'gate' },
+    { id: 'listing', label: 'Listing Details', icon: 'warehouse' },
+    { id: 'review', label: 'Listing Review', icon: 'search', badge: openClarifications },
+  ];
 
   return (
-    <div style={{ fontFamily: 'Inter,system-ui,sans-serif', background: T.bg, minHeight: '100vh' }}>
-      <div style={{ background: `linear-gradient(135deg,${T.green} 0%,${T.mid} 60%,${T.green} 100%)`, padding: '32px 24px' }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 28 }}>🏭</span>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: T.bg }}>{warehouse.name}</h1>
-              <p style={{ margin: '3px 0 0', color: T.mint, fontSize: 13 }}>{warehouse.city}, {warehouse.province} · {warehouse.isVerified ? '✓ Verified' : 'Pending verification'}</p>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Btn variant="gold" size="sm" onClick={() => setMediaOpen(true)}>📷 Photos & Documents</Btn>
-            <Btn variant="secondary" size="sm" style={{ borderColor: 'rgba(255,255,255,0.4)', color: '#fff' }} onClick={() => setEditOpen(true)}>✏️ Edit Details</Btn>
-            <Btn variant="secondary" size="sm" style={{ borderColor: 'rgba(255,255,255,0.4)', color: '#fff' }} onClick={() => navigate(`/warehouse`)}>View Public Listing</Btn>
-          </div>
-        </div>
-
-        {/* Warehouse picker — an operator can run more than one warehouse
-            (NEW_Changes item 10), so switch between them here. */}
-        {(
-          <div style={{ maxWidth: 1000, margin: '18px auto 0', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            {warehouses.map(w => (
-              <button key={w.id} onClick={() => switchWarehouse(w.id)}
+    <PortalLayout
+      title={warehouse.name} icon="warehouse"
+      description={`${warehouse.city}, ${warehouse.province} · ${warehouse.isVerified ? 'Verified' : 'Pending verification'}`}
+      actions={<>
+        <Btn variant="outline" size="sm" onClick={() => setMediaOpen(true)}><Icon name="camera" /> Photos & documents</Btn>
+        <Btn variant="outline" size="sm" onClick={() => setEditOpen(true)}><Icon name="edit" /> Edit details</Btn>
+        <Btn variant="ghost" size="sm" onClick={() => navigate(`/warehouse`)}>View public listing</Btn>
+      </>}
+      nav={nav} active={tab} onChange={setTab}
+      banner={
+        /* Warehouse picker — an operator can run more than one warehouse
+           (NEW_Changes item 10), so switch between them here. */
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 18px' }} role="group" aria-label="Your warehouses">
+          {warehouses.map(w => {
+            const on = w.id === warehouse.id;
+            return (
+              <button key={w.id} type="button" onClick={() => switchWarehouse(w.id)} aria-pressed={on}
                 style={{
-                  padding: '6px 14px', borderRadius: 16, fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
-                  border: `1.5px solid ${w.id === warehouse.id ? '#fff' : 'rgba(255,255,255,0.4)'}`,
-                  background: w.id === warehouse.id ? '#fff' : 'transparent',
-                  color: w.id === warehouse.id ? T.green : '#fff',
+                  padding: '6px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+                  border: `1px solid ${on ? T.green : T.borderStrong}`,
+                  background: on ? T.green : '#fff', color: on ? '#fff' : T.text,
                 }}>
                 {w.name} · {w.city}
               </button>
-            ))}
-            <button onClick={() => setAddingAnother(true)}
-              style={{ padding: '6px 14px', borderRadius: 16, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', border: '1.5px dashed rgba(255,255,255,0.6)', background: 'transparent', color: '#fff' }}>
-              + Add Another Warehouse
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 12, marginBottom: 24 }}>
-          {[
-            ['Total Bookings', stats.totalBookings],
-            ['Active Receipts', stats.activeReceipts],
-            ['Used Capacity', `${stats.usedCapacityTons.toLocaleString()}t`],
-            ['Available', `${stats.availableCapacityTons.toLocaleString()}t`],
-            ['Revenue', `₨${Number(stats.totalRevenue).toLocaleString()}`],
-          ].map(([label, val]) => (
-            <Card key={label} style={{ padding: 14, textAlign: 'center' }}>
-              <div style={{ fontSize: 18, fontWeight: 900, color: T.green }}>{val}</div>
-              <div style={{ fontSize: 10, color: T.muted, fontWeight: 700, marginTop: 2 }}>{label.toUpperCase()}</div>
-            </Card>
-          ))}
+            );
+          })}
+          <button type="button" onClick={() => setAddingAnother(true)}
+            style={{ padding: '6px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: `1px dashed ${T.borderStrong}`, background: 'transparent', color: T.mid }}>
+            <Icon name="plus" /> Add another warehouse
+          </button>
+        </div>
+      }
+    >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 14, marginBottom: 24 }}>
+          <StatCard label="Total bookings" value={stats.totalBookings} icon="checklist" />
+          <StatCard label="Active receipts" value={stats.activeReceipts} icon="document" />
+          <StatCard label="Used capacity" value={`${stats.usedCapacityTons.toLocaleString()} t`} icon="warehouse" />
+          <StatCard label="Available capacity" value={`${stats.availableCapacityTons.toLocaleString()} t`} icon="package" />
+          <StatCard label="Revenue" value={`₨${Number(stats.totalRevenue).toLocaleString()}`} icon="wallet" />
         </div>
 
-        <Tabs
-          tabs={[
-            ['overview', '📋 Bookings'],
-            ['invoices', '🧾 Invoices'],
-            ['gateout', '🚪 Gate-Out Passes'],
-            ['listing', '🏭 Listing Details'],
-            ['review', `🔍 Listing Review${clarifications.filter(c => c.status === 'OPEN').length ? ` (${clarifications.filter(c => c.status === 'OPEN').length})` : ''}`],
-          ]}
-          active={tab} onChange={setTab}
-        />
+        {tab === 'overview' && (
+          <Card style={{ marginBottom: 20 }}>
+            <PanelTitle>Needs your attention</PanelTitle>
+            {attention.length === 0
+              ? <div style={{ fontSize: 14, color: T.muted }}><Icon name="success" size="md" color={T.teal} /> Nothing is waiting on you right now.</div>
+              : attention.map(a => (
+                <div key={a.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${T.border}` }}>
+                  <Icon name={a.icon} size="md" color={T.warnText} />
+                  <span style={{ flex: 1, fontSize: 14 }}>{a.text}</span>
+                  <Btn size="sm" variant="secondary" onClick={a.go}>{a.cta}</Btn>
+                </div>
+              ))}
+          </Card>
+        )}
 
         {tab === 'overview' && <OperatorOverviewTab setReceiptBooking={setReceiptBooking} setRejectBooking={setRejectBooking} actionError={actionError} actioningId={actioningId} setDetailBooking={setDetailBooking} handleAccept={handleAccept} handleComplete={handleComplete} handleGenerateInvoice={handleGenerateInvoice} handleConfirmPayment={handleConfirmPayment} handleRecordClearance={handleRecordClearance} handleRequestGateOut={handleRequestGateOut} openDoc={openDoc} recentBookings={recentBookings} />}
 
@@ -225,7 +232,6 @@ export default function WarehouseOperatorDashboard() {
         {tab === 'listing' && <OperatorListingTab setEditOpen={setEditOpen} warehouse={warehouse} />}
 
         {tab === 'review' && <OperatorReviewTab clarifications={clarifications} handleRespondToClarification={handleRespondToClarification} />}
-      </div>
 
       {addingAnother && (
         <Modal title="Add Another Warehouse" onClose={() => setAddingAnother(false)} width={640}>
@@ -247,8 +253,8 @@ export default function WarehouseOperatorDashboard() {
         initialState={{ ref: '' }}
         renderFields={(st, set) => (
           <div>
-            <label htmlFor="pay-ref" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 6 }}>Payment reference (optional)</label>
-            <input id="pay-ref" value={st.ref} onChange={e => set({ ref: e.target.value })} placeholder="Bank transfer ID, cheque no., etc." style={{ width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 8, fontSize: 13, boxSizing: 'border-box' }} />
+            <label htmlFor="pay-ref" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>Payment reference (optional)</label>
+            <input id="pay-ref" value={st.ref} onChange={e => set({ ref: e.target.value })} placeholder="Bank transfer ID, cheque no., etc." style={{ width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 13, boxSizing: 'border-box' }} />
           </div>
         )}
         onConfirm={async ({ state }) => { await apiConfirmInvoicePayment(payDialog.invoice.id, state.ref.trim() || undefined); return state.ref.trim(); }}
@@ -341,6 +347,6 @@ export default function WarehouseOperatorDashboard() {
           onRejected={() => { setRejectBooking(null); load(); }}
         />
       )}
-    </div>
+    </PortalLayout>
   );
 }

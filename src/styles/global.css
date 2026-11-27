@@ -1,0 +1,202 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   AgriConnect global styles
+   Tokens mirror src/theme.js — change both together (see DESIGN_SYSTEM.md).
+   Most components still style themselves inline using `T`; this file owns what
+   inline styles cannot express: hover/focus/active states, media queries,
+   keyframes and the shared component classes (.ac-btn, .ac-badge, .ac-table …).
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --ac-green: #173D2B;
+  --ac-mid: #47765B;
+  --ac-mint: #BFD6C7;
+  --ac-soft: #EAF1EB;
+  --ac-gold: #B69A58;
+  --ac-bg: #F7F8F5;
+  --ac-white: #FFFFFF;
+  --ac-surface: #F2F5F1;
+  --ac-border: #E5EAE5;
+  --ac-border-strong: #CBD5CD;
+  --ac-text: #202923;
+  --ac-muted: #66736B;
+  --ac-danger: #B3372E;
+  --ac-danger-text: #9B2C24;
+  --ac-danger-bg: #FBEEEC;
+  --ac-warn: #B7791F;
+  --ac-warn-text: #8A5A0B;
+  --ac-warn-bg: #FBF4E3;
+  --ac-success: #2E7D5B;
+  --ac-success-text: #256B4A;
+  --ac-info: #2F5D8A;
+  --ac-info-bg: #EDF2F7;
+  --ac-radius: 8px;
+  --ac-radius-lg: 12px;
+  --ac-shadow: 0 1px 2px rgba(23, 61, 43, 0.06);
+  --ac-shadow-md: 0 4px 14px rgba(23, 61, 43, 0.08);
+  --ac-focus: #47765B;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px; line-height: 1.55;
+  background: var(--ac-bg); color: var(--ac-text);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv11', 'ss01';
+}
+h1, h2, h3, h4, h5, h6 { font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+p { line-height: 1.6; }
+button, input, select, textarea { font-family: inherit; }
+img, svg { max-width: 100%; }
+table { border-collapse: collapse; }
+a { color: var(--ac-mid); }
+
+/* Type scale helpers for new code (headings elsewhere set sizes inline from T.fs) */
+.ac-h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.ac-h2 { font-size: 20px; font-weight: 600; }
+.ac-h3 { font-size: 16px; font-weight: 600; }
+.ac-body { font-size: 14px; }
+.ac-small { font-size: 13px; color: var(--ac-muted); }
+.ac-label { font-size: 12px; font-weight: 500; color: var(--ac-muted); }
+.ac-num { font-variant-numeric: tabular-nums; }
+
+/* ── Focus: always visible for keyboard users ── */
+:focus-visible { outline: 2px solid var(--ac-focus) !important; outline-offset: 2px; }
+.ac-dark :focus-visible, .ac-btn--primary:focus-visible { outline-color: #fff !important; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--ac-mid) !important;
+  box-shadow: 0 0 0 3px rgba(71, 118, 91, 0.16);
+}
+input::placeholder, textarea::placeholder { color: #8A968E; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* ── Skip link (keyboard / screen-reader shortcut) ── */
+.ac-skip { position: absolute; left: 12px; top: -48px; z-index: 5000; background: var(--ac-green); color: #fff;
+  padding: 10px 16px; border-radius: var(--ac-radius); font-weight: 600; text-decoration: none; transition: top .15s; }
+.ac-skip:focus { top: 12px; }
+
+/* ── Buttons ── */
+.ac-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid transparent; border-radius: var(--ac-radius);
+  font-family: inherit; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  cursor: pointer; text-decoration: none;
+  transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.ac-btn--sm { min-height: 32px; padding: 6px 12px; font-size: 13px; }
+.ac-btn--md { min-height: 40px; padding: 9px 18px; font-size: 14px; }
+.ac-btn--lg { min-height: 46px; padding: 11px 24px; font-size: 15px; }
+@media (pointer: coarse) { .ac-btn--sm { min-height: 40px; } .ac-btn--md { min-height: 44px; } }
+
+.ac-btn--primary   { background: var(--ac-green); color: #fff; border-color: var(--ac-green); }
+.ac-btn--primary:hover:not(:disabled)   { background: #0F2D1F; border-color: #0F2D1F; }
+.ac-btn--secondary { background: #fff; color: var(--ac-green); border-color: var(--ac-border-strong); }
+.ac-btn--secondary:hover:not(:disabled) { background: var(--ac-soft); border-color: var(--ac-mid); }
+.ac-btn--ghost     { background: transparent; color: var(--ac-text); border-color: transparent; }
+.ac-btn--ghost:hover:not(:disabled)     { background: var(--ac-surface); }
+.ac-btn--outline   { background: transparent; color: var(--ac-muted); border-color: var(--ac-border-strong); }
+.ac-btn--outline:hover:not(:disabled)   { background: var(--ac-surface); color: var(--ac-text); }
+.ac-btn--danger    { background: var(--ac-danger); color: #fff; border-color: var(--ac-danger); }
+.ac-btn--danger:hover:not(:disabled)    { background: #962D25; border-color: #962D25; }
+.ac-btn--accent    { background: var(--ac-gold); color: #12301F; border-color: var(--ac-gold); }
+.ac-btn--accent:hover:not(:disabled)    { background: #A68B4C; border-color: #A68B4C; }
+.ac-btn:disabled { cursor: not-allowed; opacity: .55; }
+
+/* ── Cards ── */
+.ac-card-click { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.ac-card-click:hover { border-color: var(--ac-border-strong) !important; box-shadow: var(--ac-shadow-md) !important; }
+
+/* ── Badges ── */
+.ac-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap; border: 1px solid transparent; }
+.ac-badge--green  { background: var(--ac-soft);        color: var(--ac-success-text); border-color: #C5D9CB; }
+.ac-badge--gold   { background: var(--ac-warn-bg);     color: #7A5208;                border-color: #E6D3A0; }
+.ac-badge--blue   { background: var(--ac-info-bg);     color: var(--ac-info);         border-color: #C9D7E5; }
+.ac-badge--gray   { background: var(--ac-surface);     color: #4C5A52;                border-color: var(--ac-border); }
+.ac-badge--red    { background: var(--ac-danger-bg);   color: var(--ac-danger-text); border-color: #EFCBC6; }
+.ac-badge--purple { background: var(--ac-info-bg);     color: var(--ac-info);         border-color: #C9D7E5; }
+
+/* ── Tables (used from Phase 3 on) ── */
+.ac-table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--ac-border); border-radius: var(--ac-radius-lg); background: #fff; }
+.ac-table { width: 100%; font-size: 13px; }
+.ac-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ac-muted); background: var(--ac-surface);
+  padding: 10px 14px; border-bottom: 1px solid var(--ac-border); white-space: nowrap; }
+.ac-table td { padding: 12px 14px; border-bottom: 1px solid var(--ac-border); vertical-align: middle; }
+.ac-table tbody tr:last-child td { border-bottom: none; }
+.ac-table tbody tr:hover { background: #FAFBF9; }
+
+/* ── Feedback ── */
+@keyframes ac-spin { to { transform: rotate(360deg); } }
+.ac-spin { animation: ac-spin 0.9s linear infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.ac-success-mark { width: 60px; height: 60px; border-radius: 50%; margin: 0 auto 14px; display: flex; align-items: center;
+  justify-content: center; background: var(--ac-soft); color: var(--ac-success-text); border: 1px solid #C5D9CB; }
+
+/* ── Modal ── */
+.ac-modal-backdrop { position: fixed; inset: 0; background: rgba(16, 34, 25, 0.5); display: flex; align-items: center;
+  justify-content: center; z-index: 1000; padding: 16px; }
+.ac-modal { background: #fff; border-radius: var(--ac-radius-lg); width: 100%; max-height: 90vh; overflow-y: auto; outline: none;
+  box-shadow: 0 16px 40px rgba(16, 34, 25, 0.22); border: 1px solid var(--ac-border); }
+@media (max-width: 560px) {
+  .ac-modal-backdrop { align-items: flex-end; padding: 0; }
+  .ac-modal { max-height: 94vh; border-radius: 16px 16px 0 0; }
+}
+
+/* ── Layout helpers (kept from the original stylesheet; inline grids need !important) ── */
+@media (max-width: 860px) { .ac-split-aside { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (max-width: 700px) {
+  .ac-split { grid-template-columns: minmax(0, 1fr) !important; }
+  .ac-admin-sidebar { width: 100% !important; padding: 10px 0 !important; }
+}
+@media (max-width: 640px) { .ac-filter-grid { grid-template-columns: 1fr 1fr !important; } }
+@media (max-width: 520px) { .ac-grid-4 { grid-template-columns: 1fr 1fr !important; } .ac-filter-grid { grid-template-columns: 1fr !important; } }
+
+/* ── Scrollbars ── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #C3CEC6; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #A9B8AE; }
+
+/* ── Navbar ── */
+.ac-nav-desktop { display: flex; }
+.ac-nav-toggle { display: none !important; }
+@media (max-width: 899px) {
+  .ac-nav-desktop { display: none !important; }
+  .ac-nav-toggle { display: inline-flex !important; }
+}
+@media (min-width: 900px) { .ac-nav-mobile { display: none !important; } }
+.ac-menu-item:hover { background: var(--ac-surface) !important; }
+a[style*="text-decoration: none"]:hover .ac-logo-word { color: var(--ac-mid); }
+
+/* ── Utilities ── */
+.ac-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.ac-hero-row:hover { background: rgba(255,255,255,0.07); }
+.ac-footer-link:hover { color: #fff !important; text-decoration: underline !important; }
+@media (max-width: 760px) { .ac-footer-grid { grid-template-columns: 1fr 1fr !important; } }
+@media (max-width: 480px) { .ac-footer-grid { grid-template-columns: 1fr !important; } }
+
+/* ── Marketplace layout ── */
+.ac-market-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; }
+.ac-filter-toggle { display: none !important; }
+@media (max-width: 899px) {
+  .ac-market-layout { grid-template-columns: 1fr; }
+  .ac-filters { display: none; position: static !important; }
+  .ac-filters.is-open { display: block; }
+  .ac-filter-toggle { display: inline-flex !important; }
+}
+
+/* ── Portal layout ── */
+.ac-portal { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.ac-portal-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 88px; }
+.ac-portal-tab { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: none; border-radius: var(--ac-radius);
+  background: transparent; color: var(--ac-text); font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; min-height: 40px; }
+.ac-portal-tab:hover { background: var(--ac-surface); }
+.ac-portal-tab.is-active { background: var(--ac-soft); color: var(--ac-green); font-weight: 600; }
+@media (max-width: 899px) {
+  .ac-portal { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ac-portal-nav { flex-direction: row; overflow-x: auto; position: static; border-bottom: 1px solid var(--ac-border); gap: 4px; padding-bottom: 8px; }
+  .ac-portal-tab { width: auto; white-space: nowrap; flex-shrink: 0; }
+}

@@ -65,8 +65,8 @@ export function WarehouseFormFields({ form, set, toggleCommodity }) {
             <button type="button" key={c} onClick={() => toggleCommodity(c)}
               style={{
                 padding: '5px 12px', borderRadius: 16, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                border: `1.5px solid ${form.commoditiesAccepted.includes(c) ? T.mid : T.border}`,
-                background: form.commoditiesAccepted.includes(c) ? '#EFFDF5' : '#fff',
+                border: `1px solid ${form.commoditiesAccepted.includes(c) ? T.mid : T.border}`,
+                background: form.commoditiesAccepted.includes(c) ? '#F1F6F2' : '#fff',
                 color: form.commoditiesAccepted.includes(c) ? T.mid : T.muted,
               }}>
               {c}
@@ -77,7 +77,7 @@ export function WarehouseFormFields({ form, set, toggleCommodity }) {
       {form.commoditiesAccepted.length > 0 && (
         <div style={{ marginBottom: 12 }}>
           <div style={labelStyle}>PER-COMMODITY RATE OVERRIDES (₨/TON/MONTH, OPTIONAL)</div>
-          <p style={{ fontSize: 11, color: T.muted, margin: '0 0 8px' }}>Leave blank to use the base price above for that commodity — some products (e.g. paddy vs. milled rice) store differently and may need their own rate.</p>
+          <p style={{ fontSize: 12, color: T.muted, margin: '0 0 8px' }}>Leave blank to use the base price above for that commodity — some products (e.g. paddy vs. milled rice) store differently and may need their own rate.</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 8 }}>
             {form.commoditiesAccepted.map(c => (
               <div key={c} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -97,7 +97,7 @@ export function WarehouseFormFields({ form, set, toggleCommodity }) {
         <label htmlFor="warehouseformfields-f9" style={labelStyle}>DESCRIPTION (OPTIONAL)</label>
         <textarea id="warehouseformfields-f9" style={{ ...inputStyle, minHeight: 60, resize: 'vertical' }} value={form.description} onChange={e => set('description', e.target.value)} />
       </div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: T.text, marginBottom: 10, cursor: 'pointer' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: T.text, marginBottom: 10, cursor: 'pointer' }}>
         <input type="checkbox" checked={form.insuranceAvailable} onChange={e => set('insuranceAvailable', e.target.checked)} />
         Storage insurance available for depositors
       </label>
@@ -110,7 +110,7 @@ export function WarehouseFormFields({ form, set, toggleCommodity }) {
             onChange={e => set('insurancePricePerTonMonth', e.target.value)}
             placeholder="e.g. 5"
           />
-          <p style={{ fontSize: 11, color: T.muted, margin: '5px 0 0' }}>Depositors can only add insurance to a booking when a rate is set here. It is charged per ton per month, on top of storage.</p>
+          <p style={{ fontSize: 12, color: T.muted, margin: '5px 0 0' }}>Depositors can only add insurance to a booking when a rate is set here. It is charged per ton per month, on top of storage.</p>
         </div>
       )}
     </>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Modal, Btn, Badge } from './ui';
+import { Modal, Btn, Badge, SafeImage } from './ui';
 import ConfirmDialog from './ui/ConfirmDialog';
 import T from '../theme';
 import {
@@ -8,6 +8,7 @@ import {
   apiGetListingMedia, apiUploadListingMedia, apiSetListingMediaPrimary, apiDeleteListingMedia,
 } from '../lib/api';
 
+import Icon from './ui/Icon';
 const ACCEPT_IMAGE = 'image/jpeg,image/png';
 const ACCEPT_DOC = 'application/pdf,image/jpeg,image/png';
 const MAX_MB = 10;
@@ -133,15 +134,15 @@ export default function MediaManagerModal({
       ) : (
         <>
           {error && (
-            <div style={{ fontSize: 12, color: T.danger, marginBottom: 14, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>
-              ⚠ {error}
+            <div style={{ fontSize: 12, color: T.danger, marginBottom: 14, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}>
+              <Icon name="warning" /> {error}
             </div>
           )}
 
           {/* ─── PHOTOS ─────────────────────────────────────────────── */}
           <div style={{ marginBottom: 22 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h4 style={{ margin: 0, fontSize: 13, fontWeight: 800, color: T.green }}>📷 Photos</h4>
+              <h4 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: T.green }}><Icon name="camera" /> Photos</h4>
               <Btn
                 variant="secondary" size="sm"
                 onClick={() => photoInputRef.current?.click()}
@@ -157,7 +158,7 @@ export default function MediaManagerModal({
 
             {images.length === 0 ? (
               <div style={{ border: `2px dashed ${T.border}`, borderRadius: 10, padding: '22px 12px', textAlign: 'center' }}>
-                <div style={{ fontSize: 28, marginBottom: 6 }}>🖼️</div>
+                <div style={{ fontSize: 28, marginBottom: 6 }}><Icon name="image" /></div>
                 <p style={{ margin: 0, fontSize: 12, color: T.muted }}>
                   No photos yet. The first one you add becomes the display picture.
                 </p>
@@ -166,10 +167,10 @@ export default function MediaManagerModal({
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(110px,1fr))', gap: 10 }}>
                 {images.map(m => (
                   <div key={m.id} style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', border: `2px solid ${m.isPrimary ? T.gold : T.border}` }}>
-                    <img src={resolveMediaUrl(m.url)} alt="" style={{ width: '100%', height: 90, objectFit: 'cover', display: 'block' }} />
+                    <SafeImage src={resolveMediaUrl(m.url)} alt="Listing photo" height={90} iconSize={24} />
                     {m.isPrimary && (
                       <div style={{ position: 'absolute', top: 5, left: 5 }}>
-                        <Badge label="★ Display" type="gold" />
+                        <Badge label="Display" type="gold" />
                       </div>
                     )}
                     {canDelete && (
@@ -178,13 +179,13 @@ export default function MediaManagerModal({
                         title="Remove"
                         style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: 6, width: 22, height: 22, cursor: 'pointer', fontSize: 12, lineHeight: '22px' }}
                       >
-                        ✕
+                        <Icon name="close" />
                       </button>
                     )}
                     {!m.isPrimary && (
                       <button
                         onClick={() => setPrimary(m)}
-                        style={{ position: 'absolute', bottom: 4, left: 4, right: 4, background: 'rgba(0,0,0,0.65)', color: '#fff', border: 'none', borderRadius: 6, padding: '3px 4px', cursor: 'pointer', fontSize: 10, fontWeight: 700 }}
+                        style={{ position: 'absolute', bottom: 4, left: 4, right: 4, background: 'rgba(0,0,0,0.65)', color: '#fff', border: 'none', borderRadius: 6, padding: '3px 4px', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
                       >
                         Set as Display
                       </button>
@@ -198,7 +199,7 @@ export default function MediaManagerModal({
           {/* ─── DOCUMENTS ──────────────────────────────────────────── */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h4 style={{ margin: 0, fontSize: 13, fontWeight: 800, color: T.green }}>📄 Documents</h4>
+              <h4 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: T.green }}><Icon name="document" /> Documents</h4>
               <Btn
                 variant="secondary" size="sm"
                 onClick={() => docInputRef.current?.click()}
@@ -221,14 +222,14 @@ export default function MediaManagerModal({
                 {documents.map(m => (
                   <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                      <span style={{ fontSize: 16 }}>📄</span>
+                      <span style={{ fontSize: 16 }}><Icon name="document" /></span>
                       <span style={{ fontSize: 12, fontWeight: 600, color: T.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {m.label || fileNameFromUrl(m.url)}
                       </span>
                     </div>
                     <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
-                      <a href={resolveMediaUrl(m.url)} target="_blank" rel="noreferrer" style={{ fontSize: 11, fontWeight: 700, color: T.mid, textDecoration: 'none' }}>
-                        View →
+                      <a href={resolveMediaUrl(m.url)} target="_blank" rel="noreferrer" style={{ fontSize: 12, fontWeight: 600, color: T.mid, textDecoration: 'none' }}>
+                        View
                       </a>
                       {canDelete && (
                         <button onClick={() => removeMedia(m)} style={{ background: 'none', border: 'none', color: T.danger, cursor: 'pointer', fontSize: 12 }}>
@@ -242,7 +243,7 @@ export default function MediaManagerModal({
             )}
           </div>
 
-          <p style={{ fontSize: 10.5, color: T.muted, marginTop: 18, marginBottom: 0 }}>
+          <p style={{ fontSize: 12, color: T.muted, marginTop: 18, marginBottom: 0 }}>
             JPG, PNG, or PDF only · up to {MAX_MB}MB per file.
           </p>
         </>

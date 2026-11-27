@@ -4,7 +4,8 @@ import { apiGetWarehouses, apiGetMyReceipts, apiWithdrawLien, apiGetMyBookings, 
 import { adaptWarehouses, adaptReceipts, adaptBookings } from '../lib/adapters';
 import { useAuth } from '../context/AuthContext';
 import BookingThread from '../components/BookingThread';
-import { amber, Modal, TabBar } from '../components/warehouse/shared';
+import { Modal, TabBar } from '../components/warehouse/shared';
+import { PageHeader, StatCard } from '../components/ui';
 import { ReceiptDetailModal } from '../components/warehouse/ReceiptDetailModal';
 import { BankLienModal } from '../components/warehouse/BankLienModal';
 import { InsuranceModal } from '../components/warehouse/InsuranceModal';
@@ -55,7 +56,7 @@ export default function WarehouseModule() {
   // private, so a fresh short-lived signed URL is fetched on click.
   const [threadBooking, setThreadBooking] = useState(null);
   const [docError, setDocError] = useState('');
-  const [docBusyId, setDocBusyId] = useState(null);
+  const [docBusyId] = useState(null);
   const openDoc = async (fetcher, id) => {
     setDocError('');
     try {
@@ -123,47 +124,26 @@ export default function WarehouseModule() {
   }, [filter, WAREHOUSES]);
 
   const stats = [
-    ['🏪', 'Total Warehouses', WAREHOUSES.length, T.green],
-    ['📦', 'Total Capacity', `${(WAREHOUSES.reduce((s,w)=>s+w.capacity,0)/1000).toFixed(0)}K tons`, T.mid],
-    ['✅', 'Available Now', `${(WAREHOUSES.reduce((s,w)=>s+w.available,0)/1000).toFixed(1)}K tons`, T.teal],
-    ['📄', 'My Receipts', MY_RECEIPTS.length, amber],
-    ['🏦', 'Under Lien', MY_RECEIPTS.filter(r=>r.lien?.status==='active').length, T.warn],
-    ['🛡️', 'Insured Lots', MY_RECEIPTS.filter(r=>r.insurance).length, '#7C3AED'],
+    ['store', 'Warehouses', WAREHOUSES.length],
+    ['package', 'Total capacity', WAREHOUSES.length===0 ? '—' : `${(WAREHOUSES.reduce((s,w)=>s+w.capacity,0)/1000).toFixed(0)}K tons`],
+    ['success', 'Available now', WAREHOUSES.length===0 ? '—' : `${(WAREHOUSES.reduce((s,w)=>s+w.available,0)/1000).toFixed(1)}K tons`],
+    ['document', 'My receipts', MY_RECEIPTS.length],
+    ['bank', 'Under lien', MY_RECEIPTS.filter(r=>r.lien?.status==='active').length],
+    ['shield', 'Insured lots', MY_RECEIPTS.filter(r=>r.insurance).length],
   ];
 
   return (
-    <div style={{fontFamily:"Inter,system-ui,sans-serif",background:T.bg,minHeight:'100vh'}}>
-      {/* PAGE HEADER */}
-      <div style={{background:`linear-gradient(135deg,${T.green} 0%,${T.mid} 60%,${T.green} 100%)`,padding:'32px 24px',position:'relative',overflow:'hidden'}}>
-        <div style={{position:'absolute',inset:0,backgroundImage:'repeating-linear-gradient(45deg,transparent,transparent 30px,rgba(183,160,90,0.05) 30px,rgba(183,160,90,0.05) 60px)'}}/>
-        <div style={{maxWidth:1100,margin:'0 auto',position:'relative'}}>
-          <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:6}}>
-            <span style={{fontSize:28}}>🏪</span>
-            <div>
-              <h1 style={{margin:0,fontSize:24,fontWeight:900,color:T.bg,letterSpacing:'-0.5px'}}>Warehouse & Storage Module</h1>
-              <p style={{margin:'3px 0 0',color:T.mint,fontSize:13}}>Book storage · Get Digital Warehouse Receipts · Apply for Bank Loans · Buy Insurance</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* STATS STRIP */}
-      <div style={{background:T.gold,padding:'12px 24px'}}>
-        <div style={{maxWidth:1100,margin:'0 auto',display:'flex',justifyContent:'space-around',flexWrap:'wrap',gap:8}}>
-          {stats.map(([icon,label,val,color])=>(
-            <div key={label} style={{textAlign:'center'}}>
-              <div style={{fontSize:18,fontWeight:900,color:T.green}}>{icon} {val}</div>
-              <div style={{fontSize:10,fontWeight:700,color:`${T.green}bb`,letterSpacing:0.3}}>{label}</div>
-            </div>
-          ))}
-        </div>
+    <div style={{maxWidth:1200,margin:'0 auto',padding:'28px 20px 56px'}}>
+      <PageHeader icon="store" title="Warehouse & storage" description="Book storage, get digital warehouse receipts, apply for bank loans and buy insurance." />
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:14,marginBottom:24}}>
+        {stats.map(([icon,label,val])=><StatCard key={label} label={label} value={val} icon={icon} loading={warehousesState==='loading' && label==='Warehouses'} />)}
       </div>
 
       {/* MAIN CONTENT */}
-      <div style={{maxWidth:1100,margin:'0 auto',padding:'28px 20px'}}>
+      <div>
         <DeepLinkNotice notice={deepLink.notice} onDismiss={deepLink.dismiss} />
         <TabBar
-          tabs={[['browse','🏪 Browse Warehouses'],['bookings','📋 My Bookings ('+MY_BOOKINGS.length+')'],['receipts','📄 My Receipts ('+MY_RECEIPTS.length+')'],['howItWorks','💡 How It Works']]}
+          tabs={[['browse','Browse Warehouses'],['bookings','My Bookings ('+MY_BOOKINGS.length+')'],['receipts','My Receipts ('+MY_RECEIPTS.length+')'],['howItWorks','How It Works']]}
           active={tab} onChange={setTab}
         />
 
@@ -204,7 +184,7 @@ export default function WarehouseModule() {
           reasonLabel={gateDecision.approve ? undefined : 'Reason for rejecting this release'}
           reasonRequired={!gateDecision.approve}
           success={() => ({
-            icon: gateDecision.approve ? '🚪' : '✅',
+            icon: gateDecision.approve ? 'gate' : 'success',
             title: gateDecision.approve ? 'Release approved' : 'Release rejected',
             message: gateDecision.approve ? 'The warehouse can now issue your Gate Out Pass.' : 'Your goods stay in the warehouse and the operator has been told why.',
           })}

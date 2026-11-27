@@ -6,6 +6,7 @@ import { inputStyle } from './shared';
 import useConfirm from '../ui/useConfirm';
 import { notify } from '../../lib/notify';
 
+import Icon from '../ui/Icon';
 // ─── CITIES PANEL ───────────────────────────────────────────────────────────
 export function CitiesPanel() {
   const [confirmNode, confirm] = useConfirm();
@@ -29,13 +30,13 @@ export function CitiesPanel() {
     <div>
       {confirmNode}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <p style={{ fontSize: 12, color: T.muted, margin: 0 }}>{cities.length} cities across {Object.keys(byProvince).length} provinces</p>
+        <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>{cities.length} cities across {Object.keys(byProvince).length} provinces</p>
         <Btn variant="gold" onClick={() => setAddModal(true)}>+ Add City</Btn>
       </div>
 
       {Object.entries(byProvince).map(([province, list]) => (
         <div key={province} style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: T.green, marginBottom: 8 }}>{province} ({list.length})</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: T.green, marginBottom: 8 }}>{province} ({list.length})</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: 8 }}>
             {list.map(c => (
               <Card key={c.id} style={{ padding: 12, opacity: c.isActive ? 1 : 0.6 }}>
@@ -105,14 +106,14 @@ export function CityFormModal({ title, initial, onClose, onSave }) {
 
   return (
     <Modal title={title} onClose={onClose}>
-      <label htmlFor="citiespanel-f1" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>CITY NAME *</label>
+      <label htmlFor="citiespanel-f1" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>CITY NAME *</label>
       <input id="citiespanel-f1" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Bahawalpur" style={{ ...inputStyle, marginBottom: 12 }} />
-      <label htmlFor="citiespanel-f2" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>PROVINCE</label>
+      <label htmlFor="citiespanel-f2" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>Province</label>
       <select id="citiespanel-f2" value={province} onChange={e => setProvince(e.target.value)} style={{ ...inputStyle, marginBottom: 12 }}>
         {['Punjab', 'Sindh', 'KPK', 'Balochistan'].map(p => <option key={p}>{p}</option>)}
       </select>
-      {error && <div style={{ fontSize: 12, color: T.danger, marginBottom: 12, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>⚠ {error}</div>}
-      <Btn variant="primary" style={{ width: '100%' }} onClick={handleSave} disabled={loading}>{loading ? 'Saving…' : 'Save →'}</Btn>
+      {error && <div style={{ fontSize: 13, color: T.danger, marginBottom: 12, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}><Icon name="warning" /> {error}</div>}
+      <Btn variant="primary" style={{ width: '100%' }} onClick={handleSave} disabled={loading}>{loading ? 'Saving…' : 'Save'}</Btn>
     </Modal>
   );
 }

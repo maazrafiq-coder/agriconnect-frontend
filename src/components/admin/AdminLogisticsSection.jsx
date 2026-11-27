@@ -12,32 +12,33 @@ import { clickable } from '../../lib/a11y';
 import AdminTransportDisputes from './AdminTransportDisputes';
 import { notify } from '../../lib/notify';
 
+import Icon from '../ui/Icon';
 // ─── AdminLogisticsSection ───
 export function AdminLogisticsSection({ warehouses, setWarehouses, loading, setListingDetail, testingAgencies, setTestingAgencies, transporters, setTransporters, handleRequestProviderInfo }) {
   return (
     <div>
-      <h1 style={{ fontSize: 20, fontWeight: 900, color: T.green, margin: '0 0 4px' }}>🚛 Logistics & Service Listings</h1>
+      <h2 style={{ fontSize: 20, fontWeight: 600, color: T.green, margin: '0 0 4px' }}><Icon name="truck" /> Logistics & Service Listings</h2>
       <p style={{ fontSize: 13, color: T.muted, margin: '0 0 20px' }}>Warehouses, testing agencies, and transport providers</p>
 
-      <div style={{ fontSize: 13, fontWeight: 700, color: T.green, margin: '0 0 10px' }}>🏪 Warehouses</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: T.green, margin: '0 0 10px' }}><Icon name="store" /> Warehouses</div>
       <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 24 }}>
-        <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <div style={{ overflowX: 'auto' }}><table className="ac-table">
           <thead>
-            <tr style={{ background: T.green }}>
+            <tr style={{ background: T.surface }}>
               {['Warehouse', 'City', 'Type', 'Capacity', 'Verified', 'Listed', 'Actions'].map(h => (
-                <th key={h} style={{ padding: '10px 14px', color: '#fff', textAlign: 'left', fontWeight: 700 }}>{h}</th>
+                <th key={h} style={{ padding: '10px 14px', color: T.muted, textAlign: 'left', fontWeight: 600, fontSize: 13 }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {warehouses.map((w, i) => (
-              <tr key={w.id} style={{ background: i % 2 === 0 ? T.surface : T.white, opacity: w.isActive ? 1 : 0.55 }}>
-                <td style={{ padding: '10px 14px', fontWeight: 700 }}><span {...clickable(() => setListingDetail({ type: 'warehouse', id: w.id }))} style={{ cursor: 'pointer', color: T.green, textDecoration: 'underline' }} title="View complete details">{w.name}</span></td>
+              <tr key={w.id} style={{ background: T.white, opacity: w.isActive ? 1 : 0.55 }}>
+                <td style={{ padding: '10px 14px', fontWeight: 600 }}><span {...clickable(() => setListingDetail({ type: 'warehouse', id: w.id }))} style={{ cursor: 'pointer', color: T.green, textDecoration: 'underline' }} title="View complete details">{w.name}</span></td>
                 <td style={{ padding: '10px 14px' }}>{w.city}</td>
                 <td style={{ padding: '10px 14px' }}>{w.type}</td>
                 <td style={{ padding: '10px 14px' }}>{w.totalCapacityTons?.toLocaleString()} tons</td>
-                <td style={{ padding: '10px 14px' }}>{w.isVerified ? '✅ Verified' : '⏳ Pending'}</td>
-                <td style={{ padding: '10px 14px' }}>{w.isActive ? '🟢 Listed' : '🔴 Delisted'}</td>
+                <td style={{ padding: '10px 14px' }}>{w.isVerified ? 'Verified' : 'Pending'}</td>
+                <td style={{ padding: '10px 14px' }}>{w.isActive ? 'Listed' : 'Delisted'}</td>
                 <td style={{ padding: '10px 14px' }}>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <Btn variant={w.isVerified ? 'ghost' : 'primary'} size="sm" onClick={async () => {
@@ -64,23 +65,23 @@ export function AdminLogisticsSection({ warehouses, setWarehouses, loading, setL
         </table></div>
       </Card>
 
-      <div style={{ fontSize: 13, fontWeight: 700, color: T.green, margin: '0 0 10px' }}>🧪 Testing Agencies</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: T.green, margin: '0 0 10px' }}><Icon name="lab" /> Testing Agencies</div>
       <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 24 }}>
-        <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <div style={{ overflowX: 'auto' }}><table className="ac-table">
           <thead>
             <tr style={{ background: T.teal }}>
               {['Agency', 'City', 'Verified', 'Listed', 'Actions'].map(h => (
-                <th key={h} style={{ padding: '10px 14px', color: '#fff', textAlign: 'left', fontWeight: 700 }}>{h}</th>
+                <th key={h} style={{ padding: '10px 14px', color: T.muted, textAlign: 'left', fontWeight: 600, fontSize: 13 }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {testingAgencies.map((a, i) => (
-              <tr key={a.id} style={{ background: i % 2 === 0 ? T.surface : T.white, opacity: a.isActive ? 1 : 0.55 }}>
-                <td style={{ padding: '10px 14px', fontWeight: 700 }}><span {...clickable(() => setListingDetail({ type: 'testing_agency', id: a.id }))} style={{ cursor: 'pointer', color: T.green, textDecoration: 'underline' }} title="View complete details">{a.name}</span></td>
+              <tr key={a.id} style={{ background: T.white, opacity: a.isActive ? 1 : 0.55 }}>
+                <td style={{ padding: '10px 14px', fontWeight: 600 }}><span {...clickable(() => setListingDetail({ type: 'testing_agency', id: a.id }))} style={{ cursor: 'pointer', color: T.green, textDecoration: 'underline' }} title="View complete details">{a.name}</span></td>
                 <td style={{ padding: '10px 14px' }}>{a.city}</td>
-                <td style={{ padding: '10px 14px' }}>{a.isVerified ? '✅ Verified' : '⏳ Pending'}</td>
-                <td style={{ padding: '10px 14px' }}>{a.isActive ? '🟢 Listed' : '🔴 Delisted'}</td>
+                <td style={{ padding: '10px 14px' }}>{a.isVerified ? 'Verified' : 'Pending'}</td>
+                <td style={{ padding: '10px 14px' }}>{a.isActive ? 'Listed' : 'Delisted'}</td>
                 <td style={{ padding: '10px 14px', display: 'flex', gap: 6 }}>
                   <Btn variant={a.isVerified ? 'ghost' : 'primary'} size="sm" onClick={async () => {
                     try {
@@ -105,22 +106,22 @@ export function AdminLogisticsSection({ warehouses, setWarehouses, loading, setL
         </table></div>
       </Card>
 
-      <div style={{ fontSize: 13, fontWeight: 700, color: T.green, margin: '0 0 10px' }}>🚛 Transport Providers</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: T.green, margin: '0 0 10px' }}><Icon name="truck" /> Transport Providers</div>
       <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
-        <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <div style={{ overflowX: 'auto' }}><table className="ac-table">
           <thead>
             <tr style={{ background: T.cyan }}>
               {['Company', 'Verified', 'Listed', 'Actions'].map(h => (
-                <th key={h} style={{ padding: '10px 14px', color: '#fff', textAlign: 'left', fontWeight: 700 }}>{h}</th>
+                <th key={h} style={{ padding: '10px 14px', color: T.muted, textAlign: 'left', fontWeight: 600, fontSize: 13 }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {transporters.map((t, i) => (
-              <tr key={t.id} style={{ background: i % 2 === 0 ? T.surface : T.white, opacity: t.isActive ? 1 : 0.55 }}>
-                <td style={{ padding: '10px 14px', fontWeight: 700 }}><span {...clickable(() => setListingDetail({ type: 'transport', id: t.id }))} style={{ cursor: 'pointer', color: T.green, textDecoration: 'underline' }} title="View complete details">{t.companyName}</span></td>
-                <td style={{ padding: '10px 14px' }}>{t.isVerified ? '✅ Verified' : '⏳ Pending'}</td>
-                <td style={{ padding: '10px 14px' }}>{t.isActive ? '🟢 Listed' : '🔴 Delisted'}</td>
+              <tr key={t.id} style={{ background: T.white, opacity: t.isActive ? 1 : 0.55 }}>
+                <td style={{ padding: '10px 14px', fontWeight: 600 }}><span {...clickable(() => setListingDetail({ type: 'transport', id: t.id }))} style={{ cursor: 'pointer', color: T.green, textDecoration: 'underline' }} title="View complete details">{t.companyName}</span></td>
+                <td style={{ padding: '10px 14px' }}>{t.isVerified ? 'Verified' : 'Pending'}</td>
+                <td style={{ padding: '10px 14px' }}>{t.isActive ? 'Listed' : 'Delisted'}</td>
                 <td style={{ padding: '10px 14px', display: 'flex', gap: 6 }}>
                   <Btn variant={t.isVerified ? 'ghost' : 'primary'} size="sm" onClick={async () => {
                     try {

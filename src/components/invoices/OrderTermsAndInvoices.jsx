@@ -17,15 +17,16 @@ import {
 } from '../../lib/api';
 import { describeTerms, money } from '../../lib/paymentTerms';
 
+import Icon from '../ui/Icon';
 const INVOICE_STATUS = {
-  ISSUED:            { label: 'Awaiting payment',   bg: '#FEF3C7', c: '#92400E' },
-  PAYMENT_SUBMITTED: { label: 'Payment submitted',  bg: '#DBEAFE', c: '#1E40AF' },
-  PAYMENT_CONFIRMED: { label: 'Paid',               bg: '#DCFCE7', c: '#166534' },
-  VOID:              { label: 'Void',               bg: '#F3F4F6', c: '#4B5563' },
+  ISSUED:            { label: 'Awaiting payment',   bg: '#FBF4E3', c: '#7A5208' },
+  PAYMENT_SUBMITTED: { label: 'Payment submitted',  bg: '#EDF2F7', c: '#2F5D8A' },
+  PAYMENT_CONFIRMED: { label: 'Paid',               bg: '#EAF1EB', c: '#1F5E3F' },
+  VOID:              { label: 'Void',               bg: '#F2F5F1', c: '#4C5A52' },
 };
 const ISSUABLE = ['confirmed', 'in_transit', 'delivered', 'completed'];
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-const input = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
+const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
 
 export default function OrderTermsAndInvoices({ order, role, invoices = [], onChanged, focusInvoiceId }) {
   const [dialog, setDialog] = useState(null); // { kind, invoice? }
@@ -49,13 +50,13 @@ export default function OrderTermsAndInvoices({ order, role, invoices = [], onCh
 
   return (
     <div style={{ marginTop: 12, borderTop: `1px solid ${T.border}`, paddingTop: 10 }}>
-      <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, letterSpacing: 0.4, marginBottom: 4 }}>AGREED PAYMENT TERMS</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, marginBottom: 4 }}>Agreed payment terms</div>
       <div data-testid="order-terms">
         <PaymentTermsView terms={terms} total={total} />
-        {raw.termsAcceptedAt && <div style={{ color: T.muted, fontSize: 11, marginTop: 4 }}>Accepted {fmtDate(raw.termsAcceptedAt)} · fixed for this order</div>}
+        {raw.termsAcceptedAt && <div style={{ color: T.muted, fontSize: 12, marginTop: 4 }}>Accepted {fmtDate(raw.termsAcceptedAt)} · fixed for this order</div>}
       </div>
 
-      <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, letterSpacing: 0.4, margin: '14px 0 6px' }}>INVOICE</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, margin: '14px 0 6px' }}>Invoice</div>
       {invoices.length === 0 && <div style={{ color: T.muted }}>{seller ? 'No invoice issued yet.' : 'The seller has not issued an invoice yet.'}</div>}
 
       {invoices.map(inv => {
@@ -64,11 +65,11 @@ export default function OrderTermsAndInvoices({ order, role, invoices = [], onCh
         return (
           <div key={inv.id} data-focus-id={inv.id} data-testid="invoice-card" style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: '10px 12px', marginBottom: 8, background: isLive ? '#fff' : T.surface, opacity: isLive ? 1 : 0.8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <div style={{ fontWeight: 800 }}>{inv.invoiceNumber}{inv.version > 1 ? ` (v${inv.version})` : ''}</div>
-              <span style={{ background: st.bg, color: st.c, padding: '2px 8px', borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{st.label}</span>
+              <div style={{ fontWeight: 600 }}>{inv.invoiceNumber}{inv.version > 1 ? ` (v${inv.version})` : ''}</div>
+              <span style={{ background: st.bg, color: st.c, padding: '2px 8px', borderRadius: 10, fontSize: 12, fontWeight: 600 }}>{st.label}</span>
             </div>
             <div style={{ margin: '4px 0' }}>{inv.itemDescription}</div>
-            <div style={{ fontWeight: 800 }}>{seller ? 'Buyer owes' : 'Amount due'}: {money(inv.orderAmount)}
+            <div style={{ fontWeight: 600 }}>{seller ? 'Buyer owes' : 'Amount due'}: {money(inv.orderAmount)}
               {inv.dueDate && isLive && inv.status !== 'PAYMENT_CONFIRMED' && <span style={{ fontWeight: 400, color: T.muted }}> · due {fmtDate(inv.dueDate)}</span>}
             </div>
             <div style={{ marginTop: 6 }}><PaymentTermsView terms={inv.paymentTermsSnapshot} total={Number(inv.orderAmount)} schedule={inv.schedule} /></div>
@@ -80,15 +81,15 @@ export default function OrderTermsAndInvoices({ order, role, invoices = [], onCh
             )}
 
             {seller && inv.sellerSettlement && isLive && (
-              <div data-testid="seller-settlement" style={{ background: '#F0FDF4', borderRadius: 8, padding: '8px 10px', marginTop: 8 }}>
-                <div style={{ fontSize: 10, fontWeight: 800, color: T.muted, letterSpacing: 0.4 }}>YOUR SETTLEMENT (not shown to the buyer)</div>
+              <div data-testid="seller-settlement" style={{ background: '#F1F6F2', borderRadius: 8, padding: '8px 10px', marginTop: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4 }}>YOUR SETTLEMENT (not shown to the buyer)</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Platform fee ({inv.sellerSettlement.platformFeePct}%)</span><span>− {money(inv.sellerSettlement.platformFee)}</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}><span>You receive</span><span>{money(inv.sellerSettlement.sellerNet)}</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}><span>You receive</span><span>{money(inv.sellerSettlement.sellerNet)}</span></div>
               </div>
             )}
 
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-              {isLive && <Btn variant="ghost" size="sm" onClick={() => openPdf(inv)}>📄 Invoice PDF</Btn>}
+              {isLive && <Btn variant="ghost" size="sm" onClick={() => openPdf(inv)}><Icon name="document" /> Invoice PDF</Btn>}
               {!seller && inv.status === 'ISSUED' && <Btn variant="primary" size="sm" onClick={() => setDialog({ kind: 'submit', invoice: inv })}>I've paid — submit payment</Btn>}
               {seller && inv.status === 'PAYMENT_SUBMITTED' && (
                 <>
@@ -106,7 +107,7 @@ export default function OrderTermsAndInvoices({ order, role, invoices = [], onCh
           </div>
         );
       })}
-      {pdfError && <div role="alert" style={{ color: T.danger, margin: '4px 0' }}>⚠ {pdfError}</div>}
+      {pdfError && <div role="alert" style={{ color: T.danger, margin: '4px 0' }}><Icon name="warning" /> {pdfError}</div>}
 
       {seller && !live && ISSUABLE.includes(order.status) && (
         <Btn variant="primary" size="sm" onClick={() => setDialog({ kind: 'issue' })}>Issue invoice</Btn>
@@ -133,9 +134,9 @@ export default function OrderTermsAndInvoices({ order, role, invoices = [], onCh
           initialState={{ reference: '', note: '' }}
           renderFields={(state, set) => (
             <>
-              <label htmlFor="pay-ref" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Payment reference *</label>
+              <label htmlFor="pay-ref" style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 4 }}>Payment reference *</label>
               <input id="pay-ref" value={state.reference} onChange={e => set({ reference: e.target.value })} placeholder="Bank transfer / cheque / receipt number" style={{ ...input, marginBottom: 8 }} />
-              <label htmlFor="pay-note" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Note (optional)</label>
+              <label htmlFor="pay-note" style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 4 }}>Note (optional)</label>
               <input id="pay-note" value={state.note} onChange={e => set({ note: e.target.value })} style={input} />
             </>
           )}

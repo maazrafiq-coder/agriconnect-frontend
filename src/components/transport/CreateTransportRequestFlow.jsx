@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import RequestFlowModal from '../ui/RequestFlowModal';
 import T from '../../theme';
+import { labelStyle as lbl } from '../ui/formStyles';
 import { apiCreateTransportRequest } from '../../lib/api';
 import useRequestId from '../../lib/useRequestId';
 
-const input = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
-const lbl = { fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 };
+const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10, marginBottom: 12 };
 const PHONE = /^\+?[0-9][0-9\s-]{6,17}$/;
 const city = (v) => v.split(',')[0].trim();
@@ -81,7 +81,7 @@ export default function CreateTransportRequestFlow({ provider, initial = {}, onC
         {field('cname', 'CONTACT NAME (OPTIONAL)', <input id="ctr-cname" style={input} maxLength={100} value={f.contactName} onChange={set('contactName')} />)}
         {field('cphone', 'CONTACT PHONE (OPTIONAL)', <input id="ctr-cphone" style={input} inputMode="tel" value={f.contactPhone} onChange={set('contactPhone')} placeholder="+92 300 1234567" />)}
       </div>
-      <p style={{ fontSize: 11, color: T.muted, margin: '0 0 14px' }}>Contact details default to your profile. Only you and the transporter see them.</p>
+      <p style={{ fontSize: 12, color: T.muted, margin: '0 0 14px' }}>Contact details default to your profile. Only you and the transporter see them.</p>
     </>
   );
 
@@ -116,7 +116,7 @@ export default function CreateTransportRequestFlow({ provider, initial = {}, onC
         return req;
       }}
       success={(res) => ({
-        icon: '🚛', title: 'Quote request sent',
+        icon: 'truck', title: 'Quote request sent',
         reference: res?.requestRef || res?.requestNumber,
         referenceLabel: 'Request ref',
         status: `Waiting for ${provider.name} to quote`,

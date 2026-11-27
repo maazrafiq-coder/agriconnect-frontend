@@ -31,12 +31,12 @@ export default function AcceptTransportDialog({ request, round, role = 'REQUESTE
       initialState={{ accepted: false }}
       renderFields={(state, set) => (
         <>
-          <div style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
+          <div style={{ border: '1px solid #E5EAE5', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
             <RoundDetails round={round} />
           </div>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, lineHeight: 1.5, cursor: 'pointer' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
             <input type="checkbox" checked={state.accepted} onChange={e => set({ accepted: e.target.checked })} style={{ marginTop: 3 }} />
-            <span>I accept the price, payment terms and conditions <span style={{ color: '#6B7280' }}>({money(total)} - {describeTerms(round.paymentTerms)})</span></span>
+            <span>I accept the price, payment terms and conditions <span style={{ color: '#66736B' }}>({money(total)} - {describeTerms(round.paymentTerms)})</span></span>
           </label>
         </>
       )}
@@ -46,7 +46,7 @@ export default function AcceptTransportDialog({ request, round, role = 'REQUESTE
       success={(res) => {
         const tro = res?.transportOrderRef || res?.orderNumber || res?.request?.transportOrderRef || '';
         return {
-          icon: '🤝', title: 'Shipment booked',
+          icon: 'handshake', title: 'Shipment booked',
           reference: tro ? `Transport order ${tro}` : request.requestRef ? `Request ref ${request.requestRef}` : undefined,
           message: tro
             ? `Your transport order number is ${tro}. ${requester ? 'The transporter will add the driver and vehicle details before pickup.' : 'Add the driver and vehicle details before pickup.'}`

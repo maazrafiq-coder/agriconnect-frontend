@@ -22,20 +22,21 @@ import { apiGetClarificationAttachmentUrl, resolveApiFileUrl } from '../lib/api'
 import { describeError, newRequestId } from '../lib/errors';
 import T from '../theme';
 
+import Icon from './ui/Icon';
 function fmtDateTime(d) {
   return d ? new Date(d).toLocaleString('en-PK', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 }
 
 const STATUS_BADGE = {
   subject: {
-    OPEN:      { bg: '#FFEDD5', fg: '#C2410C', label: 'Awaiting your response' },
-    RESPONDED: { bg: '#DBEAFE', fg: '#1D4ED8', label: 'Sent — awaiting review' },
-    RESOLVED:  { bg: '#DCFCE7', fg: '#15803D', label: 'Resolved' },
+    OPEN:      { bg: '#FBF4E3', fg: '#8A5A0B', label: 'Awaiting your response' },
+    RESPONDED: { bg: '#EDF2F7', fg: '#2F5D8A', label: 'Sent — awaiting review' },
+    RESOLVED:  { bg: '#EAF1EB', fg: '#256B4A', label: 'Resolved' },
   },
   reviewer: {
-    OPEN:      { bg: '#FFEDD5', fg: '#C2410C', label: 'Waiting for the applicant' },
-    RESPONDED: { bg: '#DBEAFE', fg: '#1D4ED8', label: 'Applicant replied' },
-    RESOLVED:  { bg: '#DCFCE7', fg: '#15803D', label: 'Resolved' },
+    OPEN:      { bg: '#FBF4E3', fg: '#8A5A0B', label: 'Waiting for the applicant' },
+    RESPONDED: { bg: '#EDF2F7', fg: '#2F5D8A', label: 'Applicant replied' },
+    RESOLVED:  { bg: '#EAF1EB', fg: '#256B4A', label: 'Resolved' },
   },
 };
 
@@ -65,9 +66,9 @@ function AttachmentLink({ clarificationId, attachment }) {
   return (
     <button
       type="button" onClick={open} disabled={busy}
-      style={{ background: T.surface, border: `1px solid ${failed ? T.danger : T.border}`, borderRadius: 6, padding: '4px 10px', fontSize: 11.5, fontWeight: 600, color: failed ? T.danger : T.text, cursor: busy ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+      style={{ background: T.surface, border: `1px solid ${failed ? T.danger : T.border}`, borderRadius: 6, padding: '4px 10px', fontSize: 12, fontWeight: 600, color: failed ? T.danger : T.text, cursor: busy ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}
     >
-      📎 {attachment.fileName}{failed ? ' — could not open, tap to retry' : ''}
+      <Icon name="attachment" /> {attachment.fileName}{failed ? ' — could not open, tap to retry' : ''}
     </button>
   );
 }
@@ -78,14 +79,14 @@ function Message({ m, clarificationId, mine, viewerRole }) {
   return (
     <div style={{ display: 'flex', justifyContent: mine ? 'flex-end' : 'flex-start' }}>
       <div style={{ maxWidth: '88%', background: mine ? '#ECFDF5' : '#F8FAFC', border: `1px solid ${mine ? '#A7F3D0' : T.border}`, borderRadius: 10, padding: '9px 12px' }}>
-        <div style={{ fontSize: 10.5, color: T.muted, fontWeight: 700, marginBottom: 3 }}>
+        <div style={{ fontSize: 12, color: T.muted, fontWeight: 600, marginBottom: 3 }}>
           {who}{fromReviewer && !mine ? ' · Reviewer' : ''} · {fmtDateTime(m.createdAt)}
           {m.pending && <span style={{ color: T.warnText }}> · saving…</span>}
         </div>
         <div style={{ fontSize: 13, color: T.text, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.body}</div>
         {!!m.attachments?.length && (
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-            {m.attachments.map(a => (a.id ? <AttachmentLink key={a.id} clarificationId={clarificationId} attachment={a} /> : <span key={a.fileName} style={{ fontSize: 11.5, color: T.muted }}>📎 {a.fileName}</span>))}
+            {m.attachments.map(a => (a.id ? <AttachmentLink key={a.id} clarificationId={clarificationId} attachment={a} /> : <span key={a.fileName} style={{ fontSize: 12, color: T.muted }}><Icon name="attachment" /> {a.fileName}</span>))}
           </div>
         )}
       </div>
@@ -136,20 +137,20 @@ function ReplyForm({ clarification, viewerRole, onRespond, onSent }) {
         onChange={e => { setMessage(e.target.value); setJustSent(false); }}
         placeholder={viewerRole === 'reviewer' ? 'Write a follow-up…' : 'Type your response…'}
         disabled={sending}
-        style={{ width: '100%', minHeight: 64, padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', resize: 'vertical' }}
+        style={{ width: '100%', minHeight: 64, padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', resize: 'vertical' }}
       />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
-        <label style={{ fontSize: 11.5, color: T.muted, cursor: sending ? 'not-allowed' : 'pointer', border: `1px dashed ${T.border}`, borderRadius: 6, padding: '5px 10px' }}>
-          📎 Attach file(s)
+        <label style={{ fontSize: 12, color: T.muted, cursor: sending ? 'not-allowed' : 'pointer', border: `1px dashed ${T.border}`, borderRadius: 6, padding: '5px 10px' }}>
+          <Icon name="attachment" /> Attach file(s)
           <input type="file" multiple accept="image/jpeg,image/png,application/pdf" disabled={sending} style={{ display: 'none' }}
             onChange={e => setFiles(Array.from(e.target.files || []))} />
         </label>
-        {files.length > 0 && <span style={{ fontSize: 11.5, color: T.muted }}>{files.map(f => f.name).join(', ')}</span>}
+        {files.length > 0 && <span style={{ fontSize: 12, color: T.muted }}>{files.map(f => f.name).join(', ')}</span>}
         <div style={{ flex: 1 }} />
         <Btn variant="primary" size="sm" disabled={sending} aria-busy={sending} onClick={submit}>{sending ? 'Sending…' : 'Send Response'}</Btn>
       </div>
       <div aria-live="polite" style={{ minHeight: 16 }}>
-        {justSent && <p style={{ color: T.tealText, fontSize: 12, margin: '8px 0 0', fontWeight: 700 }}>✓ Sent — your message is in the conversation above.</p>}
+        {justSent && <p style={{ color: T.tealText, fontSize: 12, margin: '8px 0 0', fontWeight: 600 }}><Icon name="check" /> Sent — your message is in the conversation above.</p>}
         {error && <p role="alert" style={{ color: T.danger, fontSize: 12, margin: '8px 0 0' }}>{error.message}</p>}
       </div>
     </div>
@@ -183,8 +184,8 @@ export default function ClarificationThread({ clarifications = [], viewerRole, o
         return (
           <section key={c.id} aria-label="Conversation" style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: 14, background: T.white }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <span style={{ fontSize: 10.5, color: T.muted, fontWeight: 700 }}>Started {fmtDateTime(c.createdAt)}</span>
-              <span style={{ background: badge.bg, color: badge.fg, padding: '2px 9px', borderRadius: 8, fontSize: 10, fontWeight: 700 }}>{badge.label}</span>
+              <span style={{ fontSize: 12, color: T.muted, fontWeight: 600 }}>Started {fmtDateTime(c.createdAt)}</span>
+              <span style={{ background: badge.bg, color: badge.fg, padding: '2px 9px', borderRadius: 8, fontSize: 12, fontWeight: 600 }}>{badge.label}</span>
             </div>
 
             <div role="log" aria-label="Messages" style={{ display: 'grid', gap: 8 }}>

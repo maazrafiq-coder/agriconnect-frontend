@@ -16,11 +16,11 @@ export default function TextPromptModal({ title, description, label, placeholder
     catch (e) { setError(e?.message || 'Something went wrong.'); setBusy(false); }
   };
 
-  const fieldStyle = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
+  const fieldStyle = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
   return (
     <Modal title={title} onClose={onClose}>
       {description && <p style={{ fontSize: 13, color: T.muted, margin: '0 0 12px', lineHeight: 1.5 }}>{description}</p>}
-      <label htmlFor="textpromptmodal-f1" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 6 }}>{label}</label>
+      <label htmlFor="textpromptmodal-f1" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>{label}</label>
       {multiline
         ? <textarea id="textpromptmodal-f1" autoFocus rows={4} value={value} onChange={e => setValue(e.target.value)} placeholder={placeholder} style={{ ...fieldStyle, resize: 'vertical' }} />
         : <input autoFocus value={value} onChange={e => setValue(e.target.value)} placeholder={placeholder} onKeyDown={e => e.key === 'Enter' && submit()} style={fieldStyle} />}

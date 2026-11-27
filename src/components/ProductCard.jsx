@@ -1,63 +1,75 @@
 import { useNavigate } from 'react-router-dom';
 import T from '../theme';
-import { Badge, Stars } from './ui';
-import { BADGE_TYPE } from '../data';
+import { Badge, Stars, SafeImage } from './ui';
+import Icon from './ui/Icon';
+import { BADGE_TYPE } from './ui/statusColors';
+
+// Quality specs that matter at a glance when comparing rice listings.
+const SPECS = [
+  ['moisture', 'Moisture', '%'],
+  ['length', 'Grain length', ' mm'],
+  ['broken', 'Broken', '%'],
+];
 
 export default function ProductCard({ product: p }) {
   const navigate = useNavigate();
+  const open = () => navigate(`/product/${p.id}`);
+  const specs = SPECS.filter(([k]) => p.metrics?.[k] != null);
+  const city = (p.location || '').split(',')[0];
+  const sub = [p.variety, p.stage].filter(Boolean).join(' · ');
+
   return (
     <div
-      onClick={() => navigate(`/product/${p.id}`)}
+      onClick={open}
       role="link"
       tabIndex={0}
       aria-label={`${p.name}, ${p.location}`}
-      onKeyDown={e => { if (e.key === 'Enter') navigate(`/product/${p.id}`); }}
-      style={{
-        background: T.white, borderRadius: 12,
-        border: `1px solid ${T.border}`, overflow: 'hidden',
-        cursor: 'pointer', transition: 'transform 0.15s, box-shadow 0.15s',
-        boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-      }}
-      onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.10)'; }}
-      onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 1px 4px rgba(0,0,0,0.04)'; }}
+      onKeyDown={e => { if (e.key === 'Enter') open(); }}
+      className="ac-card-click"
+      style={{ background: T.white, borderRadius: T.radiusLg, border: `1px solid ${T.border}`, overflow: 'hidden', boxShadow: T.shadow, display: 'flex', flexDirection: 'column' }}
     >
-      <div style={{ height: 120, background: p.images?.[0] ? `url(${p.images[0]}) center/cover no-repeat` : 'linear-gradient(135deg,#74C69D22,#B7A05A22,#1A3A2A11)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 48, position: 'relative' }}>
-        {!p.images?.[0] && '🌾'}
-        <div style={{ position: 'absolute', top: 10, right: 10 }}>
-          <Badge label={p.badge} type={BADGE_TYPE[p.badge] || 'green'} />
-        </div>
+      <div style={{ position: 'relative' }}>
+        <SafeImage src={p.images?.[0]} alt={p.name} height={150} />
         {p.sellerVerified && (
-          <div style={{ position: 'absolute', top: 10, left: 10, background: '#DCFCE7', color: '#15803D', fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 10 }}>
-            ✓ Verified
-          </div>
-        )}
-      </div>
-      <div style={{ padding: '14px 16px' }}>
-        <div style={{ fontSize: 15, fontWeight: 800, color: T.green, marginBottom: 2 }}>{p.name}</div>
-        <div style={{ fontSize: 11, color: T.muted, marginBottom: 8 }}>{p.stage} · 📍 {p.location.split(',')[0]}</div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-          <div>
-            <span style={{ fontSize: 17, fontWeight: 800, color: T.goldText }}>₨{p.price.toLocaleString()}</span>
-            <span style={{ fontSize: 11, color: T.muted }}>/{p.unit}</span>
-          </div>
-          <span style={{ fontSize: 11, color: T.muted }}>{p.qty} avail.</span>
-        </div>
-        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
-          {[
-            ['💧', p.metrics?.moisture, '%', '#F0FDF4', '#15803D'],
-            ['📏', p.metrics?.length, 'mm', '#FEF3C7', '#B45309'],
-            ['💔', p.metrics?.broken, '%', '#DBEAFE', '#1D4ED8'],
-          ].map(([icon, v, unit, bg, fg]) => v != null && (
-            <span key={icon} style={{ fontSize: 10, background: bg, color: fg, padding: '2px 7px', borderRadius: 10 }}>{icon}{v}{unit}</span>
-          ))}
-          {p.metrics?.moisture == null && p.metrics?.length == null && p.metrics?.broken == null && (
-            <span style={{ fontSize: 10, background: '#F3F4F6', color: T.muted, padding: '2px 7px', borderRadius: 10 }}>Quality details not provided</span>
-          )}
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 11, fontWeight: p.sellerVerified ? 700 : 400, color: p.sellerVerified ? T.mid : T.muted }}>
-            {p.sellerVerified ? '✓ ' : ''}{p.seller}
+          <span style={{ position: 'absolute', top: 10, left: 10, background: '#fff', border: `1px solid ${T.successBorder}`, color: T.tealText, fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <Icon name="verified" size={13} /> Verified seller
           </span>
+        )}
+        {p.badge && <div style={{ position: 'absolute', top: 10, right: 10 }}><Badge label={p.badge} type={BADGE_TYPE[p.badge] || 'gray'} /></div>}
+      </div>
+
+      <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
+        <div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: T.text, lineHeight: 1.3 }}>{p.name}</div>
+          {sub && <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>{sub}</div>}
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+          <div>
+            <span className="ac-num" style={{ fontSize: 20, fontWeight: 600, color: T.green }}>₨{p.price.toLocaleString()}</span>
+            <span style={{ fontSize: 13, color: T.muted }}>/{p.unit}</span>
+          </div>
+          <span style={{ fontSize: 13, color: T.muted }}>{Number(p.qty).toLocaleString()} {p.unit} available</span>
+        </div>
+
+        {specs.length > 0 ? (
+          <dl style={{ display: 'grid', gridTemplateColumns: `repeat(${specs.length}, 1fr)`, gap: 8, margin: 0, padding: '8px 10px', background: T.surface, borderRadius: T.radius }}>
+            {specs.map(([k, label, unit]) => (
+              <div key={k}>
+                <dt style={{ fontSize: 12, color: T.muted }}>{label}</dt>
+                <dd style={{ margin: 0, fontSize: 14, fontWeight: 600, color: T.text }}><span className="ac-num">{p.metrics[k]}{unit}</span></dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <div style={{ fontSize: 13, color: T.muted, padding: '8px 10px', background: T.surface, borderRadius: T.radius }}>Quality details not provided</div>
+        )}
+
+        <div style={{ marginTop: 'auto', paddingTop: 10, borderTop: `1px solid ${T.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 500, color: T.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.seller}</div>
+            {city && <div style={{ fontSize: 12, color: T.muted }}><Icon name="pin" size={13} /> {city}</div>}
+          </div>
           <Stars rating={p.sellerRating} />
         </div>
       </div>

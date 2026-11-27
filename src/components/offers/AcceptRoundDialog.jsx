@@ -39,18 +39,18 @@ export default function AcceptRoundDialog({ offer, role, accept, onClose, onDone
       renderFields={(state, set) => (
         <>
           <div style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, letterSpacing: 0.4, marginBottom: 4 }}>PAYMENT TERMS</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, marginBottom: 4 }}>Payment terms</div>
             <PaymentTermsView terms={cur.paymentTerms} total={total} />
           </div>
           {role === 'SELLER' && fee !== null && (
-            <div style={{ background: '#F0FDF4', borderRadius: 10, padding: '10px 14px', marginBottom: 10, fontSize: 12 }} data-testid="seller-settlement">
-              <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, letterSpacing: 0.4, marginBottom: 4 }}>YOUR SETTLEMENT (not shown to the buyer)</div>
+            <div style={{ background: '#F1F6F2', borderRadius: 10, padding: '10px 14px', marginBottom: 10, fontSize: 12 }} data-testid="seller-settlement">
+              <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, marginBottom: 4 }}>YOUR SETTLEMENT (not shown to the buyer)</div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Platform fee ({pct}%)</span><span>− {money(fee)}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}><span>You receive</span><span>{money(total - fee)}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}><span>You receive</span><span>{money(total - fee)}</span></div>
               <div style={{ color: T.muted, marginTop: 3 }}>The fee % in force when you accept is frozen on the order.</div>
             </div>
           )}
-          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, lineHeight: 1.5, cursor: 'pointer' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
             <input type="checkbox" checked={state.accepted} onChange={e => set({ accepted: e.target.checked })} style={{ marginTop: 3 }} />
             <span>I have reviewed and accept these payment terms: <strong>{describeTerms(cur.paymentTerms)}</strong>.</span>
           </label>
@@ -59,7 +59,7 @@ export default function AcceptRoundDialog({ offer, role, accept, onClose, onDone
       validate={(state) => (state.accepted ? null : 'Tick the box to accept the payment terms.')}
       onConfirm={() => accept(offer.id, { acceptTerms: true, roundId: cur.id })}
       success={(res) => ({
-        icon: '🤝', title: 'Order created',
+        icon: 'handshake', title: 'Order created',
         reference: res?.order?.id ? `Order ${String(res.order.id).slice(0, 8).toUpperCase()}` : undefined,
         message: 'The other party has been notified. The agreed terms are now fixed on the order.',
         rows: [{ label: 'Total', value: money(total) }, { label: 'Payment terms', value: describeTerms(cur.paymentTerms) }],

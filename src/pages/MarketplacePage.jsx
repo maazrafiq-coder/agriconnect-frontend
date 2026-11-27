@@ -1,28 +1,42 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
-import { Card, ErrorState } from '../components/ui';
+import { Btn, Card, ErrorState, EmptyState } from '../components/ui';
 import { apiGetProducts, apiGetCategories, apiGetCities } from '../lib/api';
 import { adaptProducts } from '../lib/adapters';
+import useDebouncedValue from '../lib/useDebouncedValue';
+import { buildMarketplaceParams, QUALITY_SPEC_FILTERS_SUPPORTED } from '../lib/marketplaceFilters';
 import T from '../theme';
-import { clickable } from '../lib/a11y';
 
+import Icon from '../components/ui/Icon';
 export default function MarketplacePage() {
   const [searchParams] = useSearchParams();
   const PAGE_SIZE = 20;
-  const [search,       setSearch]       = useState(searchParams.get('q') || '');
+  const [searchInput,  setSearchInput]  = useState(searchParams.get('q') || '');
+  const search = useDebouncedValue(searchInput);      // typed text -> API only after a pause
+  const setSearch = setSearchInput;
   const [cat,          setCat]          = useState(searchParams.get('category') || 'All');
   const [province,     setProvince]     = useState('All');
   const [city,         setCity]         = useState('All');
   const [cities,       setCities]       = useState([]);
   const [stage,        setStage]        = useState('All');
-  const [maxPrice,     setMaxPrice]     = useState('');
+  const [maxPriceInput, setMaxPrice]     = useState('');
+  const maxPrice = useDebouncedValue(maxPriceInput);
+  const [varietyInput, setVariety]      = useState('');
+  const variety = useDebouncedValue(varietyInput);
+  const [moistureInput, setMaxMoisture] = useState('');
+  const maxMoisture = useDebouncedValue(moistureInput);
+  const [lengthInput,  setMinLength]    = useState('');
+  const minGrainLength = useDebouncedValue(lengthInput);
+  const [brokenInput,  setMaxBroken]    = useState('');
+  const maxBroken = useDebouncedValue(brokenInput);
   const [sortBy,       setSortBy]       = useState('featured');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [products,     setProducts]     = useState([]);
   const [total,        setTotal]        = useState(0);
   const [page,         setPage]         = useState(1);
   const [loadingMore,  setLoadingMore]  = useState(false);
+  const [filtersOpen,  setFiltersOpen]  = useState(false); // mobile only
   const [categories,   setCategories]   = useState([
     { slug: 'rice', name: 'Rice' }, { slug: 'paddy', name: 'Paddy' }, { slug: 'wheat', name: 'Wheat' },
     { slug: 'maize', name: 'Maize' }, { slug: 'pulses', name: 'Pulses' }, { slug: 'oil-seeds', name: 'Oil Seeds' },
@@ -41,17 +55,9 @@ export default function MarketplacePage() {
   const [error,        setError]        = useState(null);
 
   // Fetch from API whenever filters change
-  const buildParams = (pg) => ({
-      ...(search       && { search }),
-      ...(cat !== 'All'      && { category: cat }),
-      ...(province !== 'All' && { province }),
-      ...(city !== 'All'     && { city }),
-      ...(stage !== 'All'    && { stage }),
-      ...(maxPrice           && { maxPrice: Number(maxPrice) }),
-      ...(verifiedOnly       && { verifiedOnly: true }),
-      ...(sortBy !== 'featured' && { sortBy }),
-      page: pg, limit: PAGE_SIZE,
-  });
+  const buildParams = (pg) => buildMarketplaceParams(
+    { search, cat, province, city, stage, maxPrice, verifiedOnly, sortBy, variety, maxMoisture, minGrainLength, maxBroken },
+    pg, PAGE_SIZE, { specFilters: QUALITY_SPEC_FILTERS_SUPPORTED });
 
   const loadMore = () => {
     const next = page + 1;
@@ -81,109 +87,162 @@ export default function MarketplacePage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(fetchProducts, [search, cat, province, city, stage, maxPrice, sortBy, verifiedOnly]);
+  useEffect(fetchProducts, [search, cat, province, city, stage, maxPrice, sortBy, verifiedOnly, variety, maxMoisture, minGrainLength, maxBroken]);
 
   const clear = () => {
     setSearch(''); setCat('All'); setProvince('All'); setCity('All');
     setStage('All'); setMaxPrice(''); setVerifiedOnly(false);
+    setVariety(''); setMaxMoisture(''); setMinLength(''); setMaxBroken('');
   };
 
   const inputStyle = {
-    width: '100%', padding: '8px 10px',
-    border: `1.5px solid ${T.border}`, borderRadius: 7,
-    fontSize: 12, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box',
+    width: '100%', minHeight: 40, padding: '9px 12px',
+    border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, background: '#fff',
+    fontSize: 14, outline: 'none', fontFamily: 'inherit', color: T.text,
   };
+  const lbl = { fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 6 };
+  const group = { marginBottom: 18 };
+
+  const STAGES = [['All', 'All stages'], ['PADDY', 'Paddy'], ['BROWN_RICE', 'Brown rice'], ['MILLED_WHITE', 'Milled white'], ['WHITE_RICE', 'White rice']];
+  const catName = (slug) => categories.find(c => c.slug === slug)?.name || slug;
+  const stageName = (s) => STAGES.find(([v]) => v === s)?.[1] || s;
+
+  // Chips for every active filter so the current state is always visible and removable.
+  const active = [
+    searchInput && ['Search: ' + searchInput, () => setSearch('')],
+    cat !== 'All' && ['Category: ' + catName(cat), () => setCat('All')],
+    stage !== 'All' && ['Stage: ' + stageName(stage), () => setStage('All')],
+    province !== 'All' && ['Province: ' + province, () => setProvince('All')],
+    city !== 'All' && ['City: ' + city, () => setCity('All')],
+    maxPriceInput && ['Max ₨' + maxPriceInput, () => setMaxPrice('')],
+    varietyInput && ['Variety: ' + varietyInput, () => setVariety('')],
+    moistureInput && ['Moisture ≤ ' + moistureInput + '%', () => setMaxMoisture('')],
+    lengthInput && ['Grain length ≥ ' + lengthInput + ' mm', () => setMinLength('')],
+    brokenInput && ['Broken ≤ ' + brokenInput + '%', () => setMaxBroken('')],
+    verifiedOnly && ['Verified sellers', () => setVerifiedOnly(false)],
+  ].filter(Boolean);
+
+  const chip = (selected) => ({
+    padding: '7px 14px', borderRadius: 999, fontSize: 14, fontWeight: selected ? 600 : 500, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
+    border: `1px solid ${selected ? T.green : T.borderStrong}`, background: selected ? T.green : '#fff', color: selected ? '#fff' : T.text,
+  });
+
+  const filterPanel = (
+    <Card style={{ padding: 18 }}>
+      <div style={{ ...group }}>
+        <label htmlFor="marketplacepage-f2b" style={lbl}>Stage</label>
+        <select id="marketplacepage-f2b" value={stage} onChange={e => setStage(e.target.value)} style={inputStyle}>
+          {STAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </div>
+      <div style={group}>
+        <label htmlFor="marketplacepage-f2" style={lbl}>Province</label>
+        <select id="marketplacepage-f2" value={province} onChange={e => setProvince(e.target.value)} style={inputStyle}>
+          {['All', 'Punjab', 'Sindh', 'KPK', 'Balochistan'].map(p => <option key={p}>{p}</option>)}
+        </select>
+      </div>
+      <div style={group}>
+        <label htmlFor="marketplacepage-f3" style={lbl}>City</label>
+        <select id="marketplacepage-f3" value={city} onChange={e => setCity(e.target.value)} style={inputStyle}>
+          <option value="All">All cities</option>
+          {cities.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+        </select>
+      </div>
+      <div style={group}>
+        <label htmlFor="marketplacepage-f4" style={lbl}>Maximum price (₨ per unit)</label>
+        <input id="marketplacepage-f4" value={maxPriceInput} onChange={e => setMaxPrice(e.target.value)} placeholder="e.g. 4000" type="number" min="0" style={inputStyle} />
+      </div>
+      <fieldset style={{ border: 0, padding: 0, margin: '0 0 18px' }}>
+        <legend style={{ ...lbl, marginBottom: 10 }}>Quality specifications</legend>
+        <div style={{ ...group, marginBottom: 12 }}>
+          <label htmlFor="marketplacepage-variety" style={lbl}>Variety</label>
+          <input id="marketplacepage-variety" value={varietyInput} onChange={e => setVariety(e.target.value)} placeholder="e.g. 1121 Basmati" style={inputStyle} />
+        </div>
+        {QUALITY_SPEC_FILTERS_SUPPORTED && [
+          ['moisture', 'Max moisture (%)', moistureInput, setMaxMoisture, 'e.g. 13', '0.1', 100],
+          ['broken', 'Max broken (%)', brokenInput, setMaxBroken, 'e.g. 5', '0.1', 100],
+          ['length', 'Min grain length (mm)', lengthInput, setMinLength, 'e.g. 7', '0.1', undefined],
+        ].map(([id, label, val, set, ph, step, max]) => (
+          <div key={id} style={{ marginBottom: 12 }}>
+            <label htmlFor={`marketplacepage-${id}`} style={lbl}>{label}</label>
+            <input id={`marketplacepage-${id}`} value={val} onChange={e => set(e.target.value)} type="number" min="0" max={max} step={step} inputMode="decimal" placeholder={ph} style={inputStyle} />
+          </div>
+        ))}
+      </fieldset>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, cursor: 'pointer', marginBottom: 6, minHeight: 32 }}>
+        <input type="checkbox" checked={verifiedOnly} onChange={e => setVerifiedOnly(e.target.checked)} style={{ width: 18, height: 18, accentColor: T.green }} />
+        Verified sellers only
+      </label>
+      {active.length > 0 && (
+        <Btn variant="quiet" size="sm" onClick={clear} style={{ marginTop: 10, color: T.dangerText }}><Icon name="close" size={14} /> Clear all filters</Btn>
+      )}
+    </Card>
+  );
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 20px' }}>
-      <div style={{ marginBottom: 22 }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: T.green, letterSpacing: '-0.3px' }}>Agricultural Marketplace</h1>
-        <p style={{ margin: '4px 0 0', color: T.muted, fontSize: 13 }}>{loading ? 'Loading…' : `${total} products available`}</p>
+    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 20px 48px' }}>
+      <div style={{ marginBottom: 20 }}>
+        <h1 style={{ margin: 0, fontSize: 28, fontWeight: 600, color: T.green, letterSpacing: '-0.02em' }}>Marketplace</h1>
+        <p style={{ margin: '4px 0 0', color: T.muted, fontSize: 14 }}>Browse verified agricultural commodity listings</p>
       </div>
 
-      <div style={{ display: 'flex', gap: 20 }}>
-        {/* ── Sidebar ── */}
-        <div style={{ width: 210, flexShrink: 0 }}>
-          <Card style={{ position: 'sticky', top: 74, padding: 16 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: T.green, marginBottom: 14 }}>🔽 Filters</div>
-
-            <div style={{ marginBottom: 13 }}>
-              <label htmlFor="marketplacepage-f1" style={{ fontSize: 10, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5, letterSpacing: 0.5 }}>SEARCH</label>
-              <input id="marketplacepage-f1" value={search} onChange={e => setSearch(e.target.value)} placeholder="Variety, seller, category…" style={inputStyle} />
-            </div>
-
-            <div style={{ marginBottom: 13 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 6, letterSpacing: 0.5 }}>CATEGORY</div>
-              <div {...clickable(() => setCat('All'))} style={{ padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: cat === 'All' ? 700 : 400, color: cat === 'All' ? T.green : T.text, background: cat === 'All' ? '#F0FDF4' : 'transparent', marginBottom: 1 }}>All Categories</div>
-              {categories.map(c => (
-                <div key={c.slug} {...clickable(() => setCat(c.slug))} style={{ padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: cat === c.slug ? 700 : 400, color: cat === c.slug ? T.green : T.text, background: cat === c.slug ? '#F0FDF4' : 'transparent', marginBottom: 1 }}>
-                  {c.icon ? `${c.icon} ` : ''}{c.name}
-                </div>
-              ))}
-            </div>
-
-            <div style={{ marginBottom: 13 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 6, letterSpacing: 0.5 }}>STAGE</div>
-              {['All', 'PADDY', 'BROWN_RICE', 'MILLED_WHITE', 'WHITE_RICE'].map(s => (
-                <div key={s} {...clickable(() => setStage(s))} style={{ padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: stage === s ? 700 : 400, color: stage === s ? T.green : T.text, background: stage === s ? '#F0FDF4' : 'transparent', marginBottom: 1 }}>
-                  {s === 'All' ? 'All Stages' : s.replace(/_/g, ' ')}
-                </div>
-              ))}
-            </div>
-
-            <div style={{ marginBottom: 13 }}>
-              <label htmlFor="marketplacepage-f2" style={{ fontSize: 10, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5, letterSpacing: 0.5 }}>PROVINCE</label>
-              <select id="marketplacepage-f2" value={province} onChange={e => setProvince(e.target.value)} style={{ ...inputStyle, padding: '8px 10px' }}>
-                {['All', 'Punjab', 'Sindh', 'KPK', 'Balochistan'].map(p => <option key={p}>{p}</option>)}
-              </select>
-            </div>
-
-            <div style={{ marginBottom: 13 }}>
-              <label htmlFor="marketplacepage-f3" style={{ fontSize: 10, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5, letterSpacing: 0.5 }}>CITY</label>
-              <select id="marketplacepage-f3" value={city} onChange={e => setCity(e.target.value)} style={{ ...inputStyle, padding: '8px 10px' }}>
-                <option value="All">All Cities</option>
-                {cities.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
-              </select>
-            </div>
-
-            <div style={{ marginBottom: 13 }}>
-              <label htmlFor="marketplacepage-f4" style={{ fontSize: 10, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5, letterSpacing: 0.5 }}>MAX PRICE (₨/unit)</label>
-              <input id="marketplacepage-f4" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} placeholder="e.g. 4000" type="number" style={inputStyle} />
-            </div>
-
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer', marginBottom: 12 }}>
-              <input type="checkbox" checked={verifiedOnly} onChange={e => setVerifiedOnly(e.target.checked)} style={{ width: 14, height: 14 }} />
-              Verified sellers only
-            </label>
-
-            <button onClick={clear} style={{ background: 'none', border: 'none', color: T.danger, fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: '4px 0' }}>
-              ✕ Clear filters
-            </button>
-          </Card>
+      {/* Search + sort */}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+        <div style={{ position: 'relative', flex: '1 1 320px' }}>
+          <span aria-hidden="true" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: T.muted, display: 'flex' }}><Icon name="search" size="md" /></span>
+          <label htmlFor="marketplacepage-f1" className="ac-sr-only">Search listings</label>
+          <input id="marketplacepage-f1" value={searchInput} onChange={e => setSearch(e.target.value)} placeholder="Search by variety, seller or category" style={{ ...inputStyle, paddingLeft: 38, minHeight: 44 }} />
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <label htmlFor="marketplacepage-sort" style={{ fontSize: 13, color: T.muted }}>Sort by</label>
+          <select id="marketplacepage-sort" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ ...inputStyle, width: 'auto', minHeight: 44 }}>
+            <option value="featured">Featured</option>
+            <option value="price_asc">Price: low to high</option>
+            <option value="price_desc">Price: high to low</option>
+            <option value="newest">Newest</option>
+          </select>
+        </div>
+        <Btn variant="secondary" className="ac-filter-toggle" style={{ minHeight: 44 }} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(o => !o)}>
+          <Icon name="sliders" size="md" /> Filters{active.length ? ` (${active.length})` : ''}
+        </Btn>
+      </div>
 
-        {/* ── Grid ── */}
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <span style={{ fontSize: 12, color: T.muted }}><strong style={{ color: T.text }}>{total}</strong> products</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 12, color: T.muted }}>Sort:</span>
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ padding: '7px 10px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 12, fontFamily: 'inherit', outline: 'none' }}>
-                <option value="featured">Featured</option>
-                <option value="price_asc">Price: Low → High</option>
-                <option value="price_desc">Price: High → Low</option>
-                <option value="newest">Newest</option>
-              </select>
-            </div>
+      {/* Category navigation */}
+      <div role="group" aria-label="Category" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 6, marginBottom: 14 }}>
+        <button type="button" aria-pressed={cat === 'All'} onClick={() => setCat('All')} style={chip(cat === 'All')}>All categories</button>
+        {categories.map(c => (
+          <button key={c.slug} type="button" aria-pressed={cat === c.slug} onClick={() => setCat(c.slug)} style={chip(cat === c.slug)}>{c.name}</button>
+        ))}
+      </div>
+
+      {active.length > 0 && (
+        <div aria-label="Active filters" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+          {active.map(([label, remove]) => (
+            <button key={label} type="button" onClick={remove} aria-label={`Remove filter ${label}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 6, border: `1px solid ${T.successBorder}`, background: T.soft, color: T.tealText, fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>
+              {label} <Icon name="close" size={13} />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="ac-market-layout">
+        <aside className={`ac-filters${filtersOpen ? ' is-open' : ''}`} aria-label="Filters" style={{ position: 'sticky', top: 88, alignSelf: 'start' }}>
+          {filterPanel}
+        </aside>
+
+        <section aria-label="Results" style={{ minWidth: 0 }}>
+          <div role="status" aria-live="polite" style={{ fontSize: 14, color: T.muted, marginBottom: 14 }}>
+            {loading ? 'Loading listings…' : error ? '' : <><strong style={{ color: T.text }}>{total}</strong> {total === 1 ? 'listing' : 'listings'} found</>}
           </div>
 
           {loading ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 14 }}>
-              {[1, 2, 3, 4].map(i => (
-                <div key={i} style={{ background: T.white, borderRadius: 12, border: `1px solid ${T.border}`, height: 280, animation: 'pulse 1.5s infinite' }}>
-                  <div style={{ height: 120, background: '#F3F4F6', borderRadius: '12px 12px 0 0' }} />
-                  <div style={{ padding: 14 }}>
-                    {[80, 60, 40].map((w, j) => <div key={j} style={{ height: 12, background: '#F3F4F6', borderRadius: 6, marginBottom: 8, width: `${w}%` }} />)}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', gap: 18 }}>
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <div key={i} aria-hidden="true" style={{ background: T.white, borderRadius: T.radiusLg, border: `1px solid ${T.border}`, height: 340, animation: 'pulse 1.5s infinite' }}>
+                  <div style={{ height: 150, background: T.surface, borderRadius: `${T.radiusLg}px ${T.radiusLg}px 0 0` }} />
+                  <div style={{ padding: 16 }}>
+                    {[80, 60, 40].map((w, j) => <div key={j} style={{ height: 12, background: T.surface, borderRadius: 6, marginBottom: 10, width: `${w}%` }} />)}
                   </div>
                 </div>
               ))}
@@ -191,27 +250,24 @@ export default function MarketplacePage() {
           ) : error ? (
             <ErrorState message={error} onRetry={fetchProducts} />
           ) : products.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 20px', color: T.muted }}>
-              <div style={{ fontSize: 52, marginBottom: 14 }}>🔍</div>
-              <h3 style={{ color: T.green, marginBottom: 8 }}>No products found</h3>
-              <p style={{ margin: 0, fontSize: 13 }}>Try adjusting your filters or search terms.</p>
-            </div>
+            <Card><EmptyState icon="search" title="No listings match these filters" subtitle="Try removing a filter or searching with different terms." />
+              {active.length > 0 && <div style={{ textAlign: 'center', paddingBottom: 12 }}><Btn variant="secondary" onClick={clear}>Clear all filters</Btn></div>}
+            </Card>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', gap: 18 }}>
               {products.map(p => <ProductCard key={p.id} product={p} />)}
             </div>
           )}
+
           {!loading && !error && products.length > 0 && (
-            <div style={{ textAlign: 'center', marginTop: 20 }}>
-              <div style={{ fontSize: 11, color: T.muted, marginBottom: 8 }}>Showing {products.length} of {total}</div>
+            <div style={{ textAlign: 'center', marginTop: 28 }}>
+              <div style={{ fontSize: 13, color: T.muted, marginBottom: 10 }}>Showing {products.length} of {total}</div>
               {products.length < total && (
-                <button onClick={loadMore} disabled={loadingMore} style={{ padding: '9px 22px', borderRadius: 8, border: `1.5px solid ${T.green}`, background: T.white, color: T.green, fontWeight: 700, fontSize: 13, cursor: loadingMore ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
-                  {loadingMore ? 'Loading…' : 'Load more'}
-                </button>
+                <Btn variant="secondary" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load more listings'}</Btn>
               )}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

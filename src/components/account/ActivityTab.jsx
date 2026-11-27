@@ -26,15 +26,15 @@ export const ActivityTab = ({ activity, loading }) => {
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
         }}>
           <div>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: T.text }}>{actionLabel(log.action)}</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{actionLabel(log.action)}</div>
             {(log.entityType || log.details) && (
-              <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>
+              <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>
                 {log.entityType ? `${log.entityType}${log.entityId ? ` · ${log.entityId.slice(0, 8)}` : ''}` : ''}
                 {log.details ? (log.entityType ? ' · ' : '') + JSON.stringify(log.details).slice(0, 80) : ''}
               </div>
             )}
           </div>
-          <div style={{ fontSize: 11, color: T.muted, whiteSpace: 'nowrap' }}>{fmtDate(log.createdAt)}</div>
+          <div style={{ fontSize: 12, color: T.muted, whiteSpace: 'nowrap' }}>{fmtDate(log.createdAt)}</div>
         </div>
       ))}
     </Card>

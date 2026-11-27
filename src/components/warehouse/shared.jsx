@@ -1,6 +1,6 @@
-import T from '../../theme';
-import { Modal as UIModal, Tabs, InfoRow as UIInfoRow } from '../ui';
+import { Modal as UIModal, Tabs, InfoRow as UIInfoRow, Stars as UIStars } from '../ui';
 
+import Icon from '../ui/Icon';
 // Demo/sample data is only ever shown when explicitly enabled — never as a
 // silent substitute for a failed API call. See P0 #10 (misleading mock
 // fallbacks) in the fix backlog.
@@ -12,19 +12,19 @@ export const ErrorBanner = ({ message, onLogin }) => {
   if (!message) return null;
   const isAuthError = /unauthor/i.test(message) || /log ?in/i.test(message);
   return (
-    <div style={{background:'#FEF2F2',border:'1px solid #FECACA',borderRadius:8,padding:'10px 12px',marginBottom:14,fontSize:12,color:'#B91C1C',display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
-      <span>⚠ {isAuthError ? 'Please log in to continue — your session has expired or you are not signed in.' : message}</span>
+    <div style={{background:'#FBEEEC',border:'1px solid #EFCBC6',borderRadius:8,padding:'10px 12px',marginBottom:14,fontSize:12,color:'#9B2C24',display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
+      <span><Icon name="warning" /> {isAuthError ? 'Please log in to continue — your session has expired or you are not signed in.' : message}</span>
       {isAuthError && onLogin && (
-        <button onClick={onLogin} style={{background:'#B91C1C',color:'#fff',border:'none',borderRadius:6,padding:'5px 10px',fontSize:11,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}}>Log In</button>
+        <button onClick={onLogin} style={{background:'#9B2C24',color:'#fff',border:'none',borderRadius:6,padding:'5px 10px',fontSize:12,fontWeight:600,cursor:'pointer',whiteSpace:'nowrap'}}>Log In</button>
       )}
     </div>
   );
 };
 
 // Colors from theme.js + extras
-export const amber = '#B45309';
+export const amber = '#8A5A0B';
 
-export const purple = '#7C3AED';
+export const purple = '#2F5D8A';
 
 // ─── DATA ─────────────────────────────────────────────────────────────────────
 
@@ -34,12 +34,12 @@ export const purple = '#7C3AED';
 export const Modal = (props) => <UIModal width={520} {...props} />;
 
 export const StatusPill = ({ status }) => {
-  const s = { active:{bg:'#DCFCE7',c:'#15803D',l:'Active'}, lien:{bg:'#FEF3C7',c:'#B45309',l:'Bank Lien'}, released:{bg:'#F3F4F6',c:'#6B7280',l:'Released'}, booked:{bg:'#DBEAFE',c:'#1D4ED8',l:'Booked'}, available:{bg:'#D1FAE5',c:'#059669',l:'Available'}, full:{bg:'#FEE2E2',c:'#DC2626',l:'Full'} };
+  const s = { active:{bg:'#EAF1EB',c:'#256B4A',l:'Active'}, lien:{bg:'#FBF4E3',c:'#8A5A0B',l:'Bank Lien'}, released:{bg:'#F2F5F1',c:'#66736B',l:'Released'}, booked:{bg:'#EDF2F7',c:'#2F5D8A',l:'Booked'}, available:{bg:'#EAF1EB',c:'#2E7D5B',l:'Available'}, full:{bg:'#FBEEEC',c:'#B3372E',l:'Full'} };
   const t = s[status]||s.active;
-  return <span style={{background:t.bg,color:t.c,padding:'3px 10px',borderRadius:12,fontSize:11,fontWeight:700,whiteSpace:'nowrap'}}>{t.l}</span>;
+  return <span style={{background:t.bg,color:t.c,padding:'3px 10px',borderRadius:12,fontSize:12,fontWeight:600,whiteSpace:'nowrap'}}>{t.l}</span>;
 };
 
-export const Stars = ({ r }) => <span style={{color:T.goldText,fontSize:12}}>{'★'.repeat(Math.round(r))}{'☆'.repeat(5-Math.round(r))} <span style={{color:T.muted,fontSize:11}}>{r}</span></span>;
+export const Stars = UIStars;
 
 // Shared with every request/confirmation flow (components/ui).
 export const InfoRow = UIInfoRow;
@@ -47,7 +47,7 @@ export const InfoRow = UIInfoRow;
 // Shared tab strip (role=tablist, arrow-key navigation) lives in components/ui.
 export const TabBar = (props) => <Tabs {...props} />;
 
-export const inputStyle = { width:'100%', padding:'9px 12px', border:`1.5px solid ${T.border}`, borderRadius:7, fontSize:13, fontFamily:'inherit', outline:'none', boxSizing:'border-box' };
+export { inputStyle } from '../ui/formStyles';
 
 // ─── RECEIPT DETAIL MODAL ─────────────────────────────────────────────────────
 export const LIEN_LABEL = { released:'Lien cleared', rejected:'Application declined', withdrawn:'Application withdrawn', defaulted:'Lien defaulted' };

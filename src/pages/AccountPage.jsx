@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiGetProfile, apiGetMyDocuments, apiGetMyActivity, apiGetMyKycClarifications, apiRespondToClarification } from '../lib/api';
-import { Tabs } from '../components/ui';
-import T from '../theme';
+import { PortalLayout, Alert } from '../components/ui';
 import { ProfileTab } from '../components/account/ProfileTab';
 import { EditProfileTab } from '../components/account/EditProfileTab';
 import { ChangePasswordTab } from '../components/account/ChangePasswordTab';
@@ -74,49 +73,28 @@ export default function AccountPage() {
     navigate('/');
   };
 
+  const nav = [
+    { id: 'profile', label: 'Profile', icon: 'user' },
+    { id: 'edit', label: 'Edit Profile', icon: 'edit' },
+    { id: 'password', label: 'Password', icon: 'lock' },
+    { id: 'documents', label: `Documents${documents.length ? ` (${documents.length})` : ''}`, icon: 'document' },
+    { id: 'activity', label: 'Activity Log', icon: 'checklist' },
+    { id: 'danger', label: 'Danger Zone', icon: 'warning' },
+  ];
+
   return (
-    <div style={{ fontFamily: 'Inter,system-ui,sans-serif', background: T.bg, minHeight: '100vh' }}>
-      <div style={{ background: `linear-gradient(135deg,${T.green} 0%,${T.mid} 60%,${T.green} 100%)`, padding: '32px 24px' }}>
-        <div style={{ maxWidth: 900, margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 28 }}>👤</span>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900, color: T.bg, letterSpacing: '-0.5px' }}>My Account</h1>
-              <p style={{ margin: '3px 0 0', color: T.mint, fontSize: 13 }}>
-                {user?.name ? `Manage ${user.name}'s account, security, and documents` : 'Manage your account, security, and documents'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '28px 20px' }}>
-        {notice && (
-          <div style={{ background: '#DCFCE7', color: '#15803D', padding: '10px 14px', borderRadius: 8, fontSize: 13, fontWeight: 600, marginBottom: 18 }}>
-            {notice}
-          </div>
-        )}
-
-        <Tabs
-          tabs={[
-            ['profile', '👤 Profile'],
-            ['edit', '✏️ Edit Profile'],
-            ['password', '🔒 Password'],
-            ['documents', `📄 Documents${documents.length ? ` (${documents.length})` : ''}`],
-            ['activity', '📜 Activity Log'],
-            ['danger', '⚠️ Danger Zone'],
-          ]}
-          active={tab}
-          onChange={setTab}
-        />
-
+    <PortalLayout
+      title="My account" icon="user"
+      description={user?.name ? `Manage ${user.name}'s account, security and documents` : 'Manage your account, security and documents'}
+      nav={nav} active={tab} onChange={setTab}
+      banner={notice ? <div style={{ marginBottom: 16 }}><Alert tone="success">{notice}</Alert></div> : null}
+    >
         {tab === 'profile'   && <ProfileTab profile={profile} loading={profileLoading} clarifications={clarifications} onRespond={handleRespondToClarification} />}
         {tab === 'edit'      && <EditProfileTab profile={profile} onSaved={(updatedProfile) => setProfile(p => ({ ...p, profile: updatedProfile }))} />}
         {tab === 'password'  && <ChangePasswordTab onDone={handlePasswordChanged} />}
         {tab === 'documents' && <DocumentsTab documents={documents} loading={docsLoading} onUploaded={reloadDocuments} />}
         {tab === 'activity'  && <ActivityTab activity={activity} loading={activityLoading} />}
         {tab === 'danger'    && <DangerZoneTab onDeactivated={handleDeactivated} />}
-      </div>
-    </div>
+    </PortalLayout>
   );
 }

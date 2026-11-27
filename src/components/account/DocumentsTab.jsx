@@ -5,13 +5,14 @@ import T from '../../theme';
 import { fmtDate } from './shared';
 import { notify } from '../../lib/notify';
 
+import Icon from '../ui/Icon';
 export const DOC_LABELS = {
-  cnicFront:            '🪪 CNIC — Front',
-  cnicBack:             '🪪 CNIC — Back',
-  companyRegistration:  '🏢 Company Registration',
-  ntnDocument:          '🧾 NTN / Tax Document',
-  businessLicense:      '📄 Business License',
-  otherDocument:        '📎 Other Supporting Document',
+  cnicFront:            'CNIC — Front',
+  cnicBack:             'CNIC — Back',
+  companyRegistration:  'Company Registration',
+  ntnDocument:          'NTN / Tax Document',
+  businessLicense:      'Business License',
+  otherDocument:        'Other Supporting Document',
 };
 
 export const DOC_STATUS = {
@@ -57,21 +58,21 @@ export const DocumentUploadCard = ({ onUploaded }) => {
 
   return (
     <Card style={{ padding: 16, marginBottom: 14 }}>
-      <div style={{ fontSize: 13, fontWeight: 800, color: T.green, marginBottom: 10 }}>⬆️ Upload a document</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: T.green, marginBottom: 10 }}><Icon name="upload" /> Upload a document</div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <select value={docType} onChange={e => setDocType(e.target.value)}
-          style={{ padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', background: '#fff' }}>
+          style={{ padding: '9px 12px', border: `1px solid ${T.borderStrong}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', background: '#fff' }}>
           {UPLOAD_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <input type="file" accept="image/*,application/pdf" key={file ? 'f' : 'empty'}
-          onChange={e => setFile(e.target.files?.[0] || null)} style={{ fontSize: 12, maxWidth: 240 }} />
+          onChange={e => setFile(e.target.files?.[0] || null)} style={{ fontSize: 13, maxWidth: 240 }} />
         <button onClick={submit} disabled={busy || !file}
-          style={{ background: T.green, color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 12, fontWeight: 700, cursor: busy || !file ? 'not-allowed' : 'pointer', opacity: busy || !file ? 0.6 : 1, fontFamily: 'inherit' }}>
+          style={{ background: T.green, color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: busy || !file ? 'not-allowed' : 'pointer', opacity: busy || !file ? 0.6 : 1, fontFamily: 'inherit' }}>
           {busy ? 'Uploading…' : 'Upload'}
         </button>
       </div>
-      <div style={{ fontSize: 11, color: T.muted, marginTop: 8 }}>PDF or image, up to {MAX_UPLOAD_MB} MB. Uploading again for the same type adds a new version for the reviewer.</div>
-      {msg && <div style={{ fontSize: 12, marginTop: 8, color: msg.ok ? '#15803D' : T.danger }}>{msg.text}</div>}
+      <div style={{ fontSize: 12, color: T.muted, marginTop: 8 }}>PDF or image, up to {MAX_UPLOAD_MB} MB. Uploading again for the same type adds a new version for the reviewer.</div>
+      {msg && <div style={{ fontSize: 13, marginTop: 8, color: msg.ok ? '#256B4A' : T.danger }}>{msg.text}</div>}
     </Card>
   );
 };
@@ -107,16 +108,16 @@ export const DocumentsTab = ({ documents, loading, onUploaded }) => {
         return (
           <Card key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{docLabel(doc.docType)}</div>
-              <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>Uploaded {fmtDate(doc.createdAt)}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{docLabel(doc.docType)}</div>
+              <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>Uploaded {fmtDate(doc.createdAt)}</div>
               {doc.status === 'rejected' && doc.reviewNote && (
-                <div style={{ fontSize: 11, color: T.danger, marginTop: 4 }}>Reason: {doc.reviewNote}</div>
+                <div style={{ fontSize: 12, color: T.danger, marginTop: 4 }}>Reason: {doc.reviewNote}</div>
               )}
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <Badge label={s.label} type={s.type} />
-              <button onClick={() => openDocument(doc.id)} style={{ fontSize: 11, fontWeight: 700, color: T.mid, background: 'none', border: 'none', cursor: 'pointer', padding: 0, font: 'inherit' }}>
-                View →
+              <button onClick={() => openDocument(doc.id)} style={{ fontSize: 12, fontWeight: 600, color: T.mid, background: 'none', border: 'none', cursor: 'pointer', padding: 0, font: 'inherit' }}>
+                View
               </button>
             </div>
           </Card>

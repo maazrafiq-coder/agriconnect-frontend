@@ -8,16 +8,17 @@ import RequestFlowModal from '../ui/RequestFlowModal';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import TextPromptModal from '../ui/TextPromptModal';
 import T from '../../theme';
+import { labelStyle as lbl } from '../ui/formStyles';
 import { apiRaiseTransportDispute, apiRespondTransportDispute, apiWithdrawTransportDispute } from '../../lib/api';
 import { money } from '../../lib/paymentTerms';
 import useRequestId from '../../lib/useRequestId';
 import { DISPUTE_CATEGORIES, categoryLabel } from './transportStatus';
 
-const input = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
-const lbl = { fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 };
+import Icon from '../ui/Icon';
+const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
 const STATUS = {
-  OPEN: ['Open', '#FEF3C7', '#92400E'], RESPONDED: ['Awaiting admin', '#DBEAFE', '#1E40AF'],
-  RESOLVED: ['Resolved', '#DCFCE7', '#166534'], WITHDRAWN: ['Withdrawn', '#F3F4F6', '#4B5563'],
+  OPEN: ['Open', '#FBF4E3', '#7A5208'], RESPONDED: ['Awaiting admin', '#EDF2F7', '#2F5D8A'],
+  RESOLVED: ['Resolved', '#EAF1EB', '#1F5E3F'], WITHDRAWN: ['Withdrawn', '#F2F5F1', '#4C5A52'],
 };
 const OUTCOME = { FAVOUR_REQUESTER: 'In favour of the requester', FAVOUR_PROVIDER: 'In favour of the transporter', SETTLED: 'Settled' };
 
@@ -38,7 +39,7 @@ export function RaiseDisputeFlow({ request, onClose, onDone }) {
       stepLabels={['Details', 'Review', 'Done']}
       form={(
         <>
-          <p style={{ fontSize: 12.5, color: T.muted, margin: '0 0 12px' }}>{request.from} → {request.to}{request.transportOrderRef ? ` · Transport order ${request.transportOrderRef}` : ''}{request.requestRef ? ` · Request ref ${request.requestRef}` : ''}</p>
+          <p style={{ fontSize: 13, color: T.muted, margin: '0 0 12px' }}>{request.from} → {request.to}{request.transportOrderRef ? ` · Transport order ${request.transportOrderRef}` : ''}{request.requestRef ? ` · Request ref ${request.requestRef}` : ''}</p>
           <div style={{ marginBottom: 12 }}>
             <label htmlFor="rdf-cat" style={lbl}>WHAT IS THE PROBLEM?</label>
             <select id="rdf-cat" style={input} value={category} onChange={e => setCategory(e.target.value)}>
@@ -92,12 +93,12 @@ export default function TransportDisputePanel({ request, role, onChanged }) {
         return (
           <div key={d.id} data-testid="dispute-card" style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: '10px 12px', marginBottom: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <div style={{ fontWeight: 800, fontSize: 13 }}>{d.disputeNumber} · {categoryLabel(d.category)}</div>
-              <span style={{ background: bg, color: c, padding: '2px 8px', borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{label}</span>
+              <div style={{ fontWeight: 600, fontSize: 13 }}>{d.disputeNumber} · {categoryLabel(d.category)}</div>
+              <span style={{ background: bg, color: c, padding: '2px 8px', borderRadius: 10, fontSize: 12, fontWeight: 600 }}>{label}</span>
             </div>
             <div style={{ fontSize: 12, margin: '4px 0' }}>{mine ? 'You raised' : (d.raisedByRole === 'REQUESTER' ? 'The requester raised' : 'The transporter raised')}: “{d.description}”{d.claimAmount ? ` · claim ${money(d.claimAmount)}` : ''}</div>
             {d.response && <div style={{ fontSize: 12, margin: '4px 0' }}>Response: “{d.response}”</div>}
-            {d.status === 'RESOLVED' && <div style={{ fontSize: 12, fontWeight: 700, color: '#166534' }}>{OUTCOME[d.resolutionOutcome] || 'Resolved'}{d.resolutionNote ? ` — ${d.resolutionNote}` : ''}</div>}
+            {d.status === 'RESOLVED' && <div style={{ fontSize: 12, fontWeight: 600, color: '#1F5E3F' }}>{OUTCOME[d.resolutionOutcome] || 'Resolved'}{d.resolutionNote ? ` — ${d.resolutionNote}` : ''}</div>}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
               {d.status === 'OPEN' && d.awaiting === role && <Btn variant="primary" size="sm" onClick={() => setDialog({ kind: 'respond', dispute: d })}>Respond</Btn>}
               {['OPEN', 'RESPONDED'].includes(d.status) && mine && <Btn variant="ghost" size="sm" onClick={() => setDialog({ kind: 'withdraw', dispute: d })}>Withdraw dispute</Btn>}
@@ -105,7 +106,7 @@ export default function TransportDisputePanel({ request, role, onChanged }) {
           </div>
         );
       })}
-      {canRaise && <Btn variant="secondary" size="sm" onClick={() => setDialog('raise')}>⚠ Raise a dispute</Btn>}
+      {canRaise && <Btn variant="secondary" size="sm" onClick={() => setDialog('raise')}><Icon name="warning" /> Raise a dispute</Btn>}
 
       {dialog === 'raise' && <RaiseDisputeFlow request={request} onClose={close} onDone={close} />}
       {dialog?.kind === 'respond' && (

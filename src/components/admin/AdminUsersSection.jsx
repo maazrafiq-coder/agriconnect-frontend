@@ -1,35 +1,37 @@
 import { apiAdminSetUserActive } from '../../lib/api';
-import { Card, Btn } from '../ui';
+import { Btn, Badge } from '../ui';
+import { inputStyle } from '../ui/formStyles';
 import T from '../../theme';
 import { Pager } from './Pager';
 import useConfirm from '../ui/useConfirm';
-import { notify } from '../../lib/notify';
 
+import Icon from '../ui/Icon';
 // ─── AdminUsersSection ───
 export function AdminUsersSection({ userSearch, setUserSearch, kycFilter, setKycFilter, users, setUsers, usersMeta, userPage, setUserPage, usersLoading, setKycModal, setCreateUserModal, setResetPasswordModal, loadAll }) {
   const [confirmNode, confirm] = useConfirm();
   return (
     <div>
       {confirmNode}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
         <div>
-          <h1 style={{ fontSize: 20, fontWeight: 900, color: T.green, margin: '0 0 4px' }}>👥 User Management</h1>
-          <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>Farmers · Buyers · Transporters · KYC · Activate/Suspend</p>
+          <h2 style={{ fontSize: 20, fontWeight: 600, color: T.green, margin: '0 0 4px' }}>User management</h2>
+          <p style={{ fontSize: 14, color: T.muted, margin: 0 }}>Review KYC, activate or suspend accounts, reset passwords.</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Btn variant="gold" onClick={() => setCreateUserModal(true)}>+ Create User</Btn>
-          <Btn variant="secondary" onClick={loadAll}>↻ Refresh</Btn>
+          <Btn variant="secondary" onClick={loadAll}><Icon name="refresh" /> Refresh</Btn>
+          <Btn onClick={() => setCreateUserModal(true)}><Icon name="plus" /> Create user</Btn>
         </div>
       </div>
 
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', maxWidth: 340, flex: 1, minWidth: 220 }}>
-          <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: T.muted, fontSize: 14 }}>🔍</span>
-          <input value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Search by AgriConnect ID, name, phone, role, city…"
-            style={{ width: '100%', padding: '9px 12px 9px 34px', border: `1.5px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' }} />
+        <div style={{ position: 'relative', maxWidth: 420, flex: 1, minWidth: 240 }}>
+          <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: T.muted, display: 'inline-flex' }}><Icon name="search" /></span>
+          <label htmlFor="admin-user-search" className="ac-sr-only">Search users</label>
+          <input id="admin-user-search" value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Search by ID, name, phone, role, city…"
+            style={{ ...inputStyle, padding: '9px 12px 9px 36px' }} />
         </div>
-        <select value={kycFilter} onChange={e => setKycFilter(e.target.value)}
-          style={{ padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 8, fontSize: 12, fontFamily: 'inherit', outline: 'none', background: T.white }}>
+        <label htmlFor="admin-kyc-filter" className="ac-sr-only">Filter by KYC status</label>
+        <select id="admin-kyc-filter" value={kycFilter} onChange={e => setKycFilter(e.target.value)} style={{ ...inputStyle, width: 'auto', background: T.white }}>
           <option value="ALL">All KYC statuses</option>
           <option value="SUBMITTED">Pending (Submitted)</option>
           <option value="RECOMMENDED">Recommended</option>
@@ -40,34 +42,30 @@ export function AdminUsersSection({ userSearch, setUserSearch, kycFilter, setKyc
         </select>
       </div>
 
-      <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+      <div className="ac-table-wrap" role="region" aria-label="Users table" tabIndex={0}>
+        <div><table className="ac-table">
           <thead>
-            <tr style={{ background: T.green }}>
+            <tr style={{ background: T.surface }}>
               {['AgriConnect ID', 'User', 'Role', 'City', 'KYC Status', 'Account', 'Actions'].map(h => (
-                <th key={h} style={{ padding: '10px 14px', color: '#fff', textAlign: 'left', fontWeight: 700 }}>{h}</th>
+                <th key={h} style={{ padding: '10px 14px', color: T.muted, textAlign: 'left', fontWeight: 600, fontSize: 13 }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {users.map((u, i) => (
-              <tr key={u.id} style={{ background: i % 2 === 0 ? T.surface : T.white }}>
-                <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 700, color: T.green }}>{u.agriConnectId || '—'}</td>
+              <tr key={u.id} style={{ background: T.white }}>
+                <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 600, color: T.green }}>{u.agriConnectId || '—'}</td>
                 <td style={{ padding: '10px 14px' }}>
-                  <div style={{ fontWeight: 700 }}>{u.profile?.fullName || '—'}</div>
-                  <div style={{ fontSize: 10, color: T.muted }}>{u.phoneNumber}</div>
+                  <div style={{ fontWeight: 600 }}>{u.profile?.fullName || '—'}</div>
+                  <div style={{ fontSize: 12, color: T.muted }}>{u.phoneNumber}</div>
                 </td>
                 <td style={{ padding: '10px 14px' }}>{u.role}</td>
                 <td style={{ padding: '10px 14px' }}>{u.profile?.city || '—'}</td>
                 <td style={{ padding: '10px 14px' }}>
-                  <span style={{
-                    background: u.kycStatus === 'APPROVED' ? '#DCFCE7' : u.kycStatus === 'SUBMITTED' ? '#FEF3C7' : u.kycStatus === 'REJECTED' ? '#FEE2E2' : '#F3F4F6',
-                    color: u.kycStatus === 'APPROVED' ? '#15803D' : u.kycStatus === 'SUBMITTED' ? '#B45309' : u.kycStatus === 'REJECTED' ? '#DC2626' : '#6B7280',
-                    padding: '2px 8px', borderRadius: 8, fontSize: 10, fontWeight: 700,
-                  }}>{u.kycStatus}</span>
+                  <Badge label={(u.kycStatus || '').replace(/_/g, ' ')} type={u.kycStatus === 'APPROVED' ? 'green' : u.kycStatus === 'REJECTED' ? 'red' : ['SUBMITTED', 'RECOMMENDED', 'INFO_REQUESTED'].includes(u.kycStatus) ? 'gold' : 'gray'} icon={u.kycStatus === 'APPROVED' ? 'success' : u.kycStatus === 'REJECTED' ? 'error' : 'pending'} />
                 </td>
                 <td style={{ padding: '10px 14px' }}>
-                  <span style={{ color: u.isActive ? '#15803D' : T.danger, fontWeight: 700 }}>{u.isActive ? 'Active' : 'Suspended'}</span>
+                  <Badge label={u.isActive ? 'Active' : 'Suspended'} type={u.isActive ? 'green' : 'red'} icon={u.isActive ? 'success' : 'ban'} />
                 </td>
                 <td style={{ padding: '10px 14px' }}>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -99,7 +97,7 @@ export function AdminUsersSection({ userSearch, setUserSearch, kycFilter, setKyc
             )}
           </tbody>
         </table></div>
-      </Card>
+      </div>
       <Pager page={userPage} totalPages={usersMeta.totalPages} total={usersMeta.total} busy={usersLoading} onPage={setUserPage} />
     </div>
   );

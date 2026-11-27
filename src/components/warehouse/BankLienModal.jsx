@@ -6,6 +6,7 @@ import { apiApplyLien } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { amber, inputStyle } from './shared';
 
+import Icon from '../ui/Icon';
 // ─── BANK LIEN MODAL ──────────────────────────────────────────────────────────
 export const BankLienModal = ({ receipt, onClose, onSubmit }) => {
   const { openLogin } = useAuth();
@@ -19,17 +20,17 @@ export const BankLienModal = ({ receipt, onClose, onSubmit }) => {
 
   const form = (
     <div>
-      <div style={{background:'#FFFBEB',border:`1px solid #FDE68A`,borderRadius:10,padding:14,marginBottom:18}}>
-        <div style={{fontSize:12,fontWeight:700,color:amber,marginBottom:6}}>📋 Collateral Details</div>
+      <div style={{background:'#FBF4E3',border:`1px solid #E6D3A0`,borderRadius:10,padding:14,marginBottom:18}}>
+        <div style={{fontSize:12,fontWeight:600,color:amber,marginBottom:6}}><Icon name="checklist" /> Collateral Details</div>
         <div style={{display:'grid',gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))',gap:8}}>
           {[['Receipt',receipt.number||receipt.id],['Commodity',receipt.commodity],['Quantity',`${receipt.qty} tons`],['Market Value',`₨${receipt.currentValue.toLocaleString()}`]].map(([k,v])=>(
-            <div key={k}><div style={{fontSize:9,color:T.muted,fontWeight:700}}>{k}</div><div style={{fontSize:12,fontWeight:700}}>{v}</div></div>
+            <div key={k}><div style={{fontSize:12,color:T.muted,fontWeight:600}}>{k}</div><div style={{fontSize:12,fontWeight:600}}>{v}</div></div>
           ))}
         </div>
       </div>
 
       <div style={{marginBottom:12}}>
-        <label htmlFor="banklienmodal-f1" style={{fontSize:11,fontWeight:700,color:T.muted,display:'block',marginBottom:5,letterSpacing:0.5}}>SELECT BANK</label>
+        <label htmlFor="banklienmodal-f1" style={{fontSize:12,fontWeight:600,color:T.muted,display:'block',marginBottom:5,letterSpacing:0.5}}>Select bank</label>
         <select id="banklienmodal-f1" value={bank} onChange={e=>setBank(e.target.value)} style={inputStyle}>
           <option value="">— Choose a bank —</option>
           {['National Bank of Pakistan','HBL','MCB Bank','UBL','Bank Alfalah','ZTBL (Agri Specialist)','Meezan Bank'].map(b=><option key={b}>{b}</option>)}
@@ -37,7 +38,7 @@ export const BankLienModal = ({ receipt, onClose, onSubmit }) => {
       </div>
 
       <div style={{marginBottom:12}}>
-        <label htmlFor="banklienmodal-f2" style={{fontSize:11,fontWeight:700,color:T.muted,display:'block',marginBottom:5,letterSpacing:0.5}}>LOAN PURPOSE</label>
+        <label htmlFor="banklienmodal-f2" style={{fontSize:12,fontWeight:600,color:T.muted,display:'block',marginBottom:5,letterSpacing:0.5}}>Loan purpose</label>
         <select id="banklienmodal-f2" value={purpose} onChange={e=>setPurpose(e.target.value)} style={inputStyle}>
           <option value="working_capital">Working Capital</option>
           <option value="input_purchase">Input Purchase (Seeds, Fertilizer)</option>
@@ -47,13 +48,13 @@ export const BankLienModal = ({ receipt, onClose, onSubmit }) => {
       </div>
 
       <div style={{marginBottom:8}}>
-        <label htmlFor="banklienmodal-f3" style={{fontSize:11,fontWeight:700,color:T.muted,display:'block',marginBottom:5,letterSpacing:0.5}}>LOAN AMOUNT (₨)</label>
+        <label htmlFor="banklienmodal-f3" style={{fontSize:12,fontWeight:600,color:T.muted,display:'block',marginBottom:5,letterSpacing:0.5}}>LOAN AMOUNT (₨)</label>
         <input id="banklienmodal-f3" value={amount} onChange={e=>setAmount(e.target.value)} type="number" placeholder={`Up to ₨${maxLoan.toLocaleString()} (indicative)`} style={inputStyle}/>
       </div>
-      {amount && Number(amount)>maxLoan && <div style={{fontSize:11,color:T.danger,marginBottom:10}}>⚠ Above the indicative limit of ₨{maxLoan.toLocaleString()}</div>}
+      {amount && Number(amount)>maxLoan && <div style={{fontSize:12,color:T.danger,marginBottom:10}}><Icon name="warning" /> Above the indicative limit of ₨{maxLoan.toLocaleString()}</div>}
 
       <div style={{background:T.surface,borderRadius:8,padding:12,marginBottom:18}}>
-        <div style={{fontSize:11,fontWeight:700,color:T.muted,marginBottom:6}}>INDICATIVE TERMS (final terms are set by the bank)</div>
+        <div style={{fontSize:12,fontWeight:600,color:T.muted,marginBottom:6}}>INDICATIVE TERMS (final terms are set by the bank)</div>
         {[['Interest rate','Set by the bank'],['Fees','Set by the bank'],['Tenure','Set by the bank'],['Repayment','As agreed with the bank']].map(([k,v])=>(
           <div key={k} style={{display:'flex',justifyContent:'space-between',fontSize:12,padding:'3px 0'}}><span style={{color:T.muted}}>{k}</span><span style={{fontWeight:600}}>{v}</span></div>
         ))}
@@ -96,7 +97,7 @@ export const BankLienModal = ({ receipt, onClose, onSubmit }) => {
         return res;
       }}
       success={() => ({
-        icon: '🏦',
+        icon: 'bank',
         title: 'Application received',
         message: `Your application against receipt ${rec} (${bank}) is awaiting confirmation by an AgriConnect reviewer. Your goods are on hold until it is decided; you can withdraw it any time before then. No money has moved.`,
         rows: [

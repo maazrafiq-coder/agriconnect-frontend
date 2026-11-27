@@ -18,6 +18,7 @@ import T from '../../theme';
 import useConfirm from '../ui/useConfirm';
 import { notify } from '../../lib/notify';
 
+import Icon from '../ui/Icon';
 const DOC_LABELS = {
   cnicFront: 'CNIC Front', cnicBack: 'CNIC Back',
   companyRegistration: 'Company Registration', ntnDocument: 'NTN / Tax Document',
@@ -25,12 +26,12 @@ const DOC_LABELS = {
 };
 
 const KYC_BADGE = {
-  APPROVED: { bg: '#DCFCE7', fg: '#15803D' },
-  SUBMITTED: { bg: '#FEF3C7', fg: '#B45309' },
-  RECOMMENDED: { bg: '#DBEAFE', fg: '#1D4ED8' },
-  INFO_REQUESTED: { bg: '#FFEDD5', fg: '#C2410C' },
-  REJECTED: { bg: '#FEE2E2', fg: '#DC2626' },
-  PENDING: { bg: '#F3F4F6', fg: '#6B7280' },
+  APPROVED: { bg: '#EAF1EB', fg: '#256B4A' },
+  SUBMITTED: { bg: '#FBF4E3', fg: '#8A5A0B' },
+  RECOMMENDED: { bg: '#EDF2F7', fg: '#2F5D8A' },
+  INFO_REQUESTED: { bg: '#FBF4E3', fg: '#8A5A0B' },
+  REJECTED: { bg: '#FBEEEC', fg: '#B3372E' },
+  PENDING: { bg: '#F2F5F1', fg: '#66736B' },
 };
 
 function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-PK', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'; }
@@ -39,16 +40,16 @@ function fmtMoney(n) { return `₨${Number(n || 0).toLocaleString()}`; }
 function Section({ title, children }) {
   return (
     <div style={{ marginBottom: 18 }}>
-      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.5, color: T.muted, textTransform: 'uppercase', marginBottom: 8 }}>{title}</div>
+      <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: T.muted, textTransform: 'uppercase', marginBottom: 8 }}>{title}</div>
       {children}
     </div>
   );
 }
 
 function ActivityTable({ rows, columns, empty }) {
-  if (!rows?.length) return <div style={{ fontSize: 12, color: T.muted, fontStyle: 'italic' }}>{empty}</div>;
+  if (!rows?.length) return <div style={{ fontSize: 13, color: T.muted, fontStyle: 'italic' }}>{empty}</div>;
   return (
-    <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+    <div style={{ overflowX: 'auto' }}><table className="ac-table">
       <tbody>
         {rows.map(r => (
           <tr key={r.id} style={{ borderBottom: `1px solid ${T.border}` }}>
@@ -138,34 +139,34 @@ export default function AdminUserDetailModal({ userId, onClose, onKycChanged }) 
   return (
     <Modal title="Complete Profile" onClose={onClose} width={720}>
       {confirmNode}
-      {error && <div style={{ color: T.danger, fontSize: 13 }}>⚠ {error}</div>}
+      {error && <div style={{ color: T.danger, fontSize: 13 }}><Icon name="warning" /> {error}</div>}
       {!detail && !error && <LoadingState />}
       {detail && (
         <div>
           {/* ── Header ── */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
             <div>
-              <div style={{ fontFamily: 'monospace', fontWeight: 800, color: T.green, fontSize: 14 }}>{detail.agriConnectId || '—'}</div>
-              <div style={{ fontSize: 18, fontWeight: 800 }}>{detail.profile?.fullName || detail.profile?.businessName || 'Unnamed User'}</div>
-              <div style={{ fontSize: 12, color: T.muted }}>{(detail.role || '').replace(/_/g, ' ')} · Registered {fmtDate(detail.createdAt)}</div>
+              <div style={{ fontFamily: 'monospace', fontWeight: 600, color: T.green, fontSize: 14 }}>{detail.agriConnectId || '—'}</div>
+              <div style={{ fontSize: 18, fontWeight: 600 }}>{detail.profile?.fullName || detail.profile?.businessName || 'Unnamed User'}</div>
+              <div style={{ fontSize: 13, color: T.muted }}>{(detail.role || '').replace(/_/g, ' ')} · Registered {fmtDate(detail.createdAt)}</div>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ background: KYC_BADGE[detail.kycStatus]?.bg, color: KYC_BADGE[detail.kycStatus]?.fg, padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 800 }}>
+              <span style={{ background: KYC_BADGE[detail.kycStatus]?.bg, color: KYC_BADGE[detail.kycStatus]?.fg, padding: '4px 10px', borderRadius: 8, fontSize: 12, fontWeight: 600 }}>
                 KYC: {detail.kycStatus}
               </span>
-              <span style={{ background: detail.isActive ? '#DCFCE7' : '#FEE2E2', color: detail.isActive ? '#15803D' : '#DC2626', padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 800 }}>
+              <span style={{ background: detail.isActive ? '#EAF1EB' : '#FBEEEC', color: detail.isActive ? '#256B4A' : '#B3372E', padding: '4px 10px', borderRadius: 8, fontSize: 12, fontWeight: 600 }}>
                 {detail.isActive ? 'ACTIVE' : 'SUSPENDED'}
               </span>
             </div>
           </div>
 
           {detail.kycRejectionNote && (
-            <div style={{ background: '#FEE2E2', color: '#991B1B', padding: '8px 12px', borderRadius: 7, fontSize: 12, marginBottom: 14 }}>
+            <div style={{ background: '#FBEEEC', color: '#9B2C24', padding: '8px 12px', borderRadius: 7, fontSize: 13, marginBottom: 14 }}>
               <strong>Rejection note:</strong> {detail.kycRejectionNote}
             </div>
           )}
           {detail.kycInfoRequestNote && !clarifications.length && (
-            <div style={{ background: '#FFEDD5', color: '#9A3412', padding: '8px 12px', borderRadius: 7, fontSize: 12, marginBottom: 14 }}>
+            <div style={{ background: '#FBF4E3', color: '#7A5208', padding: '8px 12px', borderRadius: 7, fontSize: 13, marginBottom: 14 }}>
               <strong>Info requested ({fmtDate(detail.kycInfoRequestedAt)}):</strong> {detail.kycInfoRequestNote}
             </div>
           )}
@@ -182,9 +183,9 @@ export default function AdminUserDetailModal({ userId, onClose, onKycChanged }) 
 
           {/* ── Identity / Contact ── */}
           <Section title="Identity & Contact">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 8, fontSize: 12 }}>
-              <div>Phone: <strong>{detail.phoneNumber || '—'}</strong> {detail.isPhoneVerified ? '✓' : ''}</div>
-              <div>Email: <strong>{detail.email || '—'}</strong> {detail.isEmailVerified ? '✓' : ''}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 8, fontSize: 13 }}>
+              <div>Phone: <strong>{detail.phoneNumber || '—'}</strong> {detail.isPhoneVerified ? <Icon name="verified" title="Verified" color="#2E7D5B" /> : null}</div>
+              <div>Email: <strong>{detail.email || '—'}</strong> {detail.isEmailVerified ? <Icon name="verified" title="Verified" color="#2E7D5B" /> : null}</div>
               <div>CNIC: <strong>{detail.profile?.cnicNumber || '—'}</strong></div>
               <div>City / Province: <strong>{detail.profile?.city || '—'}{detail.profile?.province ? `, ${detail.profile.province}` : ''}</strong></div>
               {detail.profile?.businessName && <div>Business Name: <strong>{detail.profile.businessName}</strong></div>}
@@ -193,15 +194,15 @@ export default function AdminUserDetailModal({ userId, onClose, onKycChanged }) 
 
           {/* ── Documents ── */}
           <Section title={`Documents (${detail.kycDocuments?.length || 0})`}>
-            {!detail.kycDocuments?.length && <div style={{ fontSize: 12, color: T.muted, fontStyle: 'italic' }}>No documents submitted yet.</div>}
+            {!detail.kycDocuments?.length && <div style={{ fontSize: 13, color: T.muted, fontStyle: 'italic' }}>No documents submitted yet.</div>}
             {!!detail.kycDocuments?.length && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
                 {detail.kycDocuments.map(doc => (
                   <button key={doc.id} onClick={() => openDocument(doc.id)}
-                    style={{ border: `1.5px solid ${T.border}`, borderRadius: 8, padding: 10, textAlign: 'left', background: '#fff', cursor: 'pointer', display: 'block', font: 'inherit' }}>
-                    <div style={{ fontSize: 20 }}>📄</div>
-                    <div style={{ fontSize: 11, fontWeight: 700 }}>{DOC_LABELS[doc.docType] || doc.docType}</div>
-                    <div style={{ fontSize: 10, color: T.muted }}>{fmtDate(doc.createdAt)}</div>
+                    style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 8, padding: 10, textAlign: 'left', background: '#fff', cursor: 'pointer', display: 'block', font: 'inherit' }}>
+                    <div style={{ fontSize: 20 }}><Icon name="document" /></div>
+                    <div style={{ fontSize: 12, fontWeight: 600 }}>{DOC_LABELS[doc.docType] || doc.docType}</div>
+                    <div style={{ fontSize: 12, color: T.muted }}>{fmtDate(doc.createdAt)}</div>
                   </button>
                 ))}
               </div>
@@ -211,7 +212,7 @@ export default function AdminUserDetailModal({ userId, onClose, onKycChanged }) 
           {/* ── Business info (role-specific profile) ── */}
           {((detail.warehouseProfiles && detail.warehouseProfiles.length > 0) || detail.testingAgencyProfile || detail.transportProfile) && (
             <Section title="Business Information">
-              <div style={{ fontSize: 12, color: T.muted }}>
+              <div style={{ fontSize: 13, color: T.muted }}>
                 {detail.warehouseProfiles?.map(wp => (
                   <div key={wp.id}>Warehouse: <strong>{wp.name}</strong> · {wp.city}</div>
                 ))}
@@ -294,12 +295,12 @@ export default function AdminUserDetailModal({ userId, onClose, onKycChanged }) 
                     setDetail(d => ({ ...d, kycStatus: 'RECOMMENDED' }));
                     onKycChanged?.(userId, 'RECOMMENDED');
                   } catch (e) { notify(e.message || 'Action failed'); } finally { setBusy(false); }
-                }}>{detail.kycStatus === 'RECOMMENDED' ? '👍 Recommended' : '👍 Recommend for approval'}</Btn>
+                }}>{detail.kycStatus === 'RECOMMENDED' ? 'Recommended' : 'Recommend for approval'}</Btn>
                 <Btn variant="secondary" disabled={busy} onClick={() => setAsk({
                   title: 'Request more information', label: 'What additional information is needed?', submitLabel: 'Send request',
                   onSubmit: async (note) => { await apiRequestClarification('USER_KYC', userId, note); loadClarifications(); },
-                })}>❓ Request Info</Btn>
-                <div style={{ fontSize: 11, color: T.muted, alignSelf: 'center' }}>Final approval or rejection is made by an administrator.</div>
+                })}><Icon name="help" /> Request Info</Btn>
+                <div style={{ fontSize: 12, color: T.muted, alignSelf: 'center' }}>Final approval or rejection is made by an administrator.</div>
               </div>
             ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8 }}>
@@ -309,16 +310,16 @@ export default function AdminUserDetailModal({ userId, onClose, onKycChanged }) 
                 consequences: ['The user can log in and use the platform.', 'They are notified.'],
                 run: () => runAction('APPROVED', undefined, true),
               })}>
-                {detail.kycStatus === 'APPROVED' ? '✅ Approved' : '✅ Approve'}
+                {detail.kycStatus === 'APPROVED' ? 'Approved' : 'Approve'}
               </Btn>
               <Btn variant="secondary" disabled={busy} onClick={() => setAsk({
                 title: 'Request more information', label: 'What additional information is needed?', submitLabel: 'Send request',
                 onSubmit: (note) => runAction('INFO_REQUESTED', note),
-              })}>❓ Request Info</Btn>
+              })}><Icon name="help" /> Request Info</Btn>
               <Btn variant="danger" disabled={busy} onClick={() => setAsk({
                 title: 'Reject KYC', label: 'Reason for rejection (shown to the user)', submitLabel: 'Reject',
                 onSubmit: (note) => runAction('REJECTED', note),
-              })}>❌ Reject</Btn>
+              })}><Icon name="error" /> Reject</Btn>
             </div>
             )}
           </Section>

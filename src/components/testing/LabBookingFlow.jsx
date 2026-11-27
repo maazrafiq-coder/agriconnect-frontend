@@ -17,8 +17,8 @@ import { estimateLabFee } from '../../lib/labFee';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const money = (n) => `₨${Number(n).toLocaleString()}`;
-const fieldStyle = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
-const labelStyle = { fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 6, letterSpacing: 0.5 };
+const fieldStyle = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
+const labelStyle = { fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 6, letterSpacing: 0.5 };
 
 export default function LabBookingFlow({
   agency,
@@ -49,8 +49,8 @@ export default function LabBookingFlow({
   const form = (
     <div>
       <div style={{ background: T.surface, borderRadius: 8, padding: '10px 14px', marginBottom: 14 }}>
-        <div style={{ fontWeight: 700, fontSize: 13, color: T.green }}>{agency.name} · {agency.city}</div>
-        <div style={{ fontSize: 11, color: T.muted }}>{agency.turnaround} turnaround · basic panel from {money(agency.price)}</div>
+        <div style={{ fontWeight: 600, fontSize: 13, color: T.green }}>{agency.name} · {agency.city}</div>
+        <div style={{ fontSize: 12, color: T.muted }}>{agency.turnaround} turnaround · basic panel from {money(agency.price)}</div>
       </div>
       <fieldset style={{ border: 'none', padding: 0, margin: '0 0 14px' }}>
         <legend style={labelStyle}>SELECT TESTS</legend>
@@ -63,7 +63,7 @@ export default function LabBookingFlow({
       {product ? (
         <div style={{ marginBottom: 14 }}>
           <div style={labelStyle}>PRODUCT TO TEST</div>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>{product.name}</div>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>{product.name}</div>
         </div>
       ) : (
         <div style={{ marginBottom: 14 }}>
@@ -86,9 +86,9 @@ export default function LabBookingFlow({
         <label htmlFor="labflow-notes" style={labelStyle}>NOTES FOR THE LAB (OPTIONAL)</label>
         <textarea id="labflow-notes" rows={2} maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} style={{ ...fieldStyle, resize: 'vertical' }} />
       </div>
-      <div style={{ background: '#F0FDF4', borderRadius: 8, padding: '10px 14px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ background: '#F1F6F2', borderRadius: 8, padding: '10px 14px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 12, color: T.muted }}>Estimated fee ({services.length} test{services.length === 1 ? '' : 's'})</span>
-        <span style={{ fontSize: 17, fontWeight: 800, color: T.green }}>{money(fee)}</span>
+        <span style={{ fontSize: 17, fontWeight: 600, color: T.green }}>{money(fee)}</span>
       </div>
     </div>
   );
@@ -124,7 +124,7 @@ export default function LabBookingFlow({
       confirmingLabel="Sending…"
       onSubmit={submit}
       success={(res) => ({
-        icon: '🧪',
+        icon: 'lab',
         title: 'Test request sent',
         reference: res?.requestNumber,
         referenceLabel: 'Reference',

@@ -16,10 +16,10 @@ export default function usePortalProfile() {
   const displayName = p.businessName || p.fullName || '';
   const location = [p.city, p.province].filter(Boolean).join(', ');
   const kyc = profile?.kycStatus;
-  const kycLabel = !profile ? '' : kyc === 'APPROVED' ? '✓ Verified'
-    : kyc === 'SUBMITTED' || kyc === 'RECOMMENDED' ? '⏳ Verification pending'
-    : kyc === 'INFO_REQUESTED' ? '❓ More info requested'
-    : kyc === 'REJECTED' ? '✗ Verification rejected' : 'Not verified yet';
+  const kycLabel = !profile ? '' : kyc === 'APPROVED' ? 'Verified'
+    : kyc === 'SUBMITTED' || kyc === 'RECOMMENDED' ? 'Verification pending'
+    : kyc === 'INFO_REQUESTED' ? 'More info requested'
+    : kyc === 'REJECTED' ? 'Verification rejected' : 'Not verified yet';
   const subtitle = [displayName, kycLabel, location].filter(Boolean).join(' · ');
   return {
     profile, displayName, location, kycLabel, subtitle,

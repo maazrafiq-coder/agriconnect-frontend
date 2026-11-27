@@ -9,14 +9,14 @@ import QuoteRoundTimeline from './QuoteRoundTimeline';
 import ChargesEditor from './ChargesEditor';
 import RoundDetails from './RoundDetails';
 import T from '../../theme';
+import { labelStyle as lbl } from '../ui/formStyles';
 import { apiQuoteTransport, apiCounterTransportQuote } from '../../lib/api';
 import { money, blankTermsForm, formFromTerms, termsFromForm, validateTermsForm, describeTerms } from '../../lib/paymentTerms';
 import useRequestId from '../../lib/useRequestId';
 import { staleAware } from './transportStatus';
 import { chargesTotal, cleanCharges, validateCharges, toLocalInput, fromLocalInput, roundTotal } from './charges';
 
-const input = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
-const lbl = { fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 };
+const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
 const DEFAULT_VALID_HOURS = 72;
 
 // request: adapted request ({ id, from, to, requestRef, currentRound, rounds }); mode: 'quote' | 'counter'
@@ -67,7 +67,7 @@ export default function QuoteRoundFlow({ request, mode, onClose, onDone, onStale
 
   const form = (
     <>
-      <p style={{ fontSize: 12.5, color: T.muted, margin: '0 0 12px' }}>
+      <p style={{ fontSize: 13, color: T.muted, margin: '0 0 12px' }}>
         {request.from} → {request.to}{request.requestRef ? ` · ${request.requestRef}` : ''}
         {request.cargo ? ` · ${request.cargo}` : ''}{request.weight ? ` · ${request.weight} t` : ''}
       </p>

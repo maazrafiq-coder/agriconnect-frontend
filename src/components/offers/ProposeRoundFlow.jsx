@@ -6,13 +6,13 @@ import PaymentTermsEditor from '../PaymentTermsEditor';
 import PaymentTermsView from '../PaymentTermsView';
 import NegotiationTimeline from '../NegotiationTimeline';
 import T from '../../theme';
+import { labelStyle as lbl } from '../ui/formStyles';
 import { apiProposeRound } from '../../lib/api';
 import { currentRound } from '../../lib/offerRounds';
 import { formFromTerms, termsFromForm, validateTermsForm, describeTerms, diffRound, money } from '../../lib/paymentTerms';
 import useRequestId from '../../lib/useRequestId';
 
-const input = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
-const lbl = { fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 };
+const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
 
 // offer: raw offer (with .rounds, .product); role: 'BUYER' | 'SELLER'
 export default function ProposeRoundFlow({ offer, role, onClose, onDone }) {
@@ -45,14 +45,14 @@ export default function ProposeRoundFlow({ offer, role, onClose, onDone }) {
   const form = (
     <>
       <div style={{ background: T.surface, borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 12 }}>
-        <div style={{ fontWeight: 700, marginBottom: 3 }}>Current proposal (round {cur.roundNo}, from the {cur.proposerRole === 'BUYER' ? 'buyer' : 'seller'})</div>
+        <div style={{ fontWeight: 600, marginBottom: 3 }}>Current proposal (round {cur.roundNo}, from the {cur.proposerRole === 'BUYER' ? 'buyer' : 'seller'})</div>
         {money(cur.price)} per {unit} × {cur.quantity} = {money(Number(cur.price) * cur.quantity)}
         <div style={{ color: T.muted }}>{describeTerms(cur.paymentTerms)}</div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12, marginBottom: 12 }}>
         <div>
           <label htmlFor="prf-price" style={lbl}>YOUR PRICE (₨ per {unit})</label>
-          <input id="prf-price" type="number" value={price} onChange={e => setPrice(e.target.value)} style={{ ...input, fontWeight: 700 }} />
+          <input id="prf-price" type="number" value={price} onChange={e => setPrice(e.target.value)} style={{ ...input, fontWeight: 600 }} />
         </div>
         <div>
           <label htmlFor="prf-qty" style={lbl}>QUANTITY ({unit})</label>
@@ -81,7 +81,7 @@ export default function ProposeRoundFlow({ offer, role, onClose, onDone }) {
       </div>
       {changes.length > 0 && (
         <div style={{ marginBottom: 12, fontSize: 12 }}>
-          <div style={{ fontWeight: 800, color: T.muted, fontSize: 11, letterSpacing: 0.4, marginBottom: 4 }}>WHAT CHANGED</div>
+          <div style={{ fontWeight: 600, color: T.muted, fontSize: 12, letterSpacing: 0.4, marginBottom: 4 }}>What changed</div>
           {changes.map(c => <div key={c.label} style={{ padding: '2px 0' }}><strong>{c.label}:</strong> {c.value}</div>)}
         </div>
       )}
@@ -107,7 +107,7 @@ export default function ProposeRoundFlow({ offer, role, onClose, onDone }) {
         const rounds = res?.rounds || [];
         const n = rounds.length ? rounds[rounds.length - 1].roundNo : undefined;
         return {
-          icon: '📨', title: 'Proposal sent', reference: n ? `Round ${n}` : undefined,
+          icon: 'mail', title: 'Proposal sent', reference: n ? `Round ${n}` : undefined,
           message: `The ${other} has been notified.`,
           rows: [{ label: 'Total', value: money(total) }, { label: 'Payment terms', value: describeTerms(termsFromForm(terms)) }],
           status: `Awaiting ${other}'s response`,

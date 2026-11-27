@@ -1,21 +1,21 @@
 // Status vocabulary for transport requests (Phase 3 adds COMPLETED + DISPUTED).
 export const TRANSPORT_STATUS = {
-  REQUESTED:  { l: 'Awaiting quote',        bg: '#FEF3C7', c: '#B45309' },
-  QUOTED:     { l: 'Price under discussion', bg: '#DBEAFE', c: '#1D4ED8' },
-  BOOKED:     { l: 'Booked',                bg: '#D1FAE5', c: '#059669' },
-  PICKED_UP:  { l: 'Picked up',             bg: '#E0F2FE', c: '#0369A1' },
-  IN_TRANSIT: { l: 'In transit',            bg: '#E0F2FE', c: '#0369A1' },
-  DELIVERED:  { l: 'Delivered',             bg: '#DCFCE7', c: '#15803D' },
-  COMPLETED:  { l: 'Delivery acknowledged', bg: '#DCFCE7', c: '#166534' },
-  DISPUTED:   { l: 'Under dispute',         bg: '#FEE2E2', c: '#991B1B' },
-  CANCELLED:  { l: 'Cancelled',             bg: '#F3F4F6', c: '#6B7280' },
+  REQUESTED:  { l: 'Awaiting quote',        bg: '#FBF4E3', c: '#8A5A0B' },
+  QUOTED:     { l: 'Price under discussion', bg: '#EDF2F7', c: '#2F5D8A' },
+  BOOKED:     { l: 'Booked',                bg: '#EAF1EB', c: '#2E7D5B' },
+  PICKED_UP:  { l: 'Picked up',             bg: '#EDF2F7', c: '#0369A1' },
+  IN_TRANSIT: { l: 'In transit',            bg: '#EDF2F7', c: '#0369A1' },
+  DELIVERED:  { l: 'Delivered',             bg: '#EAF1EB', c: '#256B4A' },
+  COMPLETED:  { l: 'Delivery acknowledged', bg: '#EAF1EB', c: '#1F5E3F' },
+  DISPUTED:   { l: 'Under dispute',         bg: '#FBEEEC', c: '#9B2C24' },
+  CANCELLED:  { l: 'Cancelled',             bg: '#F2F5F1', c: '#66736B' },
 };
 
 export const DISPUTE_CATEGORIES = [
   ['DAMAGED_CARGO', 'Damaged cargo'], ['SHORTAGE', 'Shortage / missing goods'], ['LATE_DELIVERY', 'Late delivery'],
   ['NOT_DELIVERED', 'Not delivered'], ['PRICE_MISMATCH', 'Price mismatch'], ['OTHER', 'Something else'],
 ];
-export const categoryLabel = (c) => (DISPUTE_CATEGORIES.find(([k]) => k === c) || [, c])[1];
+export const categoryLabel = (c) => (DISPUTE_CATEGORIES.find(([k]) => k === c) || [null, c])[1];
 
 // 409 = the price on the table changed under the user: tell them to refresh instead of retrying blindly.
 export const STALE_MESSAGE = 'The price on the table changed while you were looking at it. Close this window and review the latest round.';

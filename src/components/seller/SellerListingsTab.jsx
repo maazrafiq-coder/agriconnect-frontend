@@ -5,6 +5,7 @@ import { useState } from 'react';
 import T from '../../theme';
 
 import { useApprovalGate } from '../../context/ApprovalGate';
+import Icon from '../ui/Icon';
 export const LISTING_STATUS = {
   ACTIVE:          { label: 'Active',            type: 'green' },
   PENDING_REVIEW:  { label: 'Pending Review',     type: 'gold'  },
@@ -22,7 +23,7 @@ export function SellerListingsTab({ navigate, setNewListingModal, setEditListing
   const [actionError, setActionError] = useState('');
   return (
     <div>
-      {actionError && <div role="alert" style={{ color: T.danger, fontSize: 12, marginBottom: 10 }}>{actionError}</div>}
+      {actionError && <div role="alert" style={{ color: T.danger, fontSize: 13, marginBottom: 10 }}>{actionError}</div>}
       {deleteTarget && (
         <ConfirmDialog
           title="Delete listing" danger confirmLabel="Delete listing"
@@ -44,21 +45,21 @@ export function SellerListingsTab({ navigate, setNewListingModal, setEditListing
       {myListings.map(p => (
         <div key={p.id} data-focus-id={p.id}><Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ height: 90, background: p.images?.[0] ? `url(${p.images[0]}) center/cover no-repeat` : 'linear-gradient(135deg,#74C69D22,#B7A05A22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, position: 'relative' }}>
-            {!p.images?.[0] && '🌾'}
+            {!p.images?.[0] && <Icon name="wheat" size={40} style={{ opacity: 0.5 }} />}
             <div style={{ position: 'absolute', top: 8, right: 8 }}>
               <Badge label={(LISTING_STATUS[p.status] || LISTING_STATUS.ACTIVE).label} type={(LISTING_STATUS[p.status] || LISTING_STATUS.ACTIVE).type} />
             </div>
           </div>
           <div style={{ padding: '12px 14px' }}>
-            <div style={{ fontWeight: 700, fontSize: 13, color: T.green, marginBottom: 3 }}>{p.name}</div>
-            <div style={{ fontSize: 11, color: T.muted, marginBottom: 8 }}>{p.qty} {p.unit} · ₨{p.price.toLocaleString()}/{p.unit}</div>
+            <div style={{ fontWeight: 600, fontSize: 13, color: T.green, marginBottom: 3 }}>{p.name}</div>
+            <div style={{ fontSize: 12, color: T.muted, marginBottom: 8 }}>{p.qty} {p.unit} · ₨{p.price.toLocaleString()}/{p.unit}</div>
             {p.status === 'REJECTED' && p.rejectionNote && (
-              <div style={{ fontSize: 11, color: T.danger, background: '#FEE2E2', padding: '6px 8px', borderRadius: 6, marginBottom: 8 }}>
+              <div style={{ fontSize: 12, color: T.danger, background: '#FBEEEC', padding: '6px 8px', borderRadius: 6, marginBottom: 8 }}>
                 {p.rejectionNote} — edit and save to resubmit for review.
               </div>
             )}
             {p.status === 'PENDING_REVIEW' && (
-              <div style={{ fontSize: 11, color: '#B45309', marginBottom: 8 }}>
+              <div style={{ fontSize: 12, color: '#8A5A0B', marginBottom: 8 }}>
                 Awaiting admin approval before it appears on the marketplace.
               </div>
             )}
@@ -68,7 +69,7 @@ export function SellerListingsTab({ navigate, setNewListingModal, setEditListing
                 <Btn variant="ghost" size="sm" onClick={() => setEditListing(p)}>Edit</Btn>
               )}
               <Btn variant="ghost" size="sm" onClick={() => setMediaModalProduct(p)}>
-                📷 {p.images?.length ? `Photos (${p.images.length})` : 'Add Photos'}
+                <Icon name="camera" /> {p.images?.length ? `Photos (${p.images.length})` : 'Add Photos'}
               </Btn>
               {(p.status === 'ACTIVE' || p.status === 'PAUSED') && (
                 <Btn variant="ghost" size="sm" onClick={async () => {
@@ -79,7 +80,7 @@ export function SellerListingsTab({ navigate, setNewListingModal, setEditListing
                 }}>{p.status === 'PAUSED' ? 'Resume' : 'Pause'}</Btn>
               )}
               {p.status !== 'SOLD' && (
-                <Btn variant="danger" size="sm" onClick={() => setDeleteTarget(p)}>🗑️ Delete</Btn>
+                <Btn variant="danger" size="sm" onClick={() => setDeleteTarget(p)}><Icon name="trash" /> Delete</Btn>
               )}
             </div>
           </div>
@@ -91,7 +92,7 @@ export function SellerListingsTab({ navigate, setNewListingModal, setEditListing
       >
         <div style={{ textAlign: 'center', color: T.muted }}>
           <div style={{ fontSize: 36, marginBottom: 8 }}>+</div>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>Add New Listing</div>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>Add New Listing</div>
         </div>
       </Card>
     </div>

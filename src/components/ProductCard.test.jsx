@@ -13,8 +13,8 @@ describe('ProductCard', () => {
   });
   it('shows only the metrics that exist and uses the real unit in the price', () => {
     render(<MemoryRouter><ProductCard product={{ ...base, metrics: { moisture: 12, length: null, broken: 3 } }} /></MemoryRouter>);
-    expect(screen.getByText('💧12%')).toBeInTheDocument();
-    expect(screen.getByText('💔3%')).toBeInTheDocument();
+    expect(screen.getByText('12%')).toBeInTheDocument();
+    expect(screen.getByText('3%')).toBeInTheDocument();
     expect(screen.queryByText(/mm/)).toBeNull();
     expect(screen.getByText('/kg')).toBeInTheDocument();
   });

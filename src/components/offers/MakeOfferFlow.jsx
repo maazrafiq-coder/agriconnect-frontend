@@ -5,13 +5,13 @@ import RequestFlowModal from '../ui/RequestFlowModal';
 import PaymentTermsEditor from '../PaymentTermsEditor';
 import PaymentTermsView from '../PaymentTermsView';
 import T from '../../theme';
+import { labelStyle as lbl } from '../ui/formStyles';
 import { adaptOfferRequestBody } from './offerBody';
 import { apiSubmitOffer } from '../../lib/api';
 import { blankTermsForm, formFromTerms, termsFromForm, validateTermsForm, describeTerms, money } from '../../lib/paymentTerms';
 import useRequestId from '../../lib/useRequestId';
 
-const input = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
-const lbl = { fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 };
+const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
 
 export default function MakeOfferFlow({ product, onClose, onLogin }) {
   const raw = product._raw || {};
@@ -36,9 +36,9 @@ export default function MakeOfferFlow({ product, onClose, onLogin }) {
   const form = (
     <>
       <div style={{ background: T.surface, borderRadius: 8, padding: '10px 14px', marginBottom: 14 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: T.green }}>{product.name}</div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: T.green }}>{product.name}</div>
         <div style={{ fontSize: 12, color: T.muted }}>Asking: {money(product.price)} / {product.unit}</div>
-        {listingTerms && <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>Seller's terms: {describeTerms(listingTerms)}</div>}
+        {listingTerms && <div style={{ fontSize: 12, color: T.muted, marginTop: 3 }}>Seller's terms: {describeTerms(listingTerms)}</div>}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12, marginBottom: 12 }}>
         <div>
@@ -56,9 +56,9 @@ export default function MakeOfferFlow({ product, onClose, onLogin }) {
         <textarea id="mof-msg" rows={3} value={message} onChange={e => setMessage(e.target.value)} placeholder="Introduce yourself, mention delivery location…" style={{ ...input, resize: 'vertical' }} />
       </div>
       {total > 0 && (
-        <div style={{ background: '#F0FDF4', borderRadius: 8, padding: '10px 14px', marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: T.muted }}>Total estimated value</div>
-          <div style={{ fontSize: 20, fontWeight: 900, color: T.green }}>{money(total)}</div>
+        <div style={{ background: '#F1F6F2', borderRadius: 8, padding: '10px 14px', marginBottom: 14 }}>
+          <div style={{ fontSize: 12, color: T.muted }}>Total estimated value</div>
+          <div style={{ fontSize: 20, fontWeight: 600, color: T.green }}>{money(total)}</div>
         </div>
       )}
     </>
@@ -74,7 +74,7 @@ export default function MakeOfferFlow({ product, onClose, onLogin }) {
       <div style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: '10px 14px', marginBottom: 12 }}>
         <PaymentTermsView terms={termsFromForm(terms)} total={total} />
       </div>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, lineHeight: 1.5, cursor: 'pointer' }}>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
         <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop: 3 }} />
         <span>I agree to these payment terms. If the seller accepts this offer, they become the terms of the order and cannot be changed afterwards.</span>
       </label>
@@ -90,7 +90,7 @@ export default function MakeOfferFlow({ product, onClose, onLogin }) {
       review={review}
       reviewTitle="Review your offer"
       reviewNotice="The seller can accept, decline or counter. Nothing is agreed until someone accepts a round."
-      reviewLabel="Review offer →"
+      reviewLabel="Review offer"
       confirmLabel="Send offer"
       confirmingLabel="Sending…"
       onSubmit={async () => {
@@ -98,7 +98,7 @@ export default function MakeOfferFlow({ product, onClose, onLogin }) {
         return apiSubmitOffer(adaptOfferRequestBody(payload, true), requestId());
       }}
       success={(res) => ({
-        icon: '✅', title: 'Offer sent',
+        icon: 'success', title: 'Offer sent',
         reference: res?.id ? `Offer ${String(res.id).slice(0, 8).toUpperCase()}` : undefined,
         message: 'The seller has been notified and has 72 hours to respond.',
         rows: [

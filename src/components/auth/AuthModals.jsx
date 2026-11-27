@@ -9,7 +9,8 @@ import { landingPathAfterLogin } from '../../lib/access';
 import T from '../../theme';
 import { clickable } from '../../lib/a11y';
 
-const inputStyle = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
+import Icon from '../ui/Icon';
+import { inputStyle } from '../ui/formStyles';
 
 // ─── LOGIN MODAL ──────────────────────────────────────────────────────────────
 export function LoginModal() {
@@ -49,25 +50,25 @@ export function LoginModal() {
   return (
     <Modal title="Login to AgriConnect" onClose={closeModal} closeOnBackdrop={false}>
       <div style={{ marginBottom: 12 }}>
-        <label htmlFor="authmodals-f1" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>PHONE OR EMAIL *</label>
+        <label htmlFor="authmodals-f1" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>PHONE OR EMAIL *</label>
         <input id="authmodals-f1" value={identifier} onChange={e => setIdentifier(e.target.value)} placeholder="0300-XXXXXXX or email@example.com"
           style={inputStyle} />
       </div>
       <div style={{ marginBottom: error ? 10 : 20 }}>
-        <label htmlFor="authmodals-f2" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>PASSWORD *</label>
+        <label htmlFor="authmodals-f2" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>PASSWORD *</label>
         <input id="authmodals-f2" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password"
           onKeyDown={e => e.key === 'Enter' && handleLogin()} style={inputStyle} />
         <div style={{ textAlign: 'right', marginTop: 6 }}>
-          <span {...clickable(openForgot)} style={{ fontSize: 12, color: T.green, cursor: 'pointer', fontWeight: 700 }}>Forgot password?</span>
+          <span {...clickable(openForgot)} style={{ fontSize: 13, color: T.green, cursor: 'pointer', fontWeight: 600 }}>Forgot password?</span>
         </div>
       </div>
-      {error && <div style={{ fontSize: 12, color: T.danger, marginBottom: 14, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>⚠ {error}</div>}
+      {error && <div style={{ fontSize: 13, color: T.danger, marginBottom: 14, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}><Icon name="warning" /> {error}</div>}
 
       <Btn variant="primary" style={{ width: '100%', padding: '11px' }} onClick={handleLogin} disabled={loading}>
-        {loading ? 'Logging in…' : 'Login →'}
+        {loading ? 'Logging in…' : 'Login'}
       </Btn>
       <p style={{ textAlign: 'center', fontSize: 13, color: T.muted, marginTop: 14, marginBottom: 0 }}>
-        No account? <span {...clickable(() => { closeModal(); openRegister(); })} style={{ color: T.green, cursor: 'pointer', fontWeight: 700 }}>Register Free</span>
+        No account? <span {...clickable(() => { closeModal(); openRegister(); })} style={{ color: T.green, cursor: 'pointer', fontWeight: 600 }}>Register Free</span>
       </p>
     </Modal>
   );
@@ -229,7 +230,7 @@ export function RegisterModal() {
       {step === 1 && !reviewing && (
         <>
           <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 8 }}>I WANT TO</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, marginBottom: 8 }}>I want to</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 8, marginBottom: 14 }}>
               {[
                 ['buyer', '🛒', 'Buy Products', 'Browse & purchase commodities'],
@@ -238,47 +239,47 @@ export function RegisterModal() {
                 ['testing_agency', '🧪', 'Testing Agency', 'Offer quality testing'],
                 ['warehouse', '🏪', 'Offer Warehousing', 'List storage space for rent'],
               ].map(([r, icon, title, desc]) => (
-                <div key={r} {...clickable(() => setRole(r))} style={{ padding: 12, border: `2px solid ${role === r ? T.green : T.border}`, borderRadius: 10, cursor: 'pointer', background: role === r ? '#F0FDF4' : T.white }}>
-                  <div style={{ fontSize: 22, marginBottom: 4 }}>{icon}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: T.green }}>{title}</div>
-                  <div style={{ fontSize: 10, color: T.muted, lineHeight: 1.4 }}>{desc}</div>
+                <div key={r} {...clickable(() => setRole(r))} style={{ padding: 12, border: `2px solid ${role === r ? T.green : T.border}`, borderRadius: 10, cursor: 'pointer', background: role === r ? '#F1F6F2' : T.white }}>
+                  <div style={{ marginBottom: 4, color: T.mid }}><Icon name={icon} size="xl" /></div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: T.green }}>{title}</div>
+                  <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.4 }}>{desc}</div>
                 </div>
               ))}
             </div>
             {role === 'seller' && (
               <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 6 }}>I AM A</div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, marginBottom: 6 }}>I am a</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {[['FARMER', '🧑‍🌾 Farmer'], ['TRADER', '🤝 Trader'], ['MILLER', '🏭 Miller'], ['EXPORTER', '🚢 Exporter']].map(([k, l]) => (
-                    <button key={k} type="button" onClick={() => setSellerKind(k)} style={{ padding: '7px 12px', border: `2px solid ${sellerKind === k ? T.green : T.border}`, background: sellerKind === k ? '#F0FDF4' : T.white, color: sellerKind === k ? T.green : T.muted, borderRadius: 8, cursor: 'pointer', fontSize: 12, fontWeight: 700, fontFamily: 'inherit' }}>{l}</button>
+                  {[['FARMER', 'Farmer'], ['TRADER', 'Trader'], ['MILLER', 'Miller'], ['EXPORTER', 'Exporter']].map(([k, l]) => (
+                    <button key={k} type="button" onClick={() => setSellerKind(k)} style={{ padding: '7px 12px', border: `2px solid ${sellerKind === k ? T.green : T.border}`, background: sellerKind === k ? '#F1F6F2' : T.white, color: sellerKind === k ? T.green : T.muted, borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}>{l}</button>
                   ))}
                 </div>
               </div>
             )}
-            <label htmlFor="authmodals-f3" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>FULL NAME *</label>
+            <label htmlFor="authmodals-f3" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>FULL NAME *</label>
             <input id="authmodals-f3" value={form.fullName} onChange={e => set('fullName', e.target.value)} placeholder="Muhammad Ahmed"
               style={{ ...inputStyle, marginBottom: 10 }} />
 
-            <div style={{ background: '#EFF6FF', borderRadius: 8, padding: '8px 12px', marginBottom: 10, fontSize: 11, color: '#1D4ED8' }}>
-              ℹ️ Provide at least one of phone or email — both aren't required.
+            <div style={{ background: '#EDF2F7', borderRadius: 8, padding: '8px 12px', marginBottom: 10, fontSize: 12, color: '#2F5D8A' }}>
+              <Icon name="info" /> Provide at least one of phone or email — both aren't required.
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 10, marginBottom: 10 }}>
               <div>
-                <label htmlFor="authmodals-f4" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>PHONE</label>
+                <label htmlFor="authmodals-f4" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>PHONE</label>
                 <input id="authmodals-f4" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="0300-1234567" type="tel" style={inputStyle} />
               </div>
               <div>
-                <label htmlFor="authmodals-f5" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>EMAIL</label>
+                <label htmlFor="authmodals-f5" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>EMAIL</label>
                 <input id="authmodals-f5" value={form.email} onChange={e => set('email', e.target.value)} placeholder="email@example.com" type="email" style={inputStyle} />
               </div>
             </div>
-            <label htmlFor="authmodals-f6" style={{ fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 }}>PASSWORD *</label>
+            <label htmlFor="authmodals-f6" style={{ fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 5 }}>PASSWORD *</label>
             <input id="authmodals-f6" value={form.password} onChange={e => set('password', e.target.value)} type="password" placeholder="Min. 8 characters"
               style={inputStyle} />
           </div>
-          {error && <div style={{ fontSize: 12, color: T.danger, marginBottom: 10, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>⚠ {error}</div>}
+          {error && <div style={{ fontSize: 13, color: T.danger, marginBottom: 10, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}><Icon name="warning" /> {error}</div>}
           <Btn variant="primary" style={{ width: '100%', padding: '11px' }} onClick={goReview}>
-            Review →
+            Review
           </Btn>
         </>
       )}
@@ -299,12 +300,12 @@ export function RegisterModal() {
               </div>
             ))}
           </div>
-          <div style={{ background: '#FEF3C7', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 12, color: '#92400E', lineHeight: 1.55 }}>
+          <div style={{ background: '#FBF4E3', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 13, color: '#7A5208', lineHeight: 1.55 }}>
             We will send a 6-digit code to verify your contact. After that, your account is reviewed by AgriConnect before you can log in.
           </div>
-          {error && <div role="alert" style={{ fontSize: 12, color: T.danger, marginBottom: 10, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>⚠ {error}</div>}
+          {error && <div role="alert" style={{ fontSize: 13, color: T.danger, marginBottom: 10, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}><Icon name="warning" /> {error}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8 }}>
-            <Btn variant="ghost" onClick={() => { setError(''); setReviewing(false); }} disabled={loading}>← Back</Btn>
+            <Btn variant="ghost" onClick={() => { setError(''); setReviewing(false); }} disabled={loading}>Back</Btn>
             <Btn variant="primary" onClick={handleRegister} disabled={loading}>{loading ? 'Sending code…' : 'Confirm & send code'}</Btn>
           </div>
         </>
@@ -314,23 +315,23 @@ export function RegisterModal() {
         <>
           <p style={{ color: T.muted, fontSize: 13, marginBottom: 4 }}>Enter the 6-digit code sent to <strong>{registeredIdentifier}</strong></p>
           {devOtp && (
-            <div style={{ background: '#DBEAFE', borderRadius: 7, padding: '8px 12px', marginBottom: 14, fontSize: 12, color: '#1D4ED8' }}>
-              🔧 Dev Mode OTP: <strong style={{ fontFamily: 'monospace', fontSize: 16 }}>{devOtp}</strong>
+            <div style={{ background: '#EDF2F7', borderRadius: 7, padding: '8px 12px', marginBottom: 14, fontSize: 13, color: '#2F5D8A' }}>
+              <Icon name="tool" /> Dev Mode OTP: <strong style={{ fontFamily: 'monospace', fontSize: 16 }}>{devOtp}</strong>
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 20 }}>
             {otp.map((digit, i) => (
               <input id={`otp-${i}`} key={i} maxLength={1} value={digit} onChange={e => handleOtpKey(i, e.target.value)}
-                style={{ width: 44, height: 52, textAlign: 'center', fontSize: 22, fontWeight: 800, border: `2px solid ${T.border}`, borderRadius: 8, outline: 'none', fontFamily: 'inherit' }} />
+                style={{ width: 44, height: 52, textAlign: 'center', fontSize: 22, fontWeight: 600, border: `2px solid ${T.border}`, borderRadius: 8, outline: 'none', fontFamily: 'inherit' }} />
             ))}
           </div>
-          {info && <div style={{ fontSize: 12, color: '#15803D', marginBottom: 10, background: '#DCFCE7', padding: '8px 12px', borderRadius: 7 }}>{info}</div>}
-          {error && <div style={{ fontSize: 12, color: T.danger, marginBottom: 10, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>⚠ {error}</div>}
+          {info && <div style={{ fontSize: 13, color: '#256B4A', marginBottom: 10, background: '#EAF1EB', padding: '8px 12px', borderRadius: 7 }}>{info}</div>}
+          {error && <div style={{ fontSize: 13, color: T.danger, marginBottom: 10, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}><Icon name="warning" /> {error}</div>}
           <Btn variant="primary" style={{ width: '100%', padding: '11px' }} onClick={handleVerifyOtp} disabled={loading}>
-            {loading ? 'Verifying…' : 'Verify OTP →'}
+            {loading ? 'Verifying…' : 'Verify OTP'}
           </Btn>
-          <p style={{ textAlign: 'center', fontSize: 12, color: T.muted, marginTop: 12, marginBottom: 0 }}>
-            Didn't receive it? <span style={{ color: resendIn > 0 ? T.muted : T.green, cursor: resendIn > 0 ? 'default' : 'pointer', fontWeight: 700 }} {...clickable(handleResend)}>{resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend'}</span>
+          <p style={{ textAlign: 'center', fontSize: 13, color: T.muted, marginTop: 12, marginBottom: 0 }}>
+            Didn't receive it? <span style={{ color: resendIn > 0 ? T.muted : T.green, cursor: resendIn > 0 ? 'default' : 'pointer', fontWeight: 600 }} {...clickable(handleResend)}>{resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend'}</span>
           </p>
         </>
       )}
@@ -341,17 +342,17 @@ export function RegisterModal() {
             Your number is verified. Optional: upload supporting documents now to speed up review — or skip and add them later from your portal once approved.
           </p>
           {[
-            ['🪪', 'CNIC Front Side', 'cnicFront'],
-            ['🪪', 'CNIC Back Side', 'cnicBack'],
-            ['🏢', 'Company Registration', 'companyRegistration'],
-            ['📄', 'Business License', 'businessLicense'],
+            ['id', 'CNIC Front Side', 'cnicFront'],
+            ['id', 'CNIC Back Side', 'cnicBack'],
+            ['building', 'Company Registration', 'companyRegistration'],
+            ['document', 'Business License', 'businessLicense'],
           ].map(([icon, title, name]) => {
             const file = kycFiles[name];
             return (
-              <label key={name} style={{ border: `2px dashed ${file ? T.green : T.border}`, background: file ? '#F0FDF4' : 'transparent', borderRadius: 10, padding: 16, textAlign: 'center', marginBottom: 10, cursor: 'pointer', display: 'block' }}>
-                <div style={{ fontSize: 26, marginBottom: 4 }}>{file ? '✅' : icon}</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: T.green }}>{title}</div>
-                <div style={{ fontSize: 11, color: T.muted, wordBreak: 'break-all', padding: '0 8px' }}>
+              <label key={name} style={{ border: `2px dashed ${file ? T.green : T.border}`, background: file ? '#F1F6F2' : 'transparent', borderRadius: 10, padding: 16, textAlign: 'center', marginBottom: 10, cursor: 'pointer', display: 'block' }}>
+                <div style={{ marginBottom: 4, color: file ? T.mid : T.muted }}><Icon name={file ? 'success' : icon} size={26} /></div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: T.green }}>{title}</div>
+                <div style={{ fontSize: 12, color: T.muted, wordBreak: 'break-all', padding: '0 8px' }}>
                   {file ? file.name : 'Click to upload (optional) · JPG, PNG or PDF'}
                 </div>
                 <input
@@ -363,11 +364,11 @@ export function RegisterModal() {
               </label>
             );
           })}
-          {kycError && <div style={{ fontSize: 12, color: T.danger, marginTop: 6, marginBottom: 10, background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>⚠ {kycError}</div>}
+          {kycError && <div style={{ fontSize: 13, color: T.danger, marginTop: 6, marginBottom: 10, background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}><Icon name="warning" /> {kycError}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 8, marginTop: 4 }}>
             <Btn variant="ghost" onClick={() => finishRegistration()} disabled={kycSubmitting}>Skip for now</Btn>
             <Btn variant="primary" onClick={handleKycSubmit} disabled={kycSubmitting}>
-              {kycSubmitting ? 'Uploading…' : 'Continue →'}
+              {kycSubmitting ? 'Uploading…' : 'Continue'}
             </Btn>
           </div>
         </>
@@ -375,17 +376,17 @@ export function RegisterModal() {
 
       {step === 4 && (
         <div style={{ textAlign: 'center', padding: '12px 0' }}>
-          <div style={{ fontSize: 52, marginBottom: 14 }}>⏳</div>
+          <div style={{ fontSize: 52, marginBottom: 14 }}><Icon name="pending" /></div>
           <h3 style={{ color: T.green, margin: '0 0 10px' }}>Registration Submitted!</h3>
           <p style={{ color: T.muted, fontSize: 13, margin: '0 0 20px', lineHeight: 1.6 }}>
             Your account is now pending review by our admin team. You'll be able to log in once it's approved — this usually takes up to 24 hours.
           </p>
           <div style={{ background: T.surface, borderRadius: 10, padding: 14, marginBottom: 20, textAlign: 'left' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 8, letterSpacing: 0.5 }}>WHAT HAPPENS NEXT</div>
-            {['Registered', 'OTP Verified', 'Pending Admin Review', 'Approved → You can log in'].map((s, i) => (
+            <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, marginBottom: 8, letterSpacing: 0.5 }}>What happens next</div>
+            {['Registered', 'OTP Verified', 'Pending Admin Review', 'Approved: you can log in'].map((s, i) => (
               <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
-                <div style={{ width: 18, height: 18, borderRadius: '50%', background: i < 2 ? T.green : T.border, color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i < 2 ? '✓' : i + 1}</div>
-                <span style={{ fontSize: 12, color: i < 2 ? T.text : T.muted, fontWeight: i === 2 ? 700 : 400 }}>{s}</span>
+                <div style={{ width: 18, height: 18, borderRadius: '50%', background: i < 2 ? T.green : T.border, color: '#fff', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i < 2 ? <Icon name="check" size={11} strokeWidth={3} /> : i + 1}</div>
+                <span style={{ fontSize: 13, color: i < 2 ? T.text : T.muted, fontWeight: i === 2 ? 700 : 400 }}>{s}</span>
               </div>
             ))}
           </div>
@@ -394,8 +395,8 @@ export function RegisterModal() {
       )}
 
       {step < 4 && (
-        <p style={{ textAlign: 'center', fontSize: 12, color: T.muted, marginTop: 14, marginBottom: 0 }}>
-          Already have an account? <span {...clickable(() => { closeModal(); openLogin(); })} style={{ color: T.green, cursor: 'pointer', fontWeight: 700 }}>Login</span>
+        <p style={{ textAlign: 'center', fontSize: 13, color: T.muted, marginTop: 14, marginBottom: 0 }}>
+          Already have an account? <span {...clickable(() => { closeModal(); openLogin(); })} style={{ color: T.green, cursor: 'pointer', fontWeight: 600 }}>Login</span>
         </p>
       )}
     </Modal>
@@ -439,7 +440,7 @@ export function ForgotPasswordModal() {
     finally { setBusy(false); }
   };
 
-  const errBox = error && <div style={{ fontSize: 12, color: T.danger, margin: '0 0 10px', background: '#FEE2E2', padding: '8px 12px', borderRadius: 7 }}>⚠ {error}</div>;
+  const errBox = error && <div style={{ fontSize: 13, color: T.danger, margin: '0 0 10px', background: '#FBEEEC', padding: '8px 12px', borderRadius: 7 }}><Icon name="warning" /> {error}</div>;
 
   return (
     <Modal title="Reset your password" onClose={closeModal} closeOnBackdrop={false}>
@@ -449,34 +450,34 @@ export function ForgotPasswordModal() {
           <input autoFocus value={identifier} onChange={e => setIdentifier(e.target.value)} placeholder="0300-XXXXXXX or email@example.com"
             onKeyDown={e => e.key === 'Enter' && send()} style={{ ...inputStyle, marginBottom: 12 }} />
           {errBox}
-          <Btn variant="primary" style={{ width: '100%', padding: '11px' }} onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send code →'}</Btn>
+          <Btn variant="primary" style={{ width: '100%', padding: '11px' }} onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send code'}</Btn>
         </>
       )}
       {step === 2 && (
         <>
           <p style={{ color: T.muted, fontSize: 13, margin: '0 0 12px' }}>If an account exists for <strong>{identifier}</strong>, a code is on its way. Enter it with your new password.</p>
-          {devOtp && <div style={{ background: '#DBEAFE', borderRadius: 7, padding: '8px 12px', marginBottom: 12, fontSize: 12, color: '#1D4ED8' }}>🔧 Dev Mode OTP: <strong style={{ fontFamily: 'monospace', fontSize: 16 }}>{devOtp}</strong></div>}
+          {devOtp && <div style={{ background: '#EDF2F7', borderRadius: 7, padding: '8px 12px', marginBottom: 12, fontSize: 13, color: '#2F5D8A' }}><Icon name="tool" /> Dev Mode OTP: <strong style={{ fontFamily: 'monospace', fontSize: 16 }}>{devOtp}</strong></div>}
           <input value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" inputMode="numeric" style={{ ...inputStyle, marginBottom: 10 }} />
           <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="New password (min. 8 characters)" style={{ ...inputStyle, marginBottom: 10 }} />
           <input type="password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="Repeat new password" onKeyDown={e => e.key === 'Enter' && reset()} style={{ ...inputStyle, marginBottom: 12 }} />
           {errBox}
           <Btn variant="primary" style={{ width: '100%', padding: '11px' }} onClick={reset} disabled={busy}>{busy ? 'Saving…' : 'Reset password'}</Btn>
-          <p style={{ textAlign: 'center', fontSize: 12, color: T.muted, marginTop: 12, marginBottom: 0 }}>
-            No code? <span {...clickable(() => { setOtp(''); setError(''); send(); })} style={{ color: T.green, cursor: 'pointer', fontWeight: 700 }}>Send again</span>
+          <p style={{ textAlign: 'center', fontSize: 13, color: T.muted, marginTop: 12, marginBottom: 0 }}>
+            No code? <span {...clickable(() => { setOtp(''); setError(''); send(); })} style={{ color: T.green, cursor: 'pointer', fontWeight: 600 }}>Send again</span>
           </p>
         </>
       )}
       {step === 3 && (
         <div style={{ textAlign: 'center', padding: '12px 0' }}>
-          <div style={{ fontSize: 48, marginBottom: 10 }}>✅</div>
+          <div style={{ fontSize: 48, marginBottom: 10 }}><Icon name="success" /></div>
           <h3 style={{ color: T.green, margin: '0 0 8px' }}>Password updated</h3>
           <p style={{ color: T.muted, fontSize: 13, margin: '0 0 18px' }}>You've been signed out everywhere. Log in with your new password.</p>
           <Btn variant="primary" style={{ width: '100%' }} onClick={openLogin}>Go to login</Btn>
         </div>
       )}
       {step < 3 && (
-        <p style={{ textAlign: 'center', fontSize: 12, color: T.muted, marginTop: 14, marginBottom: 0 }}>
-          Remembered it? <span {...clickable(openLogin)} style={{ color: T.green, cursor: 'pointer', fontWeight: 700 }}>Back to login</span>
+        <p style={{ textAlign: 'center', fontSize: 13, color: T.muted, marginTop: 14, marginBottom: 0 }}>
+          Remembered it? <span {...clickable(openLogin)} style={{ color: T.green, cursor: 'pointer', fontWeight: 600 }}>Back to login</span>
         </p>
       )}
     </Modal>

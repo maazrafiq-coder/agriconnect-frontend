@@ -39,7 +39,7 @@ export function resolveNotificationTarget(n, user) {
   let id = d.entityId;
 
   // Older notifications only have `link` ('/buyer', '/seller?tab=offers…').
-  if (!route && typeof d.link === 'string' && /^\/(?![\/\\])/.test(d.link)) {
+  if (!route && typeof d.link === 'string' && /^\/(?![/\\])/.test(d.link)) {
     const [path, query = ''] = d.link.split('?');
     route = path;
     const p = new URLSearchParams(query);

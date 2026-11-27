@@ -37,7 +37,7 @@ describe('ClarificationThread', () => {
     await user.type(screen.getByLabelText('Your message'), 'Here is the clearer photo');
     await user.click(screen.getByRole('button', { name: 'Send Response' }));
     expect(await screen.findByText('Here is the clearer photo')).toBeInTheDocument();
-    expect(screen.getByText(/✓ Sent/)).toBeInTheDocument();
+    expect(screen.getByText(/Sent — your message is in the conversation above/)).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toHaveValue('');
 
     const reqId = onRespond.mock.calls[0][3];
@@ -72,7 +72,7 @@ describe('ClarificationThread', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/connection/i);
     expect(screen.getByLabelText('Your message')).toHaveValue('my answer');
     await user.click(screen.getByRole('button', { name: 'Send Response' }));
-    expect(await screen.findByText(/✓ Sent/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sent — your message is in the conversation above/)).toBeInTheDocument();
     expect(onRespond.mock.calls[0][3]).toBe(onRespond.mock.calls[1][3]);
   });
 
@@ -85,7 +85,7 @@ describe('ClarificationThread', () => {
     await screen.findByRole('alert');
     await user.type(screen.getByLabelText('Your message'), ' edited');
     await user.click(screen.getByRole('button', { name: 'Send Response' }));
-    await screen.findByText(/✓ Sent/);
+    await screen.findByText(/Sent — your message is in the conversation above/);
     expect(onRespond.mock.calls[0][3]).not.toBe(onRespond.mock.calls[1][3]);
   });
 

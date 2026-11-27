@@ -42,6 +42,7 @@ function AppInner() {
       <NoticeHost />
       <Navbar />
       <AccountStatusBanner />
+      <main id="main" tabIndex={-1} style={{ outline: 'none' }}>
       <Suspense fallback={<LoadingState />}>
       <Routes>
         <Route path="/"            element={<HomePage />} />
@@ -66,6 +67,7 @@ function AppInner() {
         <Route path="*"            element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
+      </main>
 
       {/* Global auth modals */}
       <Suspense fallback={null}>

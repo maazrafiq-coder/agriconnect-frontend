@@ -5,7 +5,9 @@ import PaymentTermsEditor from '../PaymentTermsEditor';
 import PaymentTermsView from '../PaymentTermsView';
 import { blankTermsForm, formFromTerms, termsFromForm, validateTermsForm, describeTerms, money } from '../../lib/paymentTerms';
 import T from '../../theme';
+import { inputStyle, labelStyle } from '../ui/formStyles';
 
+import Icon from '../ui/Icon';
 // ─── NEW LISTING MODAL ─────────────────────────────────────────────────────────
 export const RICE_STAGES = ['PADDY', 'BROWN_RICE', 'MILLED_WHITE', 'WHITE_RICE', 'PARBOILED'];
 
@@ -33,9 +35,9 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
   const [termsOn, setTermsOn] = useState(hadTerms);
   const [terms, setTerms] = useState(hadTerms ? formFromTerms(raw.paymentTerms) : blankTermsForm());
   const [categories, setCategories] = useState([
-    { slug: 'rice', name: 'Rice', icon: '🌾' }, { slug: 'paddy', name: 'Paddy', icon: '🌾' },
-    { slug: 'wheat', name: 'Wheat', icon: '🌿' }, { slug: 'maize', name: 'Maize', icon: '🌽' },
-    { slug: 'pulses', name: 'Pulses', icon: '🫘' }, { slug: 'oil-seeds', name: 'Oil Seeds', icon: '🛢️' },
+    { slug: 'rice', name: 'Rice', icon: 'wheat' }, { slug: 'paddy', name: 'Paddy', icon: 'wheat' },
+    { slug: 'wheat', name: 'Wheat', icon: 'leaf' }, { slug: 'maize', name: 'Maize', icon: 'sprout' },
+    { slug: 'pulses', name: 'Pulses', icon: 'leaf' }, { slug: 'oil-seeds', name: 'Oil Seeds', icon: 'droplet' },
   ]); // instant fallback; replaced once the real admin-managed list loads
   const [cities, setCities] = useState([]);
   const [units, setUnits] = useState([]);
@@ -62,8 +64,6 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
   }, [form.category]);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
-  const inputStyle = { width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
-  const labelStyle = { fontSize: 11, fontWeight: 700, color: T.muted, display: 'block', marginBottom: 5 };
 
   const validate = () => {
     if (!form.name || !form.quantity || !form.askingPrice || !form.minOrderQty || !form.locationCity) {
@@ -132,7 +132,7 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
         <div>
           <label htmlFor="newlistingmodal-f1" style={labelStyle}>CATEGORY</label>
           <select id="newlistingmodal-f1" value={form.category} onChange={e => set('category', e.target.value)} disabled={editing} style={inputStyle}>
-            {categories.map(c => <option key={c.slug} value={c.slug}>{c.icon ? `${c.icon} ` : ''}{c.name}</option>)}
+            {categories.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select>
         </div>
         <div>
@@ -201,7 +201,7 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
 
       {form.category === 'rice' && (
         <div style={{ background: T.surface, borderRadius: 10, padding: 14, marginBottom: 16 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: T.green, marginBottom: 10 }}>🌾 Rice Quality Details (optional but recommended)</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: T.green, marginBottom: 10 }}><Icon name="wheat" /> Rice Quality Details (optional but recommended)</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 10, marginBottom: 10 }}>
             <div>
               <label htmlFor="newlistingmodal-f12" style={labelStyle}>MILLING STAGE</label>
@@ -217,7 +217,7 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
           <div className="ac-grid-4" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
             {[['Moisture %', 'moisturePct'], ['Grain Length (mm)', 'grainLengthMm'], ['Broken %', 'brokenPct'], ['Purity %', 'purityPct']].map(([label, key]) => (
               <div key={key}>
-                <label htmlFor="newlistingmodal-f14" style={{ ...labelStyle, fontSize: 10 }}>{label}</label>
+                <label htmlFor="newlistingmodal-f14" style={{ ...labelStyle, fontSize: 12 }}>{label}</label>
                 <input id="newlistingmodal-f14" value={form[key]} onChange={e => set(key, e.target.value)} type="number" step="0.1" style={{ ...inputStyle, padding: '7px 9px' }} />
               </div>
             ))}
@@ -226,20 +226,20 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
       )}
 
       <div style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: 12, marginBottom: 16 }}>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, fontWeight: 700, cursor: hadTerms ? 'default' : 'pointer' }}>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, fontWeight: 600, cursor: hadTerms ? 'default' : 'pointer' }}>
           <input type="checkbox" checked={termsOn} disabled={hadTerms} onChange={e => setTermsOn(e.target.checked)} />
           Set payment terms for this listing
         </label>
-        <div style={{ fontSize: 11, color: T.muted, margin: '4px 0 0' }}>Buyers see these and can propose different terms in their offer. Leave off to let each buyer propose.</div>
+        <div style={{ fontSize: 12, color: T.muted, margin: '4px 0 0' }}>Buyers see these and can propose different terms in their offer. Leave off to let each buyer propose.</div>
         {termsOn && <div style={{ marginTop: 10 }}><PaymentTermsEditor value={terms} onChange={setTerms} idPrefix="listing-terms" /></div>}
       </div>
 
       {editing && raw.status === 'REJECTED' && (
-        <div style={{ fontSize: 12, color: '#B45309', background: '#FEF3C7', padding: '8px 12px', borderRadius: 7, marginBottom: 14 }}>
+        <div style={{ fontSize: 13, color: '#8A5A0B', background: '#FBF4E3', padding: '8px 12px', borderRadius: 7, marginBottom: 14 }}>
           Saving a rejected listing sends it back to admin review.
         </div>
       )}
-      {editing && <div style={{ fontSize: 11, color: T.muted, marginBottom: 12 }}>Category and unit can't be changed after a listing is created.</div>}
+      {editing && <div style={{ fontSize: 12, color: T.muted, marginBottom: 12 }}>Category and unit can't be changed after a listing is created.</div>}
       </>}
       validate={validate}
       review={review}
@@ -248,7 +248,7 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
       confirmLabel={editing ? 'Save changes' : 'Create listing'}
       confirmingLabel={editing ? 'Saving…' : 'Creating…'}
       onSubmit={onSubmit}
-      success={() => ({ icon: '✅', title: editing ? 'Listing saved' : 'Listing created', message: editing ? 'Your changes were saved.' : 'Your listing was created.', rows: [{ label: 'Payment terms', value: termsOn ? describeTerms(termsFromForm(terms)) : 'Not set' }] })}
+      success={() => ({ icon: 'success', title: editing ? 'Listing saved' : 'Listing created', message: editing ? 'Your changes were saved.' : 'Your listing was created.', rows: [{ label: 'Payment terms', value: termsOn ? describeTerms(termsFromForm(terms)) : 'Not set' }] })}
       onDone={dismiss}
       onClose={dismiss}
     />

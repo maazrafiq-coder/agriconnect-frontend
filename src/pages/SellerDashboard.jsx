@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import { apiGetReceivedOffers, apiGetOrders, apiGetMyProducts, apiGetIssuedInvoices } from '../lib/api';
 import { adaptOffers, adaptOrders, adaptProducts } from '../lib/adapters';
 import { useNavigate } from 'react-router-dom';
-import { Btn, Tabs } from '../components/ui';
+import { Btn, PortalLayout } from '../components/ui';
 import MediaManagerModal from '../components/MediaManager';
 import PortalWarehouseTab from '../components/PortalWarehouseTab';
 import usePortalProfile from '../lib/usePortalProfile';
-import { STATUS_COLORS as SC } from '../data';
+import { STATUS_COLORS as SC } from '../components/ui/statusColors';
 import T from '../theme';
 import { DeclineOfferModal } from '../components/seller/DeclineOfferModal';
 import { NewListingModal } from '../components/seller/NewListingModal';
@@ -19,6 +19,7 @@ import { SellerMessagesTab } from '../components/seller/SellerMessagesTab';
 import { useApprovalGate } from '../context/ApprovalGate';
 import { useDeepLink } from '../lib/deeplink';
 import DeepLinkNotice from '../components/DeepLinkNotice';
+import Icon from '../components/ui/Icon';
 export default function SellerDashboard() {
   const navigate = useNavigate();
   const [tab, setTab] = useState('overview');
@@ -113,35 +114,36 @@ export default function SellerDashboard() {
     .reduce((sum, o) => sum + Number(o._raw?.totalAmount || 0), 0);
 
   const statsCards = [
-    ['📦', 'Active Listings', activeListingCount, T.green],
-    ['💬', 'Pending Offers', pendingOfferCount, T.warn],
-    ['📋', 'Active Orders', activeOrderCount, T.info],
-    ['₨', 'Completed Sales', `₨${revenue.toLocaleString()}`, T.gold],
-    ['⭐', 'Avg Rating', portal.avgRating ?? '—', '#F59E0B'],
+    ['Active listings', activeListingCount, 'package'],
+    ['Pending offers', pendingOfferCount, 'message'],
+    ['Active orders', activeOrderCount, 'checklist'],
+    ['Completed sales', `₨${revenue.toLocaleString()}`, 'wallet'],
+    ['Average rating', portal.avgRating ?? '—', 'star'],
+  ];
+  const pendingListings = myListings.filter(p => p.status === 'PENDING_REVIEW').length;
+  const pendingActions = [
+    pendingOfferCount > 0 && { key: 'offers', icon: 'message', text: `${pendingOfferCount} offer${pendingOfferCount > 1 ? 's' : ''} awaiting your response`, cta: 'Review offers', go: () => setTab('offers') },
+    pendingListings > 0 && { key: 'review', icon: 'pending', text: `${pendingListings} listing${pendingListings > 1 ? 's are' : ' is'} awaiting admin review`, cta: 'View listings', go: () => setTab('listings') },
+  ].filter(Boolean);
+  const nav = [
+    { id: 'overview', label: 'Overview', icon: 'dashboard' },
+    { id: 'listings', label: 'Listings', icon: 'package' },
+    { id: 'offers', label: 'Offers', icon: 'message', badge: pendingOfferCount },
+    { id: 'orders', label: 'Orders', icon: 'checklist' },
+    { id: 'warehouse', label: 'Warehouse', icon: 'warehouse' },
+    { id: 'messages', label: 'Messages', icon: 'mail' },
   ];
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '28px 20px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: T.green, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 18 }}>{portal.initial}</div>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: T.green }}>🌾 Seller Portal</h1>
-            <p style={{ margin: 0, color: T.muted, fontSize: 12 }}>{portal.subtitle || ' '}</p>
-          </div>
-        </div>
-        <Btn variant="gold" onClick={gate(() => setNewListingModal(true), 'create a listing')}>+ New Listing</Btn>
-      </div>
-
-      <DeepLinkNotice notice={deepLink.notice} onDismiss={deepLink.dismiss} />
-      <Tabs
-        tabs={[['overview','📊 Overview'],['listings','📦 Listings'],['offers',`💬 Offers${pendingOfferCount ? ` (${pendingOfferCount})` : ''}`],['orders','📋 Orders'],['warehouse','🏪 Warehouse'],['messages','✉️ Messages']]}
-        active={tab} onChange={setTab} color={T.green}
-      />
+    <PortalLayout
+      title="Seller Portal" description={portal.subtitle || 'Listings, offers and orders in one place'} icon="wheat"
+      actions={<Btn onClick={gate(() => setNewListingModal(true), 'create a listing')}><Icon name="plus" size="md" /> New listing</Btn>}
+      nav={nav} active={tab} onChange={setTab}
+      banner={<DeepLinkNotice notice={deepLink.notice} onDismiss={deepLink.dismiss} />}
+    >
 
       {/* OVERVIEW */}
-      {tab === 'overview' && <SellerOverviewTab OFFERS={OFFERS} offersState={offersState} ORDERS={ORDERS} ordersState={ordersState} loadOffers={loadOffers} loadOrders={loadOrders} statsCards={statsCards} />}
+      {tab === 'overview' && <SellerOverviewTab pendingActions={pendingActions} OFFERS={OFFERS} offersState={offersState} ORDERS={ORDERS} ordersState={ordersState} loadOffers={loadOffers} loadOrders={loadOrders} statsCards={statsCards} />}
 
       {/* LISTINGS */}
       {tab === 'listings' && <SellerListingsTab navigate={navigate} setNewListingModal={setNewListingModal} setEditListing={setEditListing} setMediaModalProduct={setMediaModalProduct} myListings={myListings} setMyListings={setMyListings} listingsState={listingsState} loadListings={loadListings} />}
@@ -199,6 +201,6 @@ export default function SellerDashboard() {
           }}
         />
       )}
-    </div>
+    </PortalLayout>
   );
 }

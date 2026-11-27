@@ -15,9 +15,9 @@ export const SELLER_ROLES = ['trader', 'farmer', 'miller', 'exporter'];
 
 // role -> { path, icon, label }
 export const OPERATOR_PORTALS = {
-  warehouse:       { path: '/warehouse-portal', icon: '🏭', label: 'Warehouse Portal' },
-  testing_agency:  { path: '/testing-portal',   icon: '🧪', label: 'Lab Portal' },
-  transporter:     { path: '/transport-portal', icon: '🚚', label: 'Transport Portal' },
+  warehouse:       { path: '/warehouse-portal', icon: 'warehouse', label: 'Warehouse Portal' },
+  testing_agency:  { path: '/testing-portal',   icon: 'lab', label: 'Lab Portal' },
+  transporter:     { path: '/transport-portal', icon: 'truck', label: 'Transport Portal' },
 };
 
 export function portalPathForRole(role) {
@@ -28,8 +28,8 @@ export function portalPathForRole(role) {
 }
 
 export function portalIconForRole(role) {
-  if (role === 'admin' || role === 'moderator') return '🔐';
-  if (SELLER_ROLES.includes(role)) return '📦';
+  if (role === 'admin' || role === 'moderator') return 'shield';
+  if (SELLER_ROLES.includes(role)) return 'package';
   if (OPERATOR_PORTALS[role]) return OPERATOR_PORTALS[role].icon;
-  return '🛒';
+  return 'cart';
 }

@@ -4,6 +4,7 @@ import T from '../../theme';
 import { fmtDate } from './shared';
 import { accessInfo } from '../../lib/access';
 
+import Icon from '../ui/Icon';
 export const KYC_LABELS = {
   PENDING:        { label: 'Not Submitted',        type: 'gray'  },
   SUBMITTED:      { label: 'Under Review',         type: 'gold'  },
@@ -23,7 +24,7 @@ export const ProfileTab = ({ profile, loading, clarifications, onRespond }) => {
     ['AgriConnect ID', profile.agriConnectId || '—'],
     ['Full Name', profile.profile?.fullName || '—'],
     ['Role', (profile.role || '').replace(/_/g, ' ')],
-    ['Phone Number', profile.phoneNumber ? `${profile.phoneNumber} ${profile.isPhoneVerified ? '✓' : '(unverified)'}` : '—'],
+    ['Phone Number', profile.phoneNumber ? `${profile.phoneNumber} ${profile.isPhoneVerified ? '(verified)' : '(unverified)'}` : '—'],
     ['Email', profile.email || '—'],
     ...(profile.profile?.businessName ? [['Business Name', profile.profile.businessName]] : []),
     ...(profile.profile?.ntnNumber ? [['NTN Number', profile.profile.ntnNumber]] : []),
@@ -35,32 +36,32 @@ export const ProfileTab = ({ profile, loading, clarifications, onRespond }) => {
   ];
 
   const access = accessInfo({ kycStatus: profile.kycStatus });
-  const toneStyle = { info: ['#BFDBFE', '#EFF6FF', '#1E40AF'], warn: ['#FDBA74', '#FFF7ED', '#9A3412'], danger: ['#FCA5A5', '#FEF2F2', '#991B1B'] };
+  const toneStyle = { info: ['#C9D7E5', '#EDF2F7', '#2F5D8A'], warn: ['#E6D3A0', '#FBF4E3', '#7A5208'], danger: ['#E6B0A9', '#FBEEEC', '#9B2C24'] };
 
   return (
     <div>
       {/* Where the account stands and what the person can do next. */}
       {!access.approved && access.info && (() => { const [bd, bg, fg] = toneStyle[access.info.tone] || toneStyle.info; return (
-        <Card style={{ marginBottom: 16, border: `1.5px solid ${bd}`, background: bg }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: fg, marginBottom: 4 }}>{access.info.icon} {access.info.title}</div>
-          <div style={{ fontSize: 12.5, color: fg, lineHeight: 1.6 }}>{access.info.message}</div>
-          {profile.kycStatus === 'REJECTED' && <div style={{ fontSize: 12.5, color: fg, lineHeight: 1.6, marginTop: 6 }}>Next step: open the <strong>Documents</strong> tab and upload corrected documents — your registration is then reviewed again.</div>}
+        <Card style={{ marginBottom: 16, border: `1px solid ${bd}`, background: bg }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: fg, marginBottom: 4 }}><Icon name={access.info.icon} /> {access.info.title}</div>
+          <div style={{ fontSize: 13, color: fg, lineHeight: 1.6 }}>{access.info.message}</div>
+          {profile.kycStatus === 'REJECTED' && <div style={{ fontSize: 13, color: fg, lineHeight: 1.6, marginTop: 6 }}>Next step: open the <strong>Documents</strong> tab and upload corrected documents — your registration is then reviewed again.</div>}
         </Card>
       ); })()}
       {profile.kycStatus === 'APPROVED' && (
-        <Card style={{ marginBottom: 16, border: '1.5px solid #86EFAC', background: '#F0FDF4' }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: '#166534' }}>✅ Your account is approved — all marketplace and service features are available.</div>
+        <Card style={{ marginBottom: 16, border: '1px solid #C5D9CB', background: '#F1F6F2' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#1F5E3F' }}><Icon name="success" /> Your account is approved — all marketplace and service features are available.</div>
         </Card>
       )}
       {profile.kycStatus === 'REJECTED' && profile.kycRejectionNote && (
-        <Card style={{ marginBottom: 16, border: '1.5px solid #FCA5A5', background: '#FEF2F2' }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: '#991B1B', marginBottom: 4 }}>Registration Rejected</div>
-          <div style={{ fontSize: 12, color: '#7F1D1D' }}>{profile.kycRejectionNote}</div>
+        <Card style={{ marginBottom: 16, border: '1px solid #E6B0A9', background: '#FBEEEC' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#9B2C24', marginBottom: 4 }}>Registration Rejected</div>
+          <div style={{ fontSize: 13, color: '#7A231D' }}>{profile.kycRejectionNote}</div>
         </Card>
       )}
       {!!clarifications?.filter(c => c.status !== 'RESOLVED').length && (
-        <Card style={{ marginBottom: 16, border: '1.5px solid #FDBA74', background: '#FFF7ED' }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: '#9A3412', marginBottom: 10 }}>
+        <Card style={{ marginBottom: 16, border: '1px solid #E6D3A0', background: '#FBF4E3' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#7A5208', marginBottom: 10 }}>
             Additional Information Needed — Verification Team
           </div>
           <ClarificationThread
@@ -73,7 +74,7 @@ export const ProfileTab = ({ profile, loading, clarifications, onRespond }) => {
       {!!clarifications?.filter(c => c.status === 'RESOLVED').length && (
         <Card style={{ marginBottom: 16 }}>
           <details>
-            <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 800, color: T.muted }}>Earlier verification conversations ({clarifications.filter(c => c.status === 'RESOLVED').length})</summary>
+            <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600, color: T.muted }}>Earlier verification conversations ({clarifications.filter(c => c.status === 'RESOLVED').length})</summary>
             <div style={{ marginTop: 10 }}>
               <ClarificationThread clarifications={clarifications.filter(c => c.status === 'RESOLVED')} viewerRole="subject" />
             </div>
@@ -82,13 +83,13 @@ export const ProfileTab = ({ profile, loading, clarifications, onRespond }) => {
       )}
       <Card style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: T.green }}>Account Details</h3>
+          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.green }}>Account Details</h2>
           <Badge label={kyc.label} type={kyc.type} />
         </div>
         {rows.map(([label, value]) => (
           <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 0', borderBottom: `1px solid ${T.border}` }}>
-            <span style={{ fontSize: 12, color: T.muted }}>{label}</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: T.text }}>{value}</span>
+            <span style={{ fontSize: 13, color: T.muted }}>{label}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{value}</span>
           </div>
         ))}
       </Card>
@@ -99,32 +100,32 @@ export const ProfileTab = ({ profile, loading, clarifications, onRespond }) => {
               only products made their profile read "0 listings". */}
           {profile._count?.warehouseProfiles > 0 && (
             <Card style={{ padding: 14, textAlign: 'center' }}>
-              <div style={{ fontSize: 20, fontWeight: 900, color: T.green }}>{profile._count.warehouseProfiles}</div>
-              <div style={{ fontSize: 10, color: T.muted, fontWeight: 700 }}>WAREHOUSE LISTINGS</div>
+              <div style={{ fontSize: 20, fontWeight: 600, color: T.green }}>{profile._count.warehouseProfiles}</div>
+              <div style={{ fontSize: 12, color: T.muted, fontWeight: 600 }}>Warehouse listings</div>
             </Card>
           )}
           {profile._count?.productsAsSeller != null && !(profile._count?.warehouseProfiles > 0 && profile._count.productsAsSeller === 0) && (
             <Card style={{ padding: 14, textAlign: 'center' }}>
-              <div style={{ fontSize: 20, fontWeight: 900, color: T.green }}>{profile._count.productsAsSeller}</div>
-              <div style={{ fontSize: 10, color: T.muted, fontWeight: 700 }}>LISTINGS</div>
+              <div style={{ fontSize: 20, fontWeight: 600, color: T.green }}>{profile._count.productsAsSeller}</div>
+              <div style={{ fontSize: 12, color: T.muted, fontWeight: 600 }}>Listings</div>
             </Card>
           )}
           {profile._count?.ordersAsBuyer != null && (
             <Card style={{ padding: 14, textAlign: 'center' }}>
-              <div style={{ fontSize: 20, fontWeight: 900, color: T.green }}>{profile._count.ordersAsBuyer}</div>
-              <div style={{ fontSize: 10, color: T.muted, fontWeight: 700 }}>ORDERS AS BUYER</div>
+              <div style={{ fontSize: 20, fontWeight: 600, color: T.green }}>{profile._count.ordersAsBuyer}</div>
+              <div style={{ fontSize: 12, color: T.muted, fontWeight: 600 }}>Orders as buyer</div>
             </Card>
           )}
           {profile._count?.ordersAsSeller != null && (
             <Card style={{ padding: 14, textAlign: 'center' }}>
-              <div style={{ fontSize: 20, fontWeight: 900, color: T.green }}>{profile._count.ordersAsSeller}</div>
-              <div style={{ fontSize: 10, color: T.muted, fontWeight: 700 }}>ORDERS AS SELLER</div>
+              <div style={{ fontSize: 20, fontWeight: 600, color: T.green }}>{profile._count.ordersAsSeller}</div>
+              <div style={{ fontSize: 12, color: T.muted, fontWeight: 600 }}>Orders as seller</div>
             </Card>
           )}
           {profile.totalReviews > 0 && (
             <Card style={{ padding: 14, textAlign: 'center' }}>
-              <div style={{ fontSize: 20, fontWeight: 900, color: T.goldText }}>★ {profile.avgRating}</div>
-              <div style={{ fontSize: 10, color: T.muted, fontWeight: 700 }}>{profile.totalReviews} REVIEWS</div>
+              <div style={{ fontSize: 20, fontWeight: 600, color: T.goldText }}><Icon name="star" /> {profile.avgRating}</div>
+              <div style={{ fontSize: 12, color: T.muted, fontWeight: 600 }}>{profile.totalReviews} REVIEWS</div>
             </Card>
           )}
         </div>

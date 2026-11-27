@@ -4,17 +4,14 @@ import {
   apiGetMyAgency, apiRegisterAgency, apiUpdateMyAgency, apiUpdateTestingStatus, apiSubmitTestingReport, apiUploadTestingReportFile,
   apiGetMyProviderClarifications, apiRespondToClarification,
 } from '../lib/api';
-import { Card, Btn, Badge, LoadingState, InfoRow } from '../components/ui';
+import { Card, Btn, Badge, LoadingState, EmptyState, InfoRow, PortalLayout, PanelTitle, StatCard } from '../components/ui';
 import RequestFlowModal from '../components/ui/RequestFlowModal';
 import MediaManagerModal from '../components/MediaManager';
 import ClarificationThread from '../components/ClarificationThread';
 import T from '../theme';
+import { inputStyle, labelStyle } from '../components/ui/formStyles';
 
-const inputStyle = {
-  width: '100%', padding: '9px 12px', border: `1.5px solid ${T.border}`,
-  borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box',
-};
-const labelStyle = { fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 5, display: 'block', letterSpacing: '0.3px' };
+import Icon from '../components/ui/Icon';
 const PROVINCES = ['Punjab', 'Sindh', 'KPK', 'Balochistan'];
 const SERVICES = [
   'Moisture', 'Grain Size', 'Broken %', 'Whiteness Index', 'Milling Yield',
@@ -26,7 +23,7 @@ const STATUS_BADGE = {
   REQUESTED: 'gold', ASSIGNED: 'blue', SAMPLE_COLLECTED: 'blue',
   IN_PROGRESS: 'blue', COMPLETED: 'green', CANCELLED: 'red',
 };
-const statusLabel = (s) => (s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const statusLabel = (s) => (s || '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 
 // ─── REGISTER FORM ───────────────────────────────────────────────────────────
 function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
@@ -85,7 +82,7 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
   if (done) {
     return (
       <Card style={{ maxWidth: 560, margin: '0 auto', textAlign: 'center' }}>
-        <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 10 }}>🧪</div>
+        <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 10 }}><Icon name="lab" /></div>
         <h3 role="status" style={{ margin: '0 0 8px', color: T.green }}>Lab submitted</h3>
         <p style={{ fontSize: 13, color: T.muted, lineHeight: 1.6, margin: '0 0 8px' }}>{form.name} is awaiting verification by AgriConnect. It is not bookable until it is verified; you will be notified of the outcome.</p>
         <Btn variant="primary" onClick={() => onRegistered()}>Done</Btn>
@@ -96,8 +93,8 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
   if (reviewing) {
     return (
       <Card style={{ maxWidth: 560, margin: '0 auto' }}>
-        <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 800, color: T.green }}>Review your lab</h3>
-        <p style={{ margin: '0 0 14px', fontSize: 12.5, color: T.muted }}>Submitting sends this listing to AgriConnect for verification before it can receive bookings.</p>
+        <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: T.green }}>Review your lab</h3>
+        <p style={{ margin: '0 0 14px', fontSize: 13, color: T.muted }}>Submitting sends this listing to AgriConnect for verification before it can receive bookings.</p>
         <div style={{ background: T.surface, borderRadius: 10, padding: '4px 14px', marginBottom: 14 }}>
           <InfoRow label="Name" value={form.name} />
           <InfoRow label="Location" value={`${form.city}, ${form.province}`} />
@@ -109,7 +106,7 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
         </div>
         {error && <p role="alert" style={{ color: T.danger, fontSize: 12, marginBottom: 12 }}>{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8 }}>
-          <Btn variant="ghost" onClick={() => { setError(''); setReviewing(false); }} disabled={busy}>← Back</Btn>
+          <Btn variant="ghost" onClick={() => { setError(''); setReviewing(false); }} disabled={busy}>Back</Btn>
           <Btn variant="primary" onClick={submit} disabled={busy}>{busy ? 'Submitting…' : 'Submit for verification'}</Btn>
         </div>
       </Card>
@@ -118,36 +115,36 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
 
   return (
     <Card style={{ maxWidth: 560, margin: '0 auto' }}>
-      <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 800, color: T.green }}>List Your Testing Lab</h3>
-      <p style={{ margin: '0 0 20px', fontSize: 12.5, color: T.muted }}>
+      <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: T.green }}>List Your Testing Lab</h3>
+      <p style={{ margin: '0 0 20px', fontSize: 13, color: T.muted }}>
         Set up your lab's listing once — buyers and sellers will be able to book tests with you from the marketplace.
       </p>
       <form onSubmit={goNext}>
         <div style={{ marginBottom: 12 }}>
-          <label htmlFor="testingagencydashboard-f1" style={labelStyle}>LAB / AGENCY NAME</label>
+          <label htmlFor="testingagencydashboard-f1" style={labelStyle}>Lab / agency name</label>
           <input id="testingagencydashboard-f1" style={inputStyle} value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Punjab Food Authority Lab" />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 10, marginBottom: 12 }}>
           <div>
-            <label htmlFor="testingagencydashboard-f2" style={labelStyle}>CITY</label>
+            <label htmlFor="testingagencydashboard-f2" style={labelStyle}>City</label>
             <input id="testingagencydashboard-f2" style={inputStyle} value={form.city} onChange={e => set('city', e.target.value)} placeholder="e.g. Lahore" />
           </div>
           <div>
-            <label htmlFor="testingagencydashboard-f3" style={labelStyle}>PROVINCE</label>
+            <label htmlFor="testingagencydashboard-f3" style={labelStyle}>Province</label>
             <select id="testingagencydashboard-f3" style={inputStyle} value={form.province} onChange={e => set('province', e.target.value)}>
               {PROVINCES.map(p => <option key={p}>{p}</option>)}
             </select>
           </div>
         </div>
         <div style={{ marginBottom: 12 }}>
-          <div style={labelStyle}>SERVICES OFFERED</div>
+          <div style={labelStyle}>Services offered</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {SERVICES.map(s => (
               <button type="button" key={s} onClick={() => toggleService(s)}
                 style={{
                   padding: '5px 12px', borderRadius: 16, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                  border: `1.5px solid ${form.services.includes(s) ? T.mid : T.border}`,
-                  background: form.services.includes(s) ? '#EFFDF5' : '#fff',
+                  border: `1px solid ${form.services.includes(s) ? T.mid : T.border}`,
+                  background: form.services.includes(s) ? '#F1F6F2' : '#fff',
                   color: form.services.includes(s) ? T.mid : T.muted,
                 }}>
                 {s}
@@ -157,24 +154,24 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 10, marginBottom: 12 }}>
           <div>
-            <label htmlFor="testingagencydashboard-f4" style={labelStyle}>BASE PRICE (₨)</label>
+            <label htmlFor="testingagencydashboard-f4" style={labelStyle}>Base price (₨)</label>
             <input id="testingagencydashboard-f4" type="number" min="0" style={inputStyle} value={form.basePrice} onChange={e => set('basePrice', e.target.value)} />
           </div>
           <div>
-            <label htmlFor="testingagencydashboard-f5" style={labelStyle}>TURNAROUND (HOURS)</label>
+            <label htmlFor="testingagencydashboard-f5" style={labelStyle}>Turnaround (hours)</label>
             <input id="testingagencydashboard-f5" type="number" min="1" style={inputStyle} value={form.turnaroundHours} onChange={e => set('turnaroundHours', e.target.value)} />
           </div>
         </div>
         <div style={{ marginBottom: 12 }}>
-          <label htmlFor="testingagencydashboard-f6" style={labelStyle}>ACCREDITATIONS (COMMA-SEPARATED, OPTIONAL)</label>
+          <label htmlFor="testingagencydashboard-f6" style={labelStyle}>Accreditations (comma-separated, optional)</label>
           <input id="testingagencydashboard-f6" style={inputStyle} value={form.accreditations} onChange={e => set('accreditations', e.target.value)} placeholder="ISO 17025, PNAC Accredited" />
         </div>
         <div style={{ marginBottom: 18 }}>
-          <label htmlFor="testingagencydashboard-f7" style={labelStyle}>COVERAGE AREAS (COMMA-SEPARATED, OPTIONAL)</label>
+          <label htmlFor="testingagencydashboard-f7" style={labelStyle}>Coverage areas (comma-separated, optional)</label>
           <input id="testingagencydashboard-f7" style={inputStyle} value={form.coverageAreas} onChange={e => set('coverageAreas', e.target.value)} placeholder="Lahore, Sheikhupura, Gujranwala" />
         </div>
         {error && <p style={{ color: T.danger, fontSize: 12, marginBottom: 12 }}>{error}</p>}
-        <Btn type="submit" variant="primary" disabled={busy} style={{ width: '100%' }}>{busy ? 'Saving…' : editing ? 'Save Changes' : 'Review →'}</Btn>
+        <Btn type="submit" variant="primary" disabled={busy} style={{ width: '100%' }}>{busy ? 'Saving…' : editing ? 'Save Changes' : 'Review'}</Btn>
         {editing && <Btn type="button" variant="ghost" onClick={onCancel} style={{ width: '100%', marginTop: 8 }}>Cancel</Btn>}
       </form>
     </Card>
@@ -192,18 +189,18 @@ function SubmitReportModal({ request, onClose, onSubmitted }) {
 
   const form = (
     <div>
-      <p style={{ fontSize: 12.5, color: T.muted, marginBottom: 16 }}>{services} for {requester}</p>
+      <p style={{ fontSize: 13, color: T.muted, marginBottom: 16 }}>{services} for {requester}</p>
       <div style={{ marginBottom: 12 }}>
-        <label htmlFor="testingagencydashboard-f8" style={labelStyle}>REPORT FILE (PDF, JPG OR PNG, MAX 10 MB)</label>
+        <label htmlFor="testingagencydashboard-f8" style={labelStyle}>Report file (PDF, JPG or PNG, max 10 MB)</label>
         <input id="testingagencydashboard-f8" type="file" accept="application/pdf,image/jpeg,image/png" onChange={e => setFile(e.target.files?.[0] || null)} style={{ fontSize: 12 }} />
-        {alreadyUploaded && !file && <p style={{ fontSize: 11, color: '#15803D', marginTop: 4 }}>✓ A file ({request.reportFileName || 'report'}) is already attached. Choose another to replace it.</p>}
+        {alreadyUploaded && !file && <p style={{ fontSize: 12, color: T.tealText, marginTop: 4 }}><Icon name="check" /> A file ({request.reportFileName || 'report'}) is already attached. Choose another to replace it.</p>}
       </div>
       <div style={{ marginBottom: 12 }}>
-        <label htmlFor="testingagencydashboard-f9" style={labelStyle}>OR A LINK TO THE REPORT (OPTIONAL)</label>
+        <label htmlFor="testingagencydashboard-f9" style={labelStyle}>Or a link to the report (optional)</label>
         <input id="testingagencydashboard-f9" style={inputStyle} value={reportUrl} onChange={e => setReportUrl(e.target.value)} placeholder="https://…" />
       </div>
       <div style={{ marginBottom: 16 }}>
-        <label htmlFor="testingagencydashboard-f10" style={labelStyle}>NOTES / RESULTS (OPTIONAL)</label>
+        <label htmlFor="testingagencydashboard-f10" style={labelStyle}>Notes / results (optional)</label>
         <textarea id="testingagencydashboard-f10" style={{ ...inputStyle, minHeight: 60, resize: 'vertical' }} value={notes} onChange={e => setNotes(e.target.value)} />
       </div>
     </div>
@@ -236,7 +233,7 @@ function SubmitReportModal({ request, onClose, onSubmitted }) {
         });
       }}
       success={() => ({
-        icon: '📑',
+        icon: 'document',
         title: 'Report submitted',
         reference: request.requestNumber,
         referenceLabel: 'Request',
@@ -258,6 +255,7 @@ export default function TestingAgencyDashboard() {
   const [mediaOpen, setMediaOpen] = useState(false);
   const [reportRequest, setReportRequest] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState('requests');
   const [busyId, setBusyId] = useState(null);
   const [clarifications, setClarifications] = useState([]);
 
@@ -304,7 +302,7 @@ export default function TestingAgencyDashboard() {
 
   if (notFound || !data) {
     return (
-      <div style={{ fontFamily: 'Inter,system-ui,sans-serif', background: T.bg, minHeight: '100vh', padding: '48px 20px' }}>
+      <div style={{ padding: '48px 20px' }}>
         <RegisterAgencyForm onRegistered={load} />
       </div>
     );
@@ -314,91 +312,97 @@ export default function TestingAgencyDashboard() {
 
   if (editing) {
     return (
-      <div style={{ fontFamily: 'Inter,system-ui,sans-serif', background: T.bg, minHeight: '100vh', padding: '48px 20px' }}>
+      <div style={{ padding: '48px 20px' }}>
         <RegisterAgencyForm initial={agency} onCancel={() => setEditing(false)} onRegistered={() => { setEditing(false); load(); }} />
       </div>
     );
   }
 
+  const openClar = clarifications.filter(c => c.status === 'OPEN').length;
+  const newCount = recentRequests.filter(r => r.status === 'REQUESTED').length;
+  const nav = [
+    { id: 'requests', label: 'Test requests', icon: 'lab', badge: newCount },
+    ...(clarifications.length > 0 ? [{ id: 'review', label: 'Listing Review', icon: 'search', badge: openClar }] : []),
+  ];
+  const activeTab = nav.some(n => n.id === tab) ? tab : 'requests';
+
   return (
-    <div style={{ fontFamily: 'Inter,system-ui,sans-serif', background: T.bg, minHeight: '100vh' }}>
-      <div style={{ background: `linear-gradient(135deg,${T.green} 0%,${T.mid} 60%,${T.green} 100%)`, padding: '32px 24px' }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 28 }}>🧪</span>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: T.bg }}>{agency.name}</h1>
-              <p style={{ margin: '3px 0 0', color: T.mint, fontSize: 13 }}>{agency.city}, {agency.province} · {agency.isVerified ? '✓ Verified' : 'Pending verification'}</p>
+    <PortalLayout
+      title={agency.name} icon="lab"
+      description={`${agency.city}, ${agency.province} · ${agency.isVerified ? 'Verified' : 'Pending verification'}`}
+      actions={<>
+        <Btn variant="outline" size="sm" onClick={() => setEditing(true)}><Icon name="edit" /> Edit listing</Btn>
+        <Btn variant="outline" size="sm" onClick={() => setMediaOpen(true)}><Icon name="camera" /> Photos & documents</Btn>
+        <Btn variant="ghost" size="sm" onClick={() => navigate('/testing')}>View public listing</Btn>
+      </>}
+      nav={nav} active={activeTab} onChange={setTab}
+    >
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 14, marginBottom: 24 }}>
+        <StatCard label="Total requests" value={stats.totalRequests} icon="lab" />
+        <StatCard label="Pending / in progress" value={stats.pendingRequests} icon="pending" />
+        <StatCard label="Completed" value={stats.completedRequests} icon="success" />
+        <StatCard label="Rating" value={agency.reviewCount ? `${agency.rating} / 5` : '—'} icon="star" hint={agency.reviewCount ? `${agency.reviewCount} review${agency.reviewCount > 1 ? 's' : ''}` : 'No reviews yet'} />
+      </div>
+
+      {activeTab === 'requests' && (
+        <div>
+          <PanelTitle>Incoming requests</PanelTitle>
+          {recentRequests.length === 0 ? (
+            <Card><EmptyState icon="lab" title="No test requests yet" subtitle="They show up here once a buyer or seller books your lab." /></Card>
+          ) : (
+            <div className="ac-table-wrap" role="region" aria-label="Test requests table" tabIndex={0}>
+              <table className="ac-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Tests</th>
+                    <th scope="col">Requester</th>
+                    <th scope="col">Fee</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span className="ac-sr-only">Action</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentRequests.map(r => {
+                    const idx = STATUS_FLOW.indexOf(r.status);
+                    const nextLabel = idx >= 0 && idx < STATUS_FLOW.length - 1
+                      ? (STATUS_FLOW[idx + 1] === 'COMPLETED' ? 'Submit report' : `Mark ${statusLabel(STATUS_FLOW[idx + 1])}`)
+                      : null;
+                    return (
+                      <tr key={r.id} data-focus-id={r.id}>
+                        <td style={{ fontWeight: 600 }}>
+                          {(r.servicesRequested || []).join(', ')}
+                          {r.requestNumber && <div style={{ fontSize: 12, color: T.muted, fontWeight: 400 }}>{r.requestNumber}</div>}
+                        </td>
+                        <td>{r.requester?.profile?.fullName || 'Requester'}{r.requester?.profile?.city ? <div style={{ fontSize: 12, color: T.muted }}>{r.requester.profile.city}</div> : null}</td>
+                        <td>₨{Number(r.fee).toLocaleString()}</td>
+                        <td><Badge label={statusLabel(r.status)} type={STATUS_BADGE[r.status] || 'gray'} /></td>
+                        <td style={{ textAlign: 'right' }}>
+                          {nextLabel && r.status !== 'CANCELLED' && (
+                            <Btn variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => advanceStatus(r)}>
+                              {busyId === r.id ? '…' : nextLabel}
+                            </Btn>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Btn variant="gold" size="sm" onClick={() => setEditing(true)}>✏️ Edit Listing</Btn>
-            <Btn variant="gold" size="sm" onClick={() => setMediaOpen(true)}>📷 Photos & Documents</Btn>
-            <Btn variant="secondary" size="sm" style={{ borderColor: 'rgba(255,255,255,0.4)', color: '#fff' }} onClick={() => navigate('/testing')}>View Public Listing</Btn>
-          </div>
+          )}
         </div>
-      </div>
+      )}
 
-      <div style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 12, marginBottom: 24 }}>
-          {[
-            ['Total Requests', stats.totalRequests],
-            ['Pending / In Progress', stats.pendingRequests],
-            ['Completed', stats.completedRequests],
-            ['Rating', agency.reviewCount ? `★ ${agency.rating}` : '—'],
-          ].map(([label, val]) => (
-            <Card key={label} style={{ padding: 14, textAlign: 'center' }}>
-              <div style={{ fontSize: 18, fontWeight: 900, color: T.green }}>{val}</div>
-              <div style={{ fontSize: 10, color: T.muted, fontWeight: 700, marginTop: 2 }}>{label.toUpperCase()}</div>
-            </Card>
-          ))}
+      {activeTab === 'review' && (
+        <div>
+          <PanelTitle>Listing review</PanelTitle>
+          <ClarificationThread
+            clarifications={clarifications}
+            viewerRole="subject"
+            onRespond={handleRespondToClarification}
+          />
         </div>
-
-        <h3 style={{ fontSize: 14, fontWeight: 800, color: T.green, marginBottom: 12 }}>Incoming Requests</h3>
-        {recentRequests.length === 0 ? (
-          <Card><p style={{ fontSize: 13, color: T.muted, margin: 0 }}>No test requests yet — they'll show up here once a buyer or seller books your lab.</p></Card>
-        ) : (
-          <div style={{ display: 'grid', gap: 10 }}>
-            {recentRequests.map(r => {
-              const idx = STATUS_FLOW.indexOf(r.status);
-              const nextLabel = idx >= 0 && idx < STATUS_FLOW.length - 1
-                ? (STATUS_FLOW[idx + 1] === 'COMPLETED' ? 'Submit Report' : `Mark ${statusLabel(STATUS_FLOW[idx + 1])}`)
-                : null;
-              return (
-                <Card key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{(r.servicesRequested || []).join(', ')}</div>
-                    <div style={{ fontSize: 11.5, color: T.muted, marginTop: 2 }}>
-                      {r.requester?.profile?.fullName || 'Requester'} · {r.requester?.profile?.city || ''} · ₨{Number(r.fee).toLocaleString()}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <Badge label={statusLabel(r.status)} type={STATUS_BADGE[r.status] || 'gray'} />
-                    {nextLabel && r.status !== 'CANCELLED' && (
-                      <Btn variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => advanceStatus(r)}>
-                        {busyId === r.id ? '…' : nextLabel}
-                      </Btn>
-                    )}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-
-        {clarifications.length > 0 && (
-          <>
-            <h3 style={{ fontSize: 14, fontWeight: 800, color: T.green, margin: '24px 0 12px' }}>
-              🔍 Listing Review {clarifications.filter(c => c.status === 'OPEN').length > 0 && `(${clarifications.filter(c => c.status === 'OPEN').length})`}
-            </h3>
-            <ClarificationThread
-              clarifications={clarifications}
-              viewerRole="subject"
-              onRespond={handleRespondToClarification}
-            />
-          </>
-        )}
-      </div>
+      )}
 
       {mediaOpen && (
         <MediaManagerModal
@@ -415,6 +419,6 @@ export default function TestingAgencyDashboard() {
           onSubmitted={() => { setReportRequest(null); load(); }}
         />
       )}
-    </div>
+    </PortalLayout>
   );
 }

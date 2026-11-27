@@ -11,7 +11,7 @@ function Shell({ title, intro, children }) {
   return (
     <div>
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '36px 20px 48px' }}>
-        <h1 style={{ margin: '0 0 6px', fontSize: 26, fontWeight: 900, color: T.green }}>{title}</h1>
+        <h1 style={{ margin: '0 0 6px', fontSize: 26, fontWeight: 600, color: T.green }}>{title}</h1>
         {intro && <p style={{ margin: '0 0 22px', color: T.muted, fontSize: 14, lineHeight: 1.6 }}>{intro}</p>}
         {children}
       </div>
@@ -19,8 +19,8 @@ function Shell({ title, intro, children }) {
     </div>
   );
 }
-const H = ({ children }) => <h3 style={{ margin: '22px 0 6px', fontSize: 15, fontWeight: 800, color: T.green }}>{children}</h3>;
-const P = ({ children }) => <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.7, color: T.text }}>{children}</p>;
+const H = ({ children }) => <h2 style={{ margin: '24px 0 6px', fontSize: 17, fontWeight: 600, color: T.green }}>{children}</h2>;
+const P = ({ children }) => <p style={{ margin: '0 0 10px', fontSize: 15, lineHeight: 1.7, color: T.text }}>{children}</p>;
 
 export function HelpPage() {
   const navigate = useNavigate();

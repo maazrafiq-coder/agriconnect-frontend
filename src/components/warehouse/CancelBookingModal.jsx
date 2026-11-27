@@ -25,7 +25,7 @@ export const CancelBookingModal = ({ booking, onClose, onCancelled }) => (
     confirmingLabel="Cancelling…"
     onConfirm={({ reason }) => apiCancelBooking(booking.id, reason || undefined)}
     success={() => ({
-      icon: '✅',
+      icon: 'success',
       title: 'Booking cancelled',
       message: `${booking.reference} at ${booking.warehouseName} has been cancelled.`,
       rows: [{ label: 'Booking', value: booking.reference }, { label: 'Status', value: 'Cancelled' }],

@@ -1,12 +1,11 @@
-import { Card } from '../ui';
+import { Card, EmptyState } from '../ui';
 import ClarificationThread from '../ClarificationThread';
-import T from '../../theme';
 
 // ─── OperatorReviewTab ───
 export function OperatorReviewTab({ clarifications, handleRespondToClarification }) {
   return (
     clarifications.length === 0 ? (
-      <Card><p style={{ fontSize: 13, color: T.muted, margin: 0 }}>No open questions from AgriConnect about your listing right now.</p></Card>
+      <Card><EmptyState icon="search" title="No open questions" subtitle="AgriConnect has no questions about your listing right now." /></Card>
     ) : (
       <ClarificationThread
         clarifications={clarifications}

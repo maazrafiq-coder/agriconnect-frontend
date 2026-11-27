@@ -21,7 +21,7 @@ export function RejectBookingModal({ booking, onClose, onRejected }) {
       confirmingLabel="Declining…"
       onConfirm={({ reason }) => apiRejectBooking(booking.id, reason)}
       success={() => ({
-        icon: '✅',
+        icon: 'success',
         title: 'Booking declined',
         message: `${depositor} has been notified.`,
         rows: [{ label: 'Booking', value: booking.bookingReference }, { label: 'Status', value: 'Declined' }],

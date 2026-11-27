@@ -1,101 +1,178 @@
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Btn } from './ui';
+import { Btn, Logo } from './ui';
+import Icon from './ui/Icon';
 import NotificationBell from './NotificationBell';
 import T from '../theme';
-import { portalPathForRole, portalIconForRole } from '../lib/roles';
-import { clickable } from '../lib/a11y';
+import { portalPathForRole, portalIconForRole, OPERATOR_PORTALS, SELLER_ROLES } from '../lib/roles';
+
+// Services are grouped under one dropdown so the bar stays uncluttered.
+const SERVICES = [
+  { to: '/testing',   icon: 'lab',       label: 'Laboratory Testing', desc: 'Certified quality analysis' },
+  { to: '/transport', icon: 'truck',     label: 'Transport',          desc: 'Request and track shipments' },
+  { to: '/warehouse', icon: 'warehouse', label: 'Warehousing',        desc: 'Storage and digital receipts' },
+];
+
+function portalLabel(role) {
+  if (role === 'admin' || role === 'moderator') return 'Admin Portal';
+  if (SELLER_ROLES.includes(role)) return 'Seller Portal';
+  if (OPERATOR_PORTALS[role]) return OPERATOR_PORTALS[role].label;
+  return 'Buyer Portal';
+}
+
+const linkStyle = (active) => ({
+  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: T.radius,
+  fontSize: 14, fontWeight: active ? 600 : 500, color: active ? T.green : T.text, textDecoration: 'none',
+  background: active ? T.soft : 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+});
+
+const menuPanel = {
+  position: 'absolute', top: 'calc(100% + 8px)', background: '#fff', border: `1px solid ${T.border}`,
+  borderRadius: T.radiusLg, boxShadow: T.shadowMd, padding: 6, zIndex: 300,
+};
+
+const menuItem = {
+  display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '10px 12px', borderRadius: T.radius,
+  textDecoration: 'none', color: T.text, background: 'transparent', border: 'none', cursor: 'pointer',
+  fontFamily: 'inherit', textAlign: 'left', fontSize: 14,
+};
 
 export default function Navbar() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, logout, openLogin, openRegister } = useAuth();
+  const [services, setServices] = useState(false);
+  const [account, setAccount] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const barRef = useRef(null);
 
-  const links = [
-    ['/', 'Home'],
-    ['/marketplace', 'Marketplace'],
-    ['/testing', 'Lab Testing'],
-    ['/transport', 'Transport'],
-    ['/warehouse', 'Warehouses'],
-  ];
+  // Close everything on navigation, outside click, and Escape.
+  useEffect(() => { setServices(false); setAccount(false); setMobile(false); }, [pathname]);
+  useEffect(() => {
+    const onDown = (e) => { if (barRef.current && !barRef.current.contains(e.target)) { setServices(false); setAccount(false); } };
+    const onKey = (e) => { if (e.key === 'Escape') { setServices(false); setAccount(false); setMobile(false); } };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, []);
+
+  const marketActive = pathname.startsWith('/marketplace') || pathname.startsWith('/product') || pathname.startsWith('/seller/');
+  const servicesActive = SERVICES.some(s => pathname.startsWith(s.to));
+  const portalPath = user ? portalPathForRole(user.role) : null;
+  const initial = (user?.name || 'U').trim()[0]?.toUpperCase();
+
+  const goLogout = () => { setAccount(false); setMobile(false); logout(); };
 
   return (
-    <nav style={{ background: T.green, position: 'sticky', top: 0, zIndex: 200, boxShadow: '0 2px 12px rgba(0,0,0,0.3)' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 16, height: 58 }}>
+    <header ref={barRef} style={{ background: '#fff', borderBottom: `1px solid ${T.border}`, position: 'sticky', top: 0, zIndex: 200 }}>
+      <a href="#main" className="ac-skip">Skip to main content</a>
+      <nav aria-label="Main" style={{ maxWidth: 1200, margin: '0 auto', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 20, height: 64 }}>
+        <Link to="/" aria-label="AgriConnect home" style={{ textDecoration: 'none', flexShrink: 0 }}>
+          <Logo variant="dark" />
+        </Link>
 
-        {/* Logo */}
-        <div {...clickable(() => navigate('/'))} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0 }}>
-          <span style={{ fontSize: 22 }}>🌾</span>
-          <span style={{ color: T.bg, fontWeight: 900, fontSize: 16, letterSpacing: '-0.3px' }}>AgriConnect</span>
-          <span style={{ color: T.gold, fontSize: 10, fontWeight: 700, background: 'rgba(183,160,90,0.2)', padding: '1px 6px', borderRadius: 4 }}>PK</span>
+        {/* Desktop links */}
+        <div className="ac-nav-desktop" style={{ gap: 4, flex: 1, alignItems: 'center' }}>
+          <Link to="/marketplace" aria-current={marketActive ? 'page' : undefined} style={linkStyle(marketActive)}>
+            <Icon name="store" size="md" /> Marketplace
+          </Link>
+
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button" aria-haspopup="menu" aria-expanded={services}
+              onClick={() => { setServices(s => !s); setAccount(false); }}
+              style={linkStyle(servicesActive)}
+            >
+              Services <Icon name="chevronDown" size={15} />
+            </button>
+            {services && (
+              <div role="menu" style={{ ...menuPanel, left: 0, width: 300 }}>
+                {SERVICES.map(s => (
+                  <Link key={s.to} to={s.to} role="menuitem" style={menuItem} className="ac-menu-item">
+                    <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: T.radius, background: T.soft, color: T.green, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Icon name={s.icon} size="md" />
+                    </span>
+                    <span>
+                      <span style={{ display: 'block', fontWeight: 600 }}>{s.label}</span>
+                      <span style={{ display: 'block', fontSize: 12, color: T.muted }}>{s.desc}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Link to="/help" aria-current={pathname === '/help' ? 'page' : undefined} style={linkStyle(pathname === '/help')}>Help</Link>
         </div>
 
-        {/* Nav links */}
-        <div style={{ display: 'flex', gap: 2, flex: 1, justifyContent: 'center' }}>
-          {links.map(([path, label]) => {
-            const active = pathname === path || (path !== '/' && pathname.startsWith(path));
-            return (
-              <button
-                key={path}
-                onClick={() => navigate(path)}
-                style={{
-                  background: 'none', border: 'none',
-                  color: active ? T.mint : 'rgba(255,255,255,0.72)',
-                  padding: '8px 13px', cursor: 'pointer',
-                  fontWeight: active ? 700 : 400, fontSize: 13,
-                  fontFamily: 'inherit',
-                  borderBottom: active ? `2px solid ${T.mint}` : '2px solid transparent',
-                  transition: 'all 0.15s', whiteSpace: 'nowrap',
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Auth area */}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+        {/* Right side */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
           {user ? (
             <>
               <NotificationBell />
-              <button
-                onClick={() => navigate(portalPathForRole(user.role))}
-                style={{ background: 'rgba(116,198,157,0.15)', border: '1px solid rgba(116,198,157,0.3)', color: T.mint, padding: '7px 14px', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 12, fontFamily: 'inherit' }}
-              >
-                {portalIconForRole(user.role)} My Portal
-              </button>
-              <button
-                onClick={() => navigate('/account')}
-                title="My Account"
-                style={{
-                  background: pathname === '/account' ? 'rgba(255,255,255,0.16)' : 'none',
-                  border: '1px solid rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.85)',
-                  padding: '7px 10px', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontFamily: 'inherit',
-                }}
-              >
-                👤
-              </button>
-              <button
-                onClick={logout}
-                style={{ background: 'none', border: '1px solid rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.65)', padding: '7px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12, fontFamily: 'inherit' }}
-              >
-                Logout
-              </button>
+              <div className="ac-nav-desktop" style={{ position: 'relative' }}>
+                <button
+                  type="button" aria-haspopup="menu" aria-expanded={account} aria-label="Account menu"
+                  onClick={() => { setAccount(a => !a); setServices(false); }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px 4px 4px', border: `1px solid ${T.border}`, borderRadius: 999, background: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, color: T.text }}
+                >
+                  <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: '50%', background: T.green, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 13 }}>{initial}</span>
+                  <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}>{user.name}</span>
+                  <Icon name="chevronDown" size={15} />
+                </button>
+                {account && (
+                  <div role="menu" style={{ ...menuPanel, right: 0, width: 240 }}>
+                    <div style={{ padding: '8px 12px 10px', borderBottom: `1px solid ${T.border}`, marginBottom: 4 }}>
+                      <div style={{ fontWeight: 600 }}>{user.name}</div>
+                      <div style={{ fontSize: 12, color: T.muted, overflowWrap: 'anywhere' }}>{user.agriConnectId || user.email}</div>
+                    </div>
+                    <Link to={portalPath} role="menuitem" style={menuItem} className="ac-menu-item"><Icon name={portalIconForRole(user.role)} size="md" color={T.mid} /> {portalLabel(user.role)}</Link>
+                    <Link to="/account" role="menuitem" style={menuItem} className="ac-menu-item"><Icon name="user" size="md" color={T.mid} /> My Account</Link>
+                    <button type="button" role="menuitem" onClick={goLogout} style={menuItem} className="ac-menu-item"><Icon name="logout" size="md" color={T.mid} /> Log out</button>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
-            <>
-              <button
-                onClick={openLogin}
-                style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.82)', padding: '7px 12px', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit', fontWeight: 600 }}
-              >
-                Login
-              </button>
-              <Btn variant="gold" size="sm" onClick={openRegister}>Register Free</Btn>
-            </>
+            <div className="ac-nav-desktop" style={{ gap: 8, alignItems: 'center' }}>
+              <Btn variant="quiet" onClick={openLogin}>Log in</Btn>
+              <Btn variant="primary" onClick={openRegister}>Register</Btn>
+            </div>
           )}
+
+          <button
+            type="button" className="ac-nav-toggle ac-btn ac-btn--md ac-btn--outline" aria-label={mobile ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobile} aria-controls="ac-mobile-menu" onClick={() => setMobile(m => !m)}
+            style={{ padding: 8, minWidth: 44 }}
+          >
+            <Icon name={mobile ? 'close' : 'menu'} size="lg" />
+          </button>
         </div>
-      </div>
-    </nav>
+      </nav>
+
+      {/* Mobile menu */}
+      {mobile && (
+        <div id="ac-mobile-menu" className="ac-nav-mobile" style={{ borderTop: `1px solid ${T.border}`, background: '#fff', padding: '12px 20px 20px', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto' }}>
+          <Link to="/marketplace" style={{ ...menuItem, fontWeight: 600 }}><Icon name="store" size="lg" color={T.mid} /> Marketplace</Link>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, padding: '12px 12px 4px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Services</div>
+          {SERVICES.map(s => <Link key={s.to} to={s.to} style={menuItem}><Icon name={s.icon} size="lg" color={T.mid} /> {s.label}</Link>)}
+          <Link to="/help" style={menuItem}><Icon name="help" size="lg" color={T.mid} /> Help</Link>
+          <div style={{ borderTop: `1px solid ${T.border}`, marginTop: 10, paddingTop: 12 }}>
+            {user ? (
+              <>
+                <Link to={portalPath} style={menuItem}><Icon name={portalIconForRole(user.role)} size="lg" color={T.mid} /> {portalLabel(user.role)}</Link>
+                <Link to="/account" style={menuItem}><Icon name="user" size="lg" color={T.mid} /> My Account</Link>
+                <button type="button" onClick={goLogout} style={menuItem}><Icon name="logout" size="lg" color={T.mid} /> Log out</button>
+              </>
+            ) : (
+              <div style={{ display: 'flex', gap: 10 }}>
+                <Btn variant="secondary" style={{ flex: 1 }} onClick={() => { setMobile(false); openLogin(); }}>Log in</Btn>
+                <Btn variant="primary" style={{ flex: 1 }} onClick={() => { setMobile(false); openRegister(); }}>Register</Btn>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
   );
 }
