@@ -2,7 +2,7 @@
 // support moisture / grain length / broken %, and the server silently drops
 // unknown params, so those inputs stay hidden until the backend patch
 // (backend_quality_filters.patch) is deployed. Then flip this to true.
-export const QUALITY_SPEC_FILTERS_SUPPORTED = false;
+export const QUALITY_SPEC_FILTERS_SUPPORTED = true;
 
 // Query-string names for the quality filters. Kept in ONE place.
 export const QUALITY_PARAMS = {
