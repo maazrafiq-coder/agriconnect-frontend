@@ -21,7 +21,7 @@
 //   * the dialog cannot be dismissed while a request is in flight.
 import { useRef, useState, useEffect } from 'react';
 import T from '../../theme';
-import { Modal, Btn, InfoRow } from './index';
+import { Modal, ModalFooter, Btn, InfoRow } from './index';
 import { describeError } from '../../lib/errors';
 
 import Icon from './Icon';
@@ -173,7 +173,7 @@ export default function RequestFlowModal({
           <h4 ref={headingRef} tabIndex={-1} style={{ ...heading, position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{stepLabels[0]}</h4>
           {form}
           <FlowError error={error} onLogin={onLogin} />
-          <Btn variant="primary" style={{ width: '100%', padding: '11px' }} disabled={!canReview} onClick={goReview}>{reviewLabel}</Btn>
+          <ModalFooter><Btn variant="primary" style={{ width: '100%', padding: '11px' }} disabled={!canReview} onClick={goReview}>{reviewLabel}</Btn></ModalFooter>
         </>
       )}
 
@@ -185,10 +185,10 @@ export default function RequestFlowModal({
           )}
           <div style={{ marginBottom: 16 }}>{review || <SummaryRows rows={summaryRows} />}</div>
           <FlowError error={error} onLogin={onLogin} />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8 }}>
+          <ModalFooter style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8 }}>
             <Btn variant="ghost" onClick={() => { setError(null); setStep('form'); }} disabled={submitting}>Back</Btn>
             <Btn variant={confirmVariant} onClick={confirm} disabled={submitting} aria-busy={submitting}>{submitting ? confirmingLabel : confirmLabel}</Btn>
-          </div>
+          </ModalFooter>
         </>
       )}
     </Modal>

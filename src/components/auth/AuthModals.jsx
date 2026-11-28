@@ -74,6 +74,15 @@ export function LoginModal() {
   );
 }
 
+// What each account type is for and what to have ready — shown under the picker.
+const ROLE_GUIDE = {
+  buyer: { title: 'Buyer account', does: 'Browse verified listings, make offers and place orders, and book testing, transport and storage.', needs: 'your CNIC (front and back). Add company registration if you buy for a business. AgriConnect reviews your account before you can place orders.' },
+  seller: { title: 'Seller account', does: 'List paddy, rice and other commodities, answer buyer offers and fulfil orders.', needs: 'your CNIC (front and back). Traders, millers and exporters should also have their business licence or company registration. AgriConnect reviews your account before you can sell.' },
+  transporter: { title: 'Transport provider', does: 'Receive quote requests, agree prices and manage deliveries.', needs: 'your CNIC and company registration. After registering you add your fleet: vehicle types, capacity, coverage provinces and price per km.' },
+  testing_agency: { title: 'Testing agency', does: 'Receive lab test requests and upload results for buyers and sellers.', needs: 'your CNIC and company registration. After registering you add your lab details and the tests you offer.' },
+  warehouse: { title: 'Warehouse operator', does: 'List storage space, accept bookings and issue receipts, invoices and gate-out passes.', needs: 'your CNIC and company registration. After registering you add your warehouse: location, capacity and rates.' },
+};
+
 // Step 3 (document upload) can be resumed after a refresh: the registration
 // token and a "you were at step 3" marker live in sessionStorage (per tab).
 const STEP_KEY = 'agri_reg_step';
@@ -245,6 +254,11 @@ export function RegisterModal() {
                   <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.4 }}>{desc}</div>
                 </div>
               ))}
+            </div>
+            <div data-testid="role-guidance" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, padding: '10px 12px', margin: '0 0 14px', fontSize: 12, lineHeight: 1.55, color: T.text }}>
+              <div style={{ fontWeight: 600, color: T.green, marginBottom: 2 }}>{ROLE_GUIDE[role].title}</div>
+              <div>{ROLE_GUIDE[role].does}</div>
+              <div style={{ color: T.muted, marginTop: 4 }}><strong>What you'll need:</strong> {ROLE_GUIDE[role].needs}</div>
             </div>
             {role === 'seller' && (
               <div style={{ marginBottom: 14 }}>

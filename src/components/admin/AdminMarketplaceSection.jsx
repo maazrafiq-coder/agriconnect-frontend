@@ -1,4 +1,5 @@
 import { apiAdminApproveProduct, apiAdminRejectProduct, apiAdminRestoreProduct } from '../../lib/api';
+import StackedTable from '../ui/StackedTable';
 import { Card, Btn, Badge, Tabs } from '../ui';
 import { STATUS_COLORS as SC } from '../ui/statusColors';
 import T from '../../theme';
@@ -127,7 +128,7 @@ export function AdminMarketplaceSection({ subTab, setSubTab, orderStatusFilter, 
             </select>
           </div>
           <Card style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ overflowX: 'auto' }}><table className="ac-table">
+          <div style={{ overflowX: 'auto' }}><StackedTable>
             <thead>
               <tr style={{ background: T.surface }}>
                 {['Order', 'Buyer', 'Seller', 'Amount', 'Status'].map(h => (
@@ -151,7 +152,7 @@ export function AdminMarketplaceSection({ subTab, setSubTab, orderStatusFilter, 
                 <tr><td colSpan={5} style={{ padding: 20, textAlign: 'center', color: T.muted }}>No orders found.</td></tr>
               )}
             </tbody>
-          </table></div>
+          </StackedTable></div>
           </Card>
         </div>
       )}

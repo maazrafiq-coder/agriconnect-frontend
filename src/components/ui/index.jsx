@@ -12,6 +12,9 @@ import Icon from './Icon';
 export { default as Icon } from './Icon';
 export { default as Logo } from './Logo';
 export { default as SafeImage } from './SafeImage';
+export { default as ActionRequired } from './ActionRequired';
+export { default as DataTable } from './DataTable';
+export { default as StackedTable } from './StackedTable';
 export { default as PortalLayout, PanelTitle } from './PortalLayout';
 
 // ─── BUTTON ─────────────────────────────────────────────────────────────────
@@ -162,6 +165,12 @@ export const MetricPill = ({ label, val, ok }) => {
 // genuinely desired (e.g. a purely informational dialog).
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// Open dialogs, oldest first. Only the top one reacts to Escape / Tab (a confirm
+// dialog opened from inside another modal must not close both), and the page
+// behind is not scrollable while any dialog is open.
+const modalStack = [];
+let savedBodyOverflow = '';
+
 export const Modal = ({ children, onClose, title, closeOnBackdrop = false, width = 480 }) => {
   const dialogRef = useRef(null);
   const titleId = useId();
@@ -171,11 +180,14 @@ export const Modal = ({ children, onClose, title, closeOnBackdrop = false, width
   useEffect(() => {
     const previouslyFocused = document.activeElement;
     const dialog = dialogRef.current;
+    if (modalStack.length === 0) { savedBodyOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
+    modalStack.push(dialog);
     // Move focus into the dialog: the first field if there is one, else the dialog itself.
     const first = dialog?.querySelector('input:not([type="hidden"]), select, textarea');
     (first || dialog)?.focus();
 
     const onKey = (e) => {
+      if (modalStack[modalStack.length - 1] !== dialog) return;
       if (e.key === 'Escape') { onCloseRef.current?.(); return; }
       if (e.key !== 'Tab' || !dialog) return;
       // Keep Tab / Shift+Tab inside the dialog.
@@ -188,6 +200,9 @@ export const Modal = ({ children, onClose, title, closeOnBackdrop = false, width
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
+      const at = modalStack.indexOf(dialog);
+      if (at >= 0) modalStack.splice(at, 1);
+      if (modalStack.length === 0) document.body.style.overflow = savedBodyOverflow;
       // Give focus back to whatever opened the dialog.
       if (previouslyFocused && typeof previouslyFocused.focus === 'function' && document.contains(previouslyFocused)) previouslyFocused.focus();
     };
@@ -200,7 +215,7 @@ export const Modal = ({ children, onClose, title, closeOnBackdrop = false, width
       onClick={e => closeOnBackdrop && e.target === e.currentTarget && onClose()}
     >
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="ac-modal" style={{ maxWidth: width, padding: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 18 }}>
+        <div className="ac-modal-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <h3 id={titleId} style={{ margin: 0, fontSize: 18, fontWeight: 600, color: T.green, lineHeight: 1.3 }}>{title}</h3>
           <button
             type="button"
@@ -217,6 +232,9 @@ export const Modal = ({ children, onClose, title, closeOnBackdrop = false, width
     </div>
   );
 };
+
+// Sticky action bar for long dialogs: the buttons stay reachable while the body scrolls.
+export const ModalFooter = ({ children, style }) => <div className="ac-modal-footer" style={style}>{children}</div>;
 
 // ─── PAGE CHROME ────────────────────────────────────────────────────────────
 export const SectionTitle = ({ title, subtitle }) => (

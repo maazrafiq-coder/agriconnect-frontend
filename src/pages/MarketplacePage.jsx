@@ -20,6 +20,8 @@ export default function MarketplacePage() {
   const [city,         setCity]         = useState('All');
   const [cities,       setCities]       = useState([]);
   const [stage,        setStage]        = useState('All');
+  const [minPriceInput, setMinPrice]     = useState('');
+  const minPrice = useDebouncedValue(minPriceInput);
   const [maxPriceInput, setMaxPrice]     = useState('');
   const maxPrice = useDebouncedValue(maxPriceInput);
   const [varietyInput, setVariety]      = useState('');
@@ -56,7 +58,7 @@ export default function MarketplacePage() {
 
   // Fetch from API whenever filters change
   const buildParams = (pg) => buildMarketplaceParams(
-    { search, cat, province, city, stage, maxPrice, verifiedOnly, sortBy, variety, maxMoisture, minGrainLength, maxBroken },
+    { search, cat, province, city, stage, minPrice, maxPrice, verifiedOnly, sortBy, variety, maxMoisture, minGrainLength, maxBroken },
     pg, PAGE_SIZE, { specFilters: QUALITY_SPEC_FILTERS_SUPPORTED });
 
   const loadMore = () => {
@@ -87,11 +89,11 @@ export default function MarketplacePage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(fetchProducts, [search, cat, province, city, stage, maxPrice, sortBy, verifiedOnly, variety, maxMoisture, minGrainLength, maxBroken]);
+  useEffect(fetchProducts, [search, cat, province, city, stage, minPrice, maxPrice, sortBy, verifiedOnly, variety, maxMoisture, minGrainLength, maxBroken]);
 
   const clear = () => {
     setSearch(''); setCat('All'); setProvince('All'); setCity('All');
-    setStage('All'); setMaxPrice(''); setVerifiedOnly(false);
+    setStage('All'); setMinPrice(''); setMaxPrice(''); setVerifiedOnly(false);
     setVariety(''); setMaxMoisture(''); setMinLength(''); setMaxBroken('');
   };
 
@@ -114,6 +116,7 @@ export default function MarketplacePage() {
     stage !== 'All' && ['Stage: ' + stageName(stage), () => setStage('All')],
     province !== 'All' && ['Province: ' + province, () => setProvince('All')],
     city !== 'All' && ['City: ' + city, () => setCity('All')],
+    minPriceInput && ['Min ₨' + minPriceInput, () => setMinPrice('')],
     maxPriceInput && ['Max ₨' + maxPriceInput, () => setMaxPrice('')],
     varietyInput && ['Variety: ' + varietyInput, () => setVariety('')],
     moistureInput && ['Moisture ≤ ' + moistureInput + '%', () => setMaxMoisture('')],
@@ -149,8 +152,11 @@ export default function MarketplacePage() {
         </select>
       </div>
       <div style={group}>
-        <label htmlFor="marketplacepage-f4" style={lbl}>Maximum price (₨ per unit)</label>
-        <input id="marketplacepage-f4" value={maxPriceInput} onChange={e => setMaxPrice(e.target.value)} placeholder="e.g. 4000" type="number" min="0" style={inputStyle} />
+        <div style={lbl} id="marketplacepage-price-label">Price (₨ per unit)</div>
+        <div role="group" aria-labelledby="marketplacepage-price-label" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <input id="marketplacepage-fmin" aria-label="Minimum price" value={minPriceInput} onChange={e => setMinPrice(e.target.value)} placeholder="Min" type="number" min="0" inputMode="numeric" style={inputStyle} />
+          <input id="marketplacepage-f4" aria-label="Maximum price" value={maxPriceInput} onChange={e => setMaxPrice(e.target.value)} placeholder="Max" type="number" min="0" inputMode="numeric" style={inputStyle} />
+        </div>
       </div>
       <fieldset style={{ border: 0, padding: 0, margin: '0 0 18px' }}>
         <legend style={{ ...lbl, marginBottom: 10 }}>Quality specifications</legend>

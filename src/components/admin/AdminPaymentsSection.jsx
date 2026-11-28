@@ -1,4 +1,5 @@
 import { Card, Btn } from '../ui';
+import StackedTable from '../ui/StackedTable';
 import { STATUS_COLORS as SC } from '../ui/statusColors';
 import T from '../../theme';
 
@@ -20,7 +21,7 @@ export function AdminPaymentsSection({ orders, loading, setDisputeModal, complet
       </div>
 
       <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}><table className="ac-table">
+        <div style={{ overflowX: 'auto' }}><StackedTable>
           <thead>
             <tr style={{ background: T.surface }}>
               {['Order', 'Buyer', 'Seller', 'Amount', 'Fee', 'Status', 'Actions'].map(h => (
@@ -48,7 +49,7 @@ export function AdminPaymentsSection({ orders, loading, setDisputeModal, complet
               <tr><td colSpan={7} style={{ padding: 20, textAlign: 'center', color: T.muted }}>No orders found.</td></tr>
             )}
           </tbody>
-        </table></div>
+        </StackedTable></div>
       </Card>
 
     </div>

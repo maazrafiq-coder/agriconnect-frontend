@@ -25,4 +25,15 @@ describe('registration review step', () => {
     await user.click(screen.getByRole('button', { name: /Confirm & send code/ }));
     expect(apiRegister).toHaveBeenCalledTimes(1);
   });
+
+  it('explains the chosen account type and what to have ready, and updates when the type changes', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><RegisterModal /></MemoryRouter>);
+    const box = screen.getByTestId('role-guidance');
+    expect(box).toHaveTextContent('Buyer account');
+    expect(box).toHaveTextContent(/CNIC/);
+    await user.click(screen.getByText('Offer Warehousing'));
+    expect(screen.getByTestId('role-guidance')).toHaveTextContent('Warehouse operator');
+    expect(screen.getByTestId('role-guidance')).toHaveTextContent(/location, capacity and rates/);
+  });
 });

@@ -33,11 +33,12 @@ describe('MarketplacePage filters', () => {
   it('sends variety, moisture, grain length and broken filters and shows removable chips', async () => {
     render(<MemoryRouter><MarketplacePage /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText('Variety'), { target: { value: '1121 Basmati' } });
+    fireEvent.change(screen.getByLabelText('Minimum price'), { target: { value: '1500' } });
     fireEvent.change(screen.getByLabelText(/Max moisture/), { target: { value: '13' } });
     fireEvent.change(screen.getByLabelText(/Min grain length/), { target: { value: '7' } });
     fireEvent.change(screen.getByLabelText(/Max broken/), { target: { value: '4' } });
     await act(async () => { await vi.advanceTimersByTimeAsync(500); });
-    expect(last()).toMatchObject({ variety: '1121 Basmati', maxMoisture: 13, minGrainLength: 7, maxBroken: 4 });
+    expect(last()).toMatchObject({ variety: '1121 Basmati', minPrice: 1500, maxMoisture: 13, minGrainLength: 7, maxBroken: 4 });
     fireEvent.click(screen.getByRole('button', { name: /Remove filter Moisture/ }));
     await act(async () => { await vi.advanceTimersByTimeAsync(500); });
     expect(last().maxMoisture).toBeUndefined();

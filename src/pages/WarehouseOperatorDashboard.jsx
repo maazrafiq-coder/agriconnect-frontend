@@ -15,8 +15,7 @@ import {
   apiGetMyProviderClarifications,
   apiRespondToClarification,
 } from '../lib/api';
-import { Card, Btn, Modal, LoadingState, PortalLayout, PanelTitle, StatCard } from '../components/ui';
-import TextPromptModal from '../components/ui/TextPromptModal';
+import { Btn, Modal, LoadingState, PortalLayout, StatCard, ActionRequired } from '../components/ui';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import MediaManagerModal from '../components/MediaManager';
 import T from '../theme';
@@ -49,6 +48,7 @@ export default function WarehouseOperatorDashboard() {
   const [payDialog, setPayDialog] = useState(null);   // booking whose invoice payment is being confirmed
   const [gateOutDialog, setGateOutDialog] = useState(null); // booking awaiting gate-out request confirmation
   const [askClearance, setAskClearance] = useState(null); // booking awaiting a clearance reference
+  const [invoiceDialog, setInvoiceDialog] = useState(null); // booking awaiting invoice-generation confirmation
   const [acceptDialog, setAcceptDialog] = useState(null); // booking awaiting accept confirmation
   const [actioningId, setActioningId] = useState(null);
   const [selectedWarehouseId, setSelectedWarehouseId] = useState(null);
@@ -100,22 +100,7 @@ export default function WarehouseOperatorDashboard() {
     }
   };
 
-  // Generic wrapper for the document actions below — same busy/error
-  // handling as accept/complete, then refresh so the row shows new state.
-  const runDocAction = async (booking, fn, fallbackMsg) => {
-    setActionError('');
-    setActioningId(booking.id);
-    try {
-      await fn();
-      load();
-    } catch (err) {
-      setActionError(err.message || fallbackMsg);
-    } finally {
-      setActioningId(null);
-    }
-  };
-
-  const handleGenerateInvoice = (b) => runDocAction(b, () => apiGenerateInvoice(b.id), 'Could not generate the invoice.');
+  const handleGenerateInvoice = (b) => setInvoiceDialog(b);
   const handleConfirmPayment = (b) => setPayDialog(b);
   // The bank sends the warehouse a release letter when the loan is cleared;
   // the operator records its reference here, which frees the goods.
@@ -210,18 +195,7 @@ export default function WarehouseOperatorDashboard() {
         </div>
 
         {tab === 'overview' && (
-          <Card style={{ marginBottom: 20 }}>
-            <PanelTitle>Needs your attention</PanelTitle>
-            {attention.length === 0
-              ? <div style={{ fontSize: 14, color: T.muted }}><Icon name="success" size="md" color={T.teal} /> Nothing is waiting on you right now.</div>
-              : attention.map(a => (
-                <div key={a.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${T.border}` }}>
-                  <Icon name={a.icon} size="md" color={T.warnText} />
-                  <span style={{ flex: 1, fontSize: 14 }}>{a.text}</span>
-                  <Btn size="sm" variant="secondary" onClick={a.go}>{a.cta}</Btn>
-                </div>
-              ))}
-          </Card>
+          <ActionRequired items={attention} />
         )}
 
         {tab === 'overview' && <OperatorOverviewTab setReceiptBooking={setReceiptBooking} setRejectBooking={setRejectBooking} actionError={actionError} actioningId={actioningId} setDetailBooking={setDetailBooking} handleAccept={handleAccept} handleComplete={handleComplete} handleGenerateInvoice={handleGenerateInvoice} handleConfirmPayment={handleConfirmPayment} handleRecordClearance={handleRecordClearance} handleRequestGateOut={handleRequestGateOut} openDoc={openDoc} recentBookings={recentBookings} />}
@@ -277,15 +251,52 @@ export default function WarehouseOperatorDashboard() {
         onClose={() => { setGateOutDialog(null); load(); }}
       />
     )}
+    {invoiceDialog && (
+      <ConfirmDialog
+        title="Generate invoice"
+        description="Issue an invoice to the depositor for this booking?"
+        rows={[
+          { label: 'Booking', value: invoiceDialog.bookingReference },
+          { label: 'Depositor', value: invoiceDialog.depositor?.profile?.fullName },
+          { label: 'Commodity', value: invoiceDialog.commodity },
+          { label: 'Quantity', value: invoiceDialog.quantityTons != null ? `${invoiceDialog.quantityTons} tons` : undefined },
+          { label: 'Booking total', value: invoiceDialog.totalCost != null ? `₨${Number(invoiceDialog.totalCost).toLocaleString()}` : undefined },
+        ]}
+        consequences={['An invoice with its own number is issued for this booking.', 'You can open the PDF from the Invoices tab and confirm payment once it is received.']}
+        confirmLabel="Generate invoice"
+        confirmingLabel="Generating…"
+        onConfirm={() => apiGenerateInvoice(invoiceDialog.id)}
+        success={(inv) => ({
+          title: 'Invoice generated',
+          reference: inv?.invoiceNumber,
+          message: 'The invoice has been issued. Open it from the Invoices tab.',
+          rows: [{ label: 'Booking', value: invoiceDialog.bookingReference }],
+        })}
+        onClose={() => { setInvoiceDialog(null); load(); }}
+      />
+    )}
     {askClearance && (
-      <TextPromptModal
+      <ConfirmDialog
         title="Record bank clearance"
         description={`${askClearance.receipt?.lien?.bankName || 'The bank'} has cleared the loan. Recording the reference frees the goods for gate-out and notifies the depositor.`}
-        label="Bank's release letter / reference number"
-        multiline={false}
-        submitLabel="Record clearance"
-        onClose={() => setAskClearance(null)}
-        onSubmit={async (ref) => { await apiReleaseLien(askClearance.receipt.lien.id, ref); load(); }}
+        rows={[
+          { label: 'Booking', value: askClearance.bookingReference },
+          { label: 'Bank', value: askClearance.receipt?.lien?.bankName },
+        ]}
+        consequences={['The lien is released and the goods can be released at gate-out.', 'The depositor is notified.']}
+        confirmLabel="Record clearance"
+        confirmingLabel="Recording…"
+        initialState={{ ref: '' }}
+        renderFields={(st, set) => (
+          <div>
+            <label htmlFor="clearance-ref" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>Bank's release letter / reference number</label>
+            <input id="clearance-ref" value={st.ref} onChange={e => set({ ref: e.target.value })} style={{ width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 13, boxSizing: 'border-box' }} />
+          </div>
+        )}
+        validate={(st) => (st.ref.trim() ? null : "Enter the bank's release letter or reference number.")}
+        onConfirm={async ({ state }) => { await apiReleaseLien(askClearance.receipt.lien.id, state.ref.trim()); return state.ref.trim(); }}
+        success={(ref) => ({ title: 'Bank clearance recorded', message: 'The goods are free for gate-out and the depositor has been notified.', rows: [{ label: 'Booking', value: askClearance.bookingReference }, { label: 'Bank reference', value: ref }] })}
+        onClose={() => { setAskClearance(null); load(); }}
       />
     )}
 

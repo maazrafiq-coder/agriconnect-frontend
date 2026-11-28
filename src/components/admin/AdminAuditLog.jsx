@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import StackedTable from '../ui/StackedTable';
 import { apiAdminGetAuditLog } from '../../lib/api';
 import { Card, Btn } from '../ui';
 import T from '../../theme';
@@ -33,7 +34,7 @@ export default function AdminAuditLog() {
         <Btn type="submit" variant="secondary" size="sm">Filter</Btn>
       </form>
       <Card style={{ padding: 0, overflowX: 'auto' }}>
-        <table className="ac-table">
+        <StackedTable>
           <thead>
             <tr style={{ background: T.surface, textAlign: 'left' }}>
               {['When', 'Who', 'Action', 'On', 'Details'].map(h => <th key={h} style={{ padding: '10px 12px', fontSize: 12, color: T.muted, letterSpacing: 0.4 }}>{h.toUpperCase()}</th>)}
@@ -53,7 +54,7 @@ export default function AdminAuditLog() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </StackedTable>
       </Card>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, fontSize: 13, color: T.muted }}>
         <span>{meta.total || 0} entries</span>

@@ -127,6 +127,21 @@ input::placeholder, textarea::placeholder { color: #8A968E; }
 .ac-table td { padding: 12px 14px; border-bottom: 1px solid var(--ac-border); vertical-align: middle; }
 .ac-table tbody tr:last-child td { border-bottom: none; }
 .ac-table tbody tr:hover { background: #FAFBF9; }
+.ac-row-open td { border-bottom: none; }
+.ac-row-expanded:hover { background: transparent !important; }
+.ac-row-expanded td { background: var(--ac-surface); padding: 12px 14px; }
+/* Phones: every row becomes a labelled card instead of a sideways-scrolling table. */
+@media (max-width: 640px) {
+  .ac-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  .ac-table--stack, .ac-table--stack tbody, .ac-table--stack tr, .ac-table--stack td { display: block; width: 100%; box-sizing: border-box; }
+  .ac-table--stack tbody tr { border-bottom: 1px solid var(--ac-border); padding: 6px 0; }
+  .ac-table--stack tbody tr:last-child { border-bottom: none; }
+  .ac-table--stack td { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 6px 14px; border-bottom: none; text-align: right !important; }
+  .ac-table--stack td::before { content: attr(data-label); flex: 0 0 34%; text-align: left; font-size: 12px; font-weight: 600; color: var(--ac-muted); }
+  .ac-table--stack td[data-label=""] { display: block; text-align: left !important; }
+  .ac-table--stack td[data-label=""]::before { content: none; }
+  .ac-table--stack .ac-row-expanded td { padding: 12px 14px; }
+}
 
 /* ── Feedback ── */
 @keyframes ac-spin { to { transform: rotate(360deg); } }
@@ -140,9 +155,14 @@ input::placeholder, textarea::placeholder { color: #8A968E; }
   justify-content: center; z-index: 1000; padding: 16px; }
 .ac-modal { background: #fff; border-radius: var(--ac-radius-lg); width: 100%; max-height: 90vh; overflow-y: auto; outline: none;
   box-shadow: 0 16px 40px rgba(16, 34, 25, 0.22); border: 1px solid var(--ac-border); }
+.ac-modal { overscroll-behavior: contain; }
+/* Title + close button stay visible while a long dialog scrolls (modal padding is 24px). */
+.ac-modal-head { position: sticky; top: -24px; z-index: 2; background: #fff; margin: -24px -24px 14px; padding: 24px 24px 10px; }
+.ac-modal-footer { position: sticky; bottom: -24px; z-index: 2; background: #fff; margin: 16px -24px -24px; padding: 12px 24px; border-top: 1px solid var(--ac-border); }
 @media (max-width: 560px) {
   .ac-modal-backdrop { align-items: flex-end; padding: 0; }
-  .ac-modal { max-height: 94vh; border-radius: 16px 16px 0 0; }
+  .ac-modal { max-height: 94vh; max-height: 94dvh; border-radius: 16px 16px 0 0; }
+  .ac-modal-footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
 
 /* ── Layout helpers (kept from the original stylesheet; inline grids need !important) ── */

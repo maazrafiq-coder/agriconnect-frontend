@@ -6,7 +6,7 @@ import {
 } from '../lib/api';
 import { adaptTransportRequests } from '../lib/adapters';
 import TransportRequestCard from '../components/TransportRequestCard';
-import { Card, Btn, LoadingState, ErrorState, EmptyState, PortalLayout, PanelTitle, StatCard } from '../components/ui';
+import { Card, Btn, LoadingState, ErrorState, EmptyState, PortalLayout, PanelTitle, StatCard, ActionRequired } from '../components/ui';
 import MediaManagerModal from '../components/MediaManager';
 import ClarificationThread from '../components/ClarificationThread';
 import T from '../theme';
@@ -209,6 +209,18 @@ export default function TransportProviderDashboard() {
   ];
   const activeTab = nav.some(n => n.id === tab) ? tab : 'shipments';
 
+  // Built only from the shipments already loaded: nothing extra is fetched.
+  const focusShipment = (id) => { setTab('shipments'); setTimeout(() => document.querySelector(`[data-focus-id="${CSS.escape(String(id))}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); };
+  const attention = shipmentsState !== 'ready' ? [] : shipments.flatMap(r => {
+    const route = `${r.from || 'Pickup'} → ${r.to || 'Delivery'}`;
+    const item = (kind, icon, text, cta) => ({ key: `${kind}-${r.id}`, icon, text, cta, go: () => focusShipment(r.id) });
+    if (r.status === 'REQUESTED') return [item('quote', 'document', `${r.requester || 'A customer'} is waiting for your quote: ${route}`, 'Send quote')];
+    if (r.status === 'QUOTED' && r.currentRound && r.currentRound.proposerRole !== 'PROVIDER') return [item('counter', 'message', `${r.requester || 'The requester'} sent a counter-offer: ${route}`, 'Respond')];
+    if (r.status === 'BOOKED' && !r.driverName) return [item('driver', 'truck', `Add driver details for ${route}`, 'Add driver')];
+    if (r.status === 'DISPUTED') return [item('dispute', 'warning', `Delivery disputed: ${route}`, 'View dispute')];
+    return [];
+  });
+
   return (
     <PortalLayout
       title={provider.companyName} icon="truck"
@@ -226,6 +238,8 @@ export default function TransportProviderDashboard() {
         <StatCard label="Delivered" value={stats.deliveredRequests} icon="success" />
         <StatCard label="Rating" value={provider.reviewCount ? `${provider.rating} / 5` : '—'} icon="star" hint={provider.reviewCount ? `${provider.reviewCount} review${provider.reviewCount > 1 ? 's' : ''}` : 'No reviews yet'} />
       </div>
+
+      {activeTab === 'shipments' && shipmentsState === 'ready' && <ActionRequired items={attention} />}
 
       {activeTab === 'shipments' && (
         <div>

@@ -1,3 +1,4 @@
+import StackedTable from '../ui/StackedTable';
 import {
   apiAdminVerifyWarehouse,
   apiAdminSetWarehouseActive,
@@ -22,7 +23,7 @@ export function AdminLogisticsSection({ warehouses, setWarehouses, loading, setL
 
       <div style={{ fontSize: 13, fontWeight: 600, color: T.green, margin: '0 0 10px' }}><Icon name="store" /> Warehouses</div>
       <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 24 }}>
-        <div style={{ overflowX: 'auto' }}><table className="ac-table">
+        <div style={{ overflowX: 'auto' }}><StackedTable>
           <thead>
             <tr style={{ background: T.surface }}>
               {['Warehouse', 'City', 'Type', 'Capacity', 'Verified', 'Listed', 'Actions'].map(h => (
@@ -62,12 +63,12 @@ export function AdminLogisticsSection({ warehouses, setWarehouses, loading, setL
               <tr><td colSpan={7} style={{ padding: 20, textAlign: 'center', color: T.muted }}>No warehouses registered.</td></tr>
             )}
           </tbody>
-        </table></div>
+        </StackedTable></div>
       </Card>
 
       <div style={{ fontSize: 13, fontWeight: 600, color: T.green, margin: '0 0 10px' }}><Icon name="lab" /> Testing Agencies</div>
       <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 24 }}>
-        <div style={{ overflowX: 'auto' }}><table className="ac-table">
+        <div style={{ overflowX: 'auto' }}><StackedTable>
           <thead>
             <tr style={{ background: T.teal }}>
               {['Agency', 'City', 'Verified', 'Listed', 'Actions'].map(h => (
@@ -103,12 +104,12 @@ export function AdminLogisticsSection({ warehouses, setWarehouses, loading, setL
               <tr><td colSpan={5} style={{ padding: 20, textAlign: 'center', color: T.muted }}>No testing agencies registered.</td></tr>
             )}
           </tbody>
-        </table></div>
+        </StackedTable></div>
       </Card>
 
       <div style={{ fontSize: 13, fontWeight: 600, color: T.green, margin: '0 0 10px' }}><Icon name="truck" /> Transport Providers</div>
       <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
-        <div style={{ overflowX: 'auto' }}><table className="ac-table">
+        <div style={{ overflowX: 'auto' }}><StackedTable>
           <thead>
             <tr style={{ background: T.cyan }}>
               {['Company', 'Verified', 'Listed', 'Actions'].map(h => (
@@ -143,7 +144,7 @@ export function AdminLogisticsSection({ warehouses, setWarehouses, loading, setL
               <tr><td colSpan={4} style={{ padding: 20, textAlign: 'center', color: T.muted }}>No transport providers registered.</td></tr>
             )}
           </tbody>
-        </table></div>
+        </StackedTable></div>
       </Card>
 
       <AdminTransportDisputes />

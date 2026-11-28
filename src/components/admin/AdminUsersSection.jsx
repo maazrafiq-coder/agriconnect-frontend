@@ -1,4 +1,5 @@
 import { apiAdminSetUserActive } from '../../lib/api';
+import StackedTable from '../ui/StackedTable';
 import { Btn, Badge } from '../ui';
 import { inputStyle } from '../ui/formStyles';
 import T from '../../theme';
@@ -43,7 +44,7 @@ export function AdminUsersSection({ userSearch, setUserSearch, kycFilter, setKyc
       </div>
 
       <div className="ac-table-wrap" role="region" aria-label="Users table" tabIndex={0}>
-        <div><table className="ac-table">
+        <div><StackedTable>
           <thead>
             <tr style={{ background: T.surface }}>
               {['AgriConnect ID', 'User', 'Role', 'City', 'KYC Status', 'Account', 'Actions'].map(h => (
@@ -96,7 +97,7 @@ export function AdminUsersSection({ userSearch, setUserSearch, kycFilter, setKyc
               <tr><td colSpan={7} style={{ padding: 20, textAlign: 'center', color: T.muted }}>No users found.</td></tr>
             )}
           </tbody>
-        </table></div>
+        </StackedTable></div>
       </div>
       <Pager page={userPage} totalPages={usersMeta.totalPages} total={usersMeta.total} busy={usersLoading} onPage={setUserPage} />
     </div>

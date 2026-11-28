@@ -13,7 +13,7 @@
 // Low-risk, reversible clicks should stay one-click; don't wrap them in this.
 import { useRef, useState } from 'react';
 import T from '../../theme';
-import { Modal, Btn } from './index';
+import { Modal, ModalFooter, Btn } from './index';
 import { FlowError, SummaryRows } from './RequestFlowModal';
 import { describeError } from '../../lib/errors';
 import Icon from './Icon';
@@ -101,10 +101,10 @@ export default function ConfirmDialog({
         </div>
       )}
       <FlowError error={error} onLogin={onLogin} />
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+      <ModalFooter style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <Btn variant="ghost" onClick={onClose} disabled={busy}>{cancelLabel}</Btn>
         <Btn variant={danger ? 'danger' : 'primary'} onClick={submit} disabled={busy || !!confirmDisabled?.(state, reason.trim())} aria-busy={busy}>{busy ? confirmingLabel : confirmLabel}</Btn>
-      </div>
+      </ModalFooter>
     </Modal>
   );
 }

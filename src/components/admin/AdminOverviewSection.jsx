@@ -1,4 +1,4 @@
-import { Card, Btn, StatCard, PanelTitle, EmptyState } from '../ui';
+import { Card, Btn, StatCard, PanelTitle, EmptyState, ActionRequired } from '../ui';
 import T from '../../theme';
 import { clickable } from '../../lib/a11y';
 
@@ -8,10 +8,17 @@ export function AdminOverviewSection({ setSection, setKycFilter, users, summary,
   const tone = (label) => (label === 'Disputed Orders' && disputedOrders > 0 ? 'danger' : label === 'Pending KYC' && pendingKyc > 0 ? 'warn' : undefined);
   const row = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${T.border}`, fontSize: 14 };
   const disputed = orders.filter(o => o.status === 'DISPUTED');
+  const attention = [
+    ...(pendingKyc > 0 ? [{ key: 'kyc', icon: 'shield', text: `${pendingKyc} account${pendingKyc > 1 ? 's' : ''} waiting for KYC review`, cta: 'Review', go: () => { setSection('users'); setKycFilter('SUBMITTED'); } }] : []),
+    ...(pendingListings.length > 0 ? [{ key: 'listings', icon: 'document', text: `${pendingListings.length} listing${pendingListings.length > 1 ? 's' : ''} waiting for approval`, cta: 'Review next', go: () => setListingDetail({ type: pendingListings[0].type, id: pendingListings[0].id }) }] : []),
+    ...(disputedOrders > 0 ? [{ key: 'disputes', icon: 'warning', text: `${disputedOrders} disputed order${disputedOrders > 1 ? 's need' : ' needs'} a decision`, cta: 'Resolve', go: () => disputed[0] && setDisputeModal(disputed[0]) }] : []),
+  ];
   return (
     <div>
       <h2 style={{ fontSize: 20, fontWeight: 600, color: T.green, margin: '0 0 4px' }}>Platform overview</h2>
       <p style={{ fontSize: 14, color: T.muted, margin: '0 0 20px' }}>Key numbers and everything waiting on a decision.</p>
+
+      <ActionRequired items={attention} emptyText="Nothing is waiting on an admin decision." />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(135px,1fr))', gap: 14, marginBottom: 24 }}>
         {statCards.map(([icon, label, val, , onClick]) => (

@@ -1,5 +1,4 @@
-import Icon from '../ui/Icon';
-import { Card, Btn, StatCard, PanelTitle, LoadingState, ErrorState, EmptyState, StatusBadge } from '../ui';
+import { Card, StatCard, LoadingState, ErrorState, EmptyState, StatusBadge, ActionRequired } from '../ui';
 import T from '../../theme';
 
 // ─── SellerOverviewTab ───
@@ -9,18 +8,7 @@ export function SellerOverviewTab({ pendingActions = [], OFFERS, offersState, OR
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 14, marginBottom: 24 }}>
         {statsCards.map(([label, val, icon]) => <StatCard key={label} label={label} value={val} icon={icon} />)}
       </div>
-      <Card style={{ marginBottom: 20 }}>
-        <PanelTitle>Needs your attention</PanelTitle>
-        {pendingActions.length === 0
-          ? <div style={{ fontSize: 14, color: T.muted }}><Icon name="success" size="md" color={T.teal} /> Nothing is waiting on you right now.</div>
-          : pendingActions.map(a => (
-            <div key={a.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${T.border}` }}>
-              <Icon name={a.icon} size="md" color={T.warnText} />
-              <span style={{ flex: 1, fontSize: 14 }}>{a.text}</span>
-              <Btn size="sm" variant="secondary" onClick={a.go}>{a.cta}</Btn>
-            </div>
-          ))}
-      </Card>
+      <ActionRequired items={pendingActions} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
         <Card>
           <h2 style={{ margin: '0 0 14px', fontSize: 17, fontWeight: 600, color: T.green }}>Recent Offers</h2>

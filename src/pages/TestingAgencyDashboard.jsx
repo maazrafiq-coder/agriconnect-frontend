@@ -4,7 +4,7 @@ import {
   apiGetMyAgency, apiRegisterAgency, apiUpdateMyAgency, apiUpdateTestingStatus, apiSubmitTestingReport, apiUploadTestingReportFile,
   apiGetMyProviderClarifications, apiRespondToClarification,
 } from '../lib/api';
-import { Card, Btn, Badge, LoadingState, EmptyState, InfoRow, PortalLayout, PanelTitle, StatCard } from '../components/ui';
+import { Card, Btn, Badge, LoadingState, EmptyState, InfoRow, PortalLayout, PanelTitle, StatCard, ActionRequired, DataTable } from '../components/ui';
 import RequestFlowModal from '../components/ui/RequestFlowModal';
 import MediaManagerModal from '../components/MediaManager';
 import ClarificationThread from '../components/ClarificationThread';
@@ -325,6 +325,12 @@ export default function TestingAgencyDashboard() {
     ...(clarifications.length > 0 ? [{ id: 'review', label: 'Listing Review', icon: 'search', badge: openClar }] : []),
   ];
   const activeTab = nav.some(n => n.id === tab) ? tab : 'requests';
+  const focusRequest = (id) => { setTab('requests'); setTimeout(() => document.querySelector(`[data-focus-id="${CSS.escape(String(id))}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); };
+  const attention = [
+    ...recentRequests.filter(r => r.status === 'REQUESTED').map(r => ({ key: `req-${r.id}`, icon: 'lab', text: `New test request${r.requestNumber ? ` ${r.requestNumber}` : ''} from ${r.requester?.profile?.fullName || 'a requester'}`, cta: 'Review', go: () => focusRequest(r.id) })),
+    ...recentRequests.filter(r => ['SAMPLE_COLLECTED', 'IN_PROGRESS'].includes(r.status)).map(r => ({ key: `prog-${r.id}`, icon: 'pending', text: `${statusLabel(r.status)}: ${(r.servicesRequested || []).join(', ') || 'test request'}${r.requestNumber ? ` (${r.requestNumber})` : ''}`, cta: 'Update', go: () => focusRequest(r.id) })),
+    ...(openClar > 0 ? [{ key: 'clar', icon: 'search', text: `${openClar} listing review question${openClar > 1 ? 's' : ''} from AgriConnect`, cta: 'Open', go: () => setTab('review') }] : []),
+  ];
 
   return (
     <PortalLayout
@@ -344,51 +350,41 @@ export default function TestingAgencyDashboard() {
         <StatCard label="Rating" value={agency.reviewCount ? `${agency.rating} / 5` : '—'} icon="star" hint={agency.reviewCount ? `${agency.reviewCount} review${agency.reviewCount > 1 ? 's' : ''}` : 'No reviews yet'} />
       </div>
 
+      {activeTab === 'requests' && <ActionRequired items={attention} />}
+
       {activeTab === 'requests' && (
         <div>
           <PanelTitle>Incoming requests</PanelTitle>
           {recentRequests.length === 0 ? (
             <Card><EmptyState icon="lab" title="No test requests yet" subtitle="They show up here once a buyer or seller books your lab." /></Card>
           ) : (
-            <div className="ac-table-wrap" role="region" aria-label="Test requests table" tabIndex={0}>
-              <table className="ac-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Tests</th>
-                    <th scope="col">Requester</th>
-                    <th scope="col">Fee</th>
-                    <th scope="col">Status</th>
-                    <th scope="col"><span className="ac-sr-only">Action</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentRequests.map(r => {
-                    const idx = STATUS_FLOW.indexOf(r.status);
-                    const nextLabel = idx >= 0 && idx < STATUS_FLOW.length - 1
-                      ? (STATUS_FLOW[idx + 1] === 'COMPLETED' ? 'Submit report' : `Mark ${statusLabel(STATUS_FLOW[idx + 1])}`)
-                      : null;
-                    return (
-                      <tr key={r.id} data-focus-id={r.id}>
-                        <td style={{ fontWeight: 600 }}>
-                          {(r.servicesRequested || []).join(', ')}
-                          {r.requestNumber && <div style={{ fontSize: 12, color: T.muted, fontWeight: 400 }}>{r.requestNumber}</div>}
-                        </td>
-                        <td>{r.requester?.profile?.fullName || 'Requester'}{r.requester?.profile?.city ? <div style={{ fontSize: 12, color: T.muted }}>{r.requester.profile.city}</div> : null}</td>
-                        <td>₨{Number(r.fee).toLocaleString()}</td>
-                        <td><Badge label={statusLabel(r.status)} type={STATUS_BADGE[r.status] || 'gray'} /></td>
-                        <td style={{ textAlign: 'right' }}>
-                          {nextLabel && r.status !== 'CANCELLED' && (
-                            <Btn variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => advanceStatus(r)}>
-                              {busyId === r.id ? '…' : nextLabel}
-                            </Btn>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              ariaLabel="Test requests table"
+              rows={recentRequests}
+              rowProps={(r) => ({ 'data-focus-id': r.id })}
+              columns={[
+                { key: 'tests', header: 'Tests', render: (r) => (
+                  <span style={{ fontWeight: 600 }}>
+                    {(r.servicesRequested || []).join(', ')}
+                    {r.requestNumber && <div style={{ fontSize: 12, color: T.muted, fontWeight: 400 }}>{r.requestNumber}</div>}
+                  </span>
+                ) },
+                { key: 'requester', header: 'Requester', render: (r) => (
+                  <span>{r.requester?.profile?.fullName || 'Requester'}{r.requester?.profile?.city ? <div style={{ fontSize: 12, color: T.muted }}>{r.requester.profile.city}</div> : null}</span>
+                ) },
+                { key: 'fee', header: 'Fee', render: (r) => `₨${Number(r.fee).toLocaleString()}` },
+                { key: 'status', header: 'Status', render: (r) => <Badge label={statusLabel(r.status)} type={STATUS_BADGE[r.status] || 'gray'} /> },
+                { key: 'action', header: 'Action', hideHeader: true, align: 'right', render: (r) => {
+                  const idx = STATUS_FLOW.indexOf(r.status);
+                  const nextLabel = idx >= 0 && idx < STATUS_FLOW.length - 1
+                    ? (STATUS_FLOW[idx + 1] === 'COMPLETED' ? 'Submit report' : `Mark ${statusLabel(STATUS_FLOW[idx + 1])}`)
+                    : null;
+                  return nextLabel && r.status !== 'CANCELLED' ? (
+                    <Btn variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => advanceStatus(r)}>{busyId === r.id ? '…' : nextLabel}</Btn>
+                  ) : null;
+                } },
+              ]}
+            />
           )}
         </div>
       )}

@@ -27,6 +27,7 @@ export function buildMarketplaceParams(f, page, limit, { specFilters = QUALITY_S
   if (f.province && f.province !== 'All') p.province = f.province;
   if (f.city && f.city !== 'All') p.city = f.city;
   if (f.stage && f.stage !== 'All') p.stage = f.stage;
+  put('minPrice', num(f.minPrice));
   put('maxPrice', num(f.maxPrice));
   put('verifiedOnly', f.verifiedOnly ? true : undefined);
   if (f.sortBy && f.sortBy !== 'featured') p.sortBy = f.sortBy;

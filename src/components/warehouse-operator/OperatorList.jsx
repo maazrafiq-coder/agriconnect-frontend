@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Card, Btn, LoadingState, ErrorState, EmptyState, Alert } from '../ui';
+import { Card, Btn, LoadingState, ErrorState, EmptyState, Alert, DataTable } from '../ui';
 import T from '../../theme';
 import { fmt } from './shared';
 
@@ -22,37 +22,21 @@ export function OperatorList({ kind, fetcher, onOpen, error }) {
   return (
     <div>
       {error && <div style={{ marginBottom: 12 }}><Alert tone="danger">{error}</Alert></div>}
-      <div className="ac-table-wrap" role="region" aria-label="Invoices and gate-out passes table" tabIndex={0}>
-        <table className="ac-table">
-          <thead>
-            <tr>
-              <th scope="col">{invoices ? 'Invoice' : 'Pass'}</th>
-              <th scope="col">Depositor</th>
-              <th scope="col">{invoices ? 'Amount' : 'Quantity'}</th>
-              <th scope="col">{invoices ? 'Issued' : 'Requested'}</th>
-              <th scope="col">Status</th>
-              <th scope="col"><span className="ac-sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(r => (
-              <tr key={r.id}>
-                <td style={{ fontWeight: 600 }}>{invoices ? r.invoiceNumber : r.passNumber || 'Gate-out request'}</td>
-                <td>{r.depositor?.profile?.fullName || 'Depositor'}</td>
-                <td>{invoices ? money(r.totalAmount ?? r.amount) : (r.quantityTons ? `${r.quantityTons} tons` : '—')}</td>
-                <td>{fmt(invoices ? r.issuedAt : r.createdAt) || '—'}</td>
-                <td>
-                  <StatusPill status={r.status} />
-                  {!invoices && r.rejectionNote && <div style={{ fontSize: 12, color: T.dangerText, marginTop: 4 }}>{r.rejectionNote}</div>}
-                </td>
-                <td style={{ textAlign: 'right' }}>
-                  {(invoices || r.status === 'APPROVED') && <Btn variant="ghost" size="sm" onClick={() => onOpen(r)}><Icon name="document" /> {invoices ? 'Open PDF' : 'Open pass'}</Btn>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        ariaLabel={invoices ? 'Invoices table' : 'Gate-out passes table'}
+        rows={rows}
+        columns={[
+          { key: 'num', header: invoices ? 'Invoice' : 'Pass', render: (r) => <span style={{ fontWeight: 600 }}>{invoices ? r.invoiceNumber : r.passNumber || 'Gate-out request'}</span> },
+          { key: 'dep', header: 'Depositor', render: (r) => r.depositor?.profile?.fullName || 'Depositor' },
+          { key: 'amt', header: invoices ? 'Amount' : 'Quantity', render: (r) => invoices ? money(r.totalAmount ?? r.amount) : (r.quantityTons ? `${r.quantityTons} tons` : '—') },
+          { key: 'date', header: invoices ? 'Issued' : 'Requested', render: (r) => fmt(invoices ? r.issuedAt : r.createdAt) || '—' },
+          { key: 'status', header: 'Status', render: (r) => (
+            <span><StatusPill status={r.status} />{!invoices && r.rejectionNote && <div style={{ fontSize: 12, color: T.dangerText, marginTop: 4 }}>{r.rejectionNote}</div>}</span>
+          ) },
+          { key: 'act', header: 'Actions', hideHeader: true, align: 'right', render: (r) => (invoices || r.status === 'APPROVED')
+            ? <Btn variant="ghost" size="sm" onClick={() => onOpen(r)}><Icon name="document" /> {invoices ? 'Open PDF' : 'Open pass'}</Btn> : null },
+        ]}
+      />
     </div>
   );
 }
