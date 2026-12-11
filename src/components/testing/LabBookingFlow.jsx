@@ -3,17 +3,16 @@
 // Lab-test request: details -> review -> confirmation. Used from the Testing page
 // and from a product page, so both submit exactly what the person selected.
 //
-// What the backend really does (testing.service.ts createRequest): it validates that
-// the agency offers every selected service, computes the fee on the SERVER and stores
-// it with paymentStatus UNPAID. NO payment is taken at booking - so nothing here says
-// "pay". The fee shown before sending is an estimate using the same rule; the success
-// screen shows the fee the server recorded and the real TST- reference.
+// What the backend does (testing.service.ts createRequest, Milestone 5): it validates that
+// the agency offers every selected service and creates the request with NO price. The
+// laboratory then sends a quotation which the buyer approves or declines (same flow as
+// requests made from a product page). NO payment is taken at booking. Testing someone
+// else's listing is refused here - that goes through "Request lab test" on the product.
 import { useState } from 'react';
 import T from '../../theme';
 import RequestFlowModal from '../ui/RequestFlowModal';
 import { apiBookTesting } from '../../lib/api';
 import useRequestId from '../../lib/useRequestId';
-import { estimateLabFee } from '../../lib/labFee';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const money = (n) => `₨${Number(n).toLocaleString()}`;
@@ -36,7 +35,6 @@ export default function LabBookingFlow({
 
   const chosenProduct = product || (products || []).find(p => p.id === productId) || null;
   const requestKey = useRequestId(JSON.stringify([agency.id, services, chosenProduct?.id, date, notes]));
-  const fee = estimateLabFee(agency.price, services.length);
 
   const toggle = (s, on) => setServices(cs => (on ? [...cs, s] : cs.filter(x => x !== s)));
 
@@ -86,9 +84,8 @@ export default function LabBookingFlow({
         <label htmlFor="labflow-notes" style={labelStyle}>NOTES FOR THE LAB (OPTIONAL)</label>
         <textarea id="labflow-notes" rows={2} maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} style={{ ...fieldStyle, resize: 'vertical' }} />
       </div>
-      <div style={{ background: '#F1F6F2', borderRadius: 8, padding: '10px 14px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 12, color: T.muted }}>Estimated fee ({services.length} test{services.length === 1 ? '' : 's'})</span>
-        <span style={{ fontSize: 17, fontWeight: 600, color: T.green }}>{money(fee)}</span>
+      <div style={{ background: '#F1F6F2', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 12, color: T.muted }}>
+        No price yet: the laboratory will send you a quotation for these {services.length} test{services.length === 1 ? '' : 's'} to approve.
       </div>
     </div>
   );
@@ -98,7 +95,7 @@ export default function LabBookingFlow({
     { label: 'Tests', value: services.join(', ') },
     { label: 'Product', value: chosenProduct?.name || 'None selected' },
     { label: 'Preferred date', value: date ? new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not specified - the lab will propose one' },
-    { label: 'Estimated fee', value: `${money(fee)} (indicative)`, accent: true },
+    { label: 'Price', value: 'Quoted by the laboratory after you send this request', accent: true },
     notes.trim() ? { label: 'Notes', value: notes.trim() } : null,
   ];
 
@@ -118,7 +115,7 @@ export default function LabBookingFlow({
       canReview={services.length > 0}
       validate={validate}
       reviewTitle="Check your test request"
-      reviewNotice="No payment is taken now. The fee above is an estimate calculated by AgriConnect from the lab's rates - the lab confirms the final amount and schedule."
+      reviewNotice="No payment is taken now. The laboratory sends a quotation; nothing is booked until you approve it."
       summaryRows={summaryRows}
       confirmLabel="Send Test Request"
       confirmingLabel="Sending…"
@@ -134,12 +131,11 @@ export default function LabBookingFlow({
           { label: 'Tests', value: services.join(', ') },
           { label: 'Product', value: chosenProduct?.name },
           { label: 'Preferred date', value: date ? new Date(date).toLocaleDateString('en-GB') : undefined },
-          { label: 'Fee recorded', value: res?.fee != null ? `${money(Number(res.fee))} (to be confirmed by the lab)` : `${money(fee)} (estimate)` },
         ],
         status: 'Requested - awaiting the lab',
         nextSteps: [
-          'The lab reviews the request and confirms the sample hand-over and schedule.',
-          'Follow progress from the Testing tab of your dashboard.',
+          'The lab reviews the request and sends you a quotation (price, validity).',
+          'Approve the quotation in the Testing tab of your dashboard; the lab then arranges the sample.',
           'When the report is ready you can download it there.',
         ],
       })}

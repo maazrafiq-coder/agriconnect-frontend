@@ -29,6 +29,8 @@ export function buildMarketplaceParams(f, page, limit, { specFilters = QUALITY_S
   if (f.stage && f.stage !== 'All') p.stage = f.stage;
   put('minPrice', num(f.minPrice));
   put('maxPrice', num(f.maxPrice));
+  put('displayUnit', f.displayUnit?.trim());
+  put('minQty', num(f.minQty));
   put('verifiedOnly', f.verifiedOnly ? true : undefined);
   if (f.sortBy && f.sortBy !== 'featured') p.sortBy = f.sortBy;
   put(QUALITY_PARAMS.variety, f.variety?.trim());

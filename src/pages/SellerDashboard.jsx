@@ -1,3 +1,4 @@
+import { SellerTestingTab } from '../components/seller/SellerTestingTab';
 import { useState, useEffect } from 'react';
 import { apiGetReceivedOffers, apiGetOrders, apiGetMyProducts, apiGetIssuedInvoices } from '../lib/api';
 import { adaptOffers, adaptOrders, adaptProducts } from '../lib/adapters';
@@ -40,14 +41,16 @@ export default function SellerDashboard() {
   const [invoicesLoaded, setInvoicesLoaded] = useState(false);
   const [myListings, setMyListings] = useState([]);
   const [listingsState, setListingsState] = useState('loading');
+  const [testingIds, setTestingIds] = useState(null); // null until the Testing tab has loaded
   const deepLink = useDeepLink({
-    validTabs: ['overview', 'listings', 'offers', 'orders', 'warehouse', 'messages'],
+    validTabs: ['overview', 'listings', 'offers', 'orders', 'warehouse', 'testing', 'messages'],
     setTab,
     lookup: {
       offer: { ready: offersState !== 'loading', ids: OFFERS.map(o => o.id) },
       order: { ready: ordersState !== 'loading', ids: ORDERS.map(o => o.id) },
       listing: { ready: listingsState !== 'loading', ids: myListings.map(p => p.id) },
       invoice: { ready: invoicesLoaded, ids: invoices.map(i => i.id) },
+      testing: { ready: testingIds !== null, ids: testingIds || [] },
     },
   });
 
@@ -131,6 +134,7 @@ export default function SellerDashboard() {
     { id: 'offers', label: 'Offers', icon: 'message', badge: pendingOfferCount },
     { id: 'orders', label: 'Orders', icon: 'checklist' },
     { id: 'warehouse', label: 'Warehouse', icon: 'warehouse' },
+    { id: 'testing', label: 'Testing', icon: 'lab' },
     { id: 'messages', label: 'Messages', icon: 'mail' },
   ];
 
@@ -159,6 +163,9 @@ export default function SellerDashboard() {
 
       {/* WAREHOUSE TAB */}
       {tab === 'warehouse' && <PortalWarehouseTab accent={T.green} />}
+
+      {/* TESTING (Milestone 3) */}
+      {tab === 'testing' && <SellerTestingTab onLoaded={setTestingIds} />}
 
       {declineModal && <DeclineOfferModal offer={declineModal} onClose={() => setDeclineModal(null)} onDeclined={() => {
         setDeclineModal(null);

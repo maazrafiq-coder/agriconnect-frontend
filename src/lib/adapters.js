@@ -9,6 +9,7 @@
  */
 
 import { resolveMediaUrl } from './api';
+import { formatUnit } from './units';
 
 // ─── BADGE LOGIC ──────────────────────────────────────────────────────────────
 function deriveBadge(product) {
@@ -41,13 +42,15 @@ export function adaptProduct(p) {
     // Basic listing fields — frontend names
     name:           p.name,
     cat:            p.category,
-    stage:          titleCase(p.riceDetails?.stage) || titleCase(p.category),
+    stage:          titleCase(p.riceDetails?.stage) || p.stageName || titleCase(p.category),
     variety:        p.riceDetails?.variety || '',
     desc:           p.description || '',
     qty:            p.quantity,
-    unit:           p.unit,
+    unit:           formatUnit(p.unit),
     price:          Number(p.askingPrice),
     minOrder:       p.minOrderQty,
+    // Milestone 2B: server-converted values in the buyer's display unit (null when none/unconvertible)
+    converted:      p.converted ? { ...p.converted, unit: formatUnit(p.converted.unit) } : null,
     harvest:        p.harvestDate
                       ? new Date(p.harvestDate).toLocaleDateString('en-PK', { month: 'short', year: 'numeric' })
                       : '—',
@@ -243,7 +246,7 @@ export function adaptOffer(o) {
     id:           o.id,
     productId:    o.productId,
     product:      o.product?.name || '',
-    productUnit:  o.product?.unit || '',
+    productUnit:  formatUnit(o.product?.unit) || '',
     asking:       Number(o.product?.askingPrice || 0),
     buyer:        o.buyer?.profile?.fullName || '',
     buyerId:      o.buyerId,
@@ -271,8 +274,8 @@ export function adaptOrder(o) {
   return {
     id:          o.id,
     product:     o.offer?.product?.name || '',
-    productUnit: o.offer?.product?.unit || '',
-    qty:         `${o.quantity ?? o.offer?.quantity} ${o.offer?.product?.unit || ''}`.trim(),
+    productUnit: formatUnit(o.offer?.product?.unit) || '',
+    qty:         `${o.quantity ?? o.offer?.quantity} ${formatUnit(o.offer?.product?.unit)}`.trim(),
     terms:       o.paymentTermsSnapshot || null,
     seller:      o.seller?.profile?.fullName || '',
     buyer:       o.buyer?.profile?.fullName || '',
@@ -425,7 +428,7 @@ export function adaptTestingRequest(t) {
     id:         t.id,
     agency:     t.agency?.name || t.agency?.user?.profile?.fullName || 'Testing Agency',
     agencyCity: t.agency?.city || '',
-    product:    t._product?.name || t.productId || 'Product',
+    product:    t._product?.name || t.productSnapshot?.name || t.productId || 'Product',
     services:   t.servicesRequested || [],
     status:     t.status?.toLowerCase(),
     report:     !!t.reportUrl,
@@ -434,6 +437,21 @@ export function adaptTestingRequest(t) {
     reportFileName: t.reportFileName || '',
     requester:  t.requester?.profile?.fullName || '',
     fee:        Number(t.fee || 0),
+    // Milestone 3
+    metrics:        (t.requestedMetrics || []).map(m => m.name),
+    productName:    t.productSnapshot?.name || null,
+    awaitingSeller: t.status === 'AWAITING_SELLER',
+    sellerRejectReason: t.sellerRejectReason || null,
+    sellerNote:     t.sellerNote || null,
+    // Milestone 4A
+    quotes:         (t.quotes || []).map(q => ({ ...q, total: Number(q.total), subtotal: Number(q.subtotal), otherCharges: Number(q.otherCharges || 0) })),
+    labRejectReason: t.labRejectReason || null,
+    // Milestone 4B
+    results:        Array.isArray(t.results) ? t.results : [],
+    shareResultsWithSeller: !!t.shareResultsWithSeller,
+    hasSeller:      !!t.sellerId,
+    location:       t.sampleLocation || '',
+    scheduledAt:    t.scheduledDate || null,
     date:       t.scheduledDate?.slice(0, 10) || t.createdAt?.slice(0, 10) || '',
     _raw: t,
   };

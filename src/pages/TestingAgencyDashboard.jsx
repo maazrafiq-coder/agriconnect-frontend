@@ -1,10 +1,19 @@
+import LabServicesPanel from '../components/testing/LabServicesPanel';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDeepLink } from '../lib/deeplink';
+import DeepLinkNotice from '../components/DeepLinkNotice';
 import {
-  apiGetMyAgency, apiRegisterAgency, apiUpdateMyAgency, apiUpdateTestingStatus, apiSubmitTestingReport, apiUploadTestingReportFile,
+  apiGetMyAgency, apiRegisterAgency, apiUpdateMyAgency, apiSubmitTestingReport, apiUploadTestingReportFile,
   apiGetMyProviderClarifications, apiRespondToClarification,
 } from '../lib/api';
 import { Card, Btn, Badge, LoadingState, EmptyState, InfoRow, PortalLayout, PanelTitle, StatCard, ActionRequired, DataTable } from '../components/ui';
+import LabQuoteModal from '../components/testing/LabQuoteModal';
+import LabResultsModal from '../components/testing/LabResultsModal';
+import TestRequestTimeline from '../components/testing/TestRequestTimeline';
+import LabStatusNoteModal from '../components/testing/LabStatusNoteModal';
+import LabDeclineModal from '../components/testing/LabDeclineModal';
+import { latestQuote } from '../components/testing/quoteFormat';
 import RequestFlowModal from '../components/ui/RequestFlowModal';
 import MediaManagerModal from '../components/MediaManager';
 import ClarificationThread from '../components/ClarificationThread';
@@ -22,7 +31,12 @@ const STATUS_FLOW = ['REQUESTED', 'ASSIGNED', 'SAMPLE_COLLECTED', 'IN_PROGRESS',
 const STATUS_BADGE = {
   REQUESTED: 'gold', ASSIGNED: 'blue', SAMPLE_COLLECTED: 'blue',
   IN_PROGRESS: 'blue', COMPLETED: 'green', CANCELLED: 'red',
+  QUOTED: 'blue', QUOTE_REJECTED: 'red', QUOTE_EXPIRED: 'gray', LAB_REJECTED: 'red',
 };
+// Requests that came through the seller step are quoted, not assigned by hand (legacy ones keep the old flow).
+const isQuoteFlow = (r) => Array.isArray(r.requestedMetrics); // product-page and direct requests are both quoted
+const resultsDone = (r) => (r.requestedMetrics || []).every(m => (r.results || []).some(x => x.metricId === m.id && String(x.value ?? '').trim() !== ''));
+const NEEDS_QUOTE = ['REQUESTED', 'QUOTE_REJECTED', 'QUOTE_EXPIRED'];
 const statusLabel = (s) => (s || '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 
 // ─── REGISTER FORM ───────────────────────────────────────────────────────────
@@ -211,7 +225,7 @@ function SubmitReportModal({ request, onClose, onSubmitted }) {
       title="Submit Test Report"
       stepLabels={['Report', 'Review', 'Submitted']}
       form={form}
-      validate={() => (!file && !alreadyUploaded && !reportUrl.trim() && !notes.trim() ? 'Attach the report file (PDF, JPG or PNG), or enter a link or result notes.' : null)}
+      validate={() => (!isQuoteFlow(request) && !file && !alreadyUploaded && !reportUrl.trim() && !notes.trim() ? 'Attach the report file (PDF, JPG or PNG), or enter a link or result notes.' : null)}
       reviewTitle="Check the report before submitting"
       reviewNotice={`Submitting completes this test request and shares the report with ${requester}. Check the file and notes first.`}
       summaryRows={[
@@ -256,7 +270,7 @@ export default function TestingAgencyDashboard() {
   const [reportRequest, setReportRequest] = useState(null);
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState('requests');
-  const [busyId, setBusyId] = useState(null);
+  const busyId = null; // status changes now go through the note dialog, which has its own busy state
   const [clarifications, setClarifications] = useState([]);
 
   const loadClarifications = () => {
@@ -282,18 +296,23 @@ export default function TestingAgencyDashboard() {
   useEffect(load, []);
   useEffect(loadClarifications, []);
 
+  const [quoteFor, setQuoteFor] = useState(null);
+  const [declineFor, setDeclineFor] = useState(null);
+  const [resultsFor, setResultsFor] = useState(null);
+  const [noteFor, setNoteFor] = useState(null); // { request, next, label }
+  // Notification links (?type=testing&id=…) open the request list and highlight the request.
+  const deepLink = useDeepLink({
+    validTabs: ['requests', 'services', 'review'],
+    setTab,
+    lookup: { testing: { ready: !loading, ids: (data?.recentRequests || []).map(r => r.id) } },
+  });
   const advanceStatus = async (req) => {
     const idx = STATUS_FLOW.indexOf(req.status);
     const next = STATUS_FLOW[idx + 1];
     if (!next) return;
     if (next === 'COMPLETED') { setReportRequest(req); return; }
-    setBusyId(req.id);
-    try {
-      await apiUpdateTestingStatus(req.id, next);
-      load();
-    } finally {
-      setBusyId(null);
-    }
+    // Milestone 5: ask for an optional note that is stored in the status history.
+    setNoteFor({ request: req, next, label: statusLabel(next) });
   };
 
   if (loading) {
@@ -320,14 +339,16 @@ export default function TestingAgencyDashboard() {
 
   const openClar = clarifications.filter(c => c.status === 'OPEN').length;
   const newCount = recentRequests.filter(r => r.status === 'REQUESTED').length;
+  const quoteNeeded = (r) => isQuoteFlow(r) && NEEDS_QUOTE.includes(r.status);
   const nav = [
     { id: 'requests', label: 'Test requests', icon: 'lab', badge: newCount },
+    { id: 'services', label: 'Test services', icon: 'settings' },
     ...(clarifications.length > 0 ? [{ id: 'review', label: 'Listing Review', icon: 'search', badge: openClar }] : []),
   ];
   const activeTab = nav.some(n => n.id === tab) ? tab : 'requests';
   const focusRequest = (id) => { setTab('requests'); setTimeout(() => document.querySelector(`[data-focus-id="${CSS.escape(String(id))}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); };
   const attention = [
-    ...recentRequests.filter(r => r.status === 'REQUESTED').map(r => ({ key: `req-${r.id}`, icon: 'lab', text: `New test request${r.requestNumber ? ` ${r.requestNumber}` : ''} from ${r.requester?.profile?.fullName || 'a requester'}`, cta: 'Review', go: () => focusRequest(r.id) })),
+    ...recentRequests.filter(r => r.status === 'REQUESTED' || quoteNeeded(r)).map(r => ({ key: `req-${r.id}`, icon: 'lab', text: `${r.status === 'REQUESTED' ? 'New test request' : 'Quotation needed:'}${r.requestNumber ? ` ${r.requestNumber}` : ''} from ${r.requester?.profile?.fullName || 'a requester'}`, cta: 'Review', go: () => focusRequest(r.id) })),
     ...recentRequests.filter(r => ['SAMPLE_COLLECTED', 'IN_PROGRESS'].includes(r.status)).map(r => ({ key: `prog-${r.id}`, icon: 'pending', text: `${statusLabel(r.status)}: ${(r.servicesRequested || []).join(', ') || 'test request'}${r.requestNumber ? ` (${r.requestNumber})` : ''}`, cta: 'Update', go: () => focusRequest(r.id) })),
     ...(openClar > 0 ? [{ key: 'clar', icon: 'search', text: `${openClar} listing review question${openClar > 1 ? 's' : ''} from AgriConnect`, cta: 'Open', go: () => setTab('review') }] : []),
   ];
@@ -335,6 +356,7 @@ export default function TestingAgencyDashboard() {
   return (
     <PortalLayout
       title={agency.name} icon="lab"
+      banner={<DeepLinkNotice notice={deepLink.notice} onDismiss={deepLink.dismiss} />}
       description={`${agency.city}, ${agency.province} · ${agency.isVerified ? 'Verified' : 'Pending verification'}`}
       actions={<>
         <Btn variant="outline" size="sm" onClick={() => setEditing(true)}><Icon name="edit" /> Edit listing</Btn>
@@ -367,14 +389,39 @@ export default function TestingAgencyDashboard() {
                   <span style={{ fontWeight: 600 }}>
                     {(r.servicesRequested || []).join(', ')}
                     {r.requestNumber && <div style={{ fontSize: 12, color: T.muted, fontWeight: 400 }}>{r.requestNumber}</div>}
+                    {isQuoteFlow(r) && <div style={{ fontWeight: 400 }}><TestRequestTimeline requestId={r.id} /></div>}
                   </span>
                 ) },
                 { key: 'requester', header: 'Requester', render: (r) => (
                   <span>{r.requester?.profile?.fullName || 'Requester'}{r.requester?.profile?.city ? <div style={{ fontSize: 12, color: T.muted }}>{r.requester.profile.city}</div> : null}</span>
                 ) },
-                { key: 'fee', header: 'Fee', render: (r) => `₨${Number(r.fee).toLocaleString()}` },
+                { key: 'fee', header: 'Fee', render: (r) => {
+                  if (!isQuoteFlow(r)) return `₨${Number(r.fee).toLocaleString()}`;
+                  const q = latestQuote(r.quotes);
+                  if (['ASSIGNED', 'SAMPLE_COLLECTED', 'IN_PROGRESS', 'COMPLETED'].includes(r.status)) return `₨${Number(r.fee).toLocaleString()}`;
+                  return q && r.status === 'QUOTED' ? <span>{`₨${Number(q.total).toLocaleString()}`}<div style={{ fontSize: 12, color: T.muted }}>awaiting buyer</div></span> : '—';
+                } },
                 { key: 'status', header: 'Status', render: (r) => <Badge label={statusLabel(r.status)} type={STATUS_BADGE[r.status] || 'gray'} /> },
                 { key: 'action', header: 'Action', hideHeader: true, align: 'right', render: (r) => {
+                  if (isQuoteFlow(r) && ['REQUESTED', 'QUOTED', 'QUOTE_REJECTED', 'QUOTE_EXPIRED'].includes(r.status)) {
+                    return (
+                      <span style={{ display: 'inline-flex', gap: 6 }}>
+                        <Btn variant="secondary" size="sm" onClick={() => setQuoteFor(r)}>{r.status === 'REQUESTED' ? 'Send quotation' : 'Revise quotation'}</Btn>
+                        <Btn variant="ghost" size="sm" onClick={() => setDeclineFor(r)}>Decline</Btn>
+                      </span>
+                    );
+                  }
+                  if (isQuoteFlow(r) && ['SAMPLE_COLLECTED', 'IN_PROGRESS'].includes(r.status)) {
+                    const done = resultsDone(r);
+                    return (
+                      <span style={{ display: 'inline-flex', gap: 6 }}>
+                        <Btn variant="secondary" size="sm" onClick={() => setResultsFor(r)}>{done ? 'Edit results' : 'Enter results'}</Btn>
+                        {r.status === 'SAMPLE_COLLECTED'
+                          ? <Btn variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => advanceStatus(r)}>Mark In Progress</Btn>
+                          : <Btn size="sm" disabled={!done} onClick={() => setReportRequest(r)} title={done ? undefined : 'Enter every result first'}>Submit report</Btn>}
+                      </span>
+                    );
+                  }
                   const idx = STATUS_FLOW.indexOf(r.status);
                   const nextLabel = idx >= 0 && idx < STATUS_FLOW.length - 1
                     ? (STATUS_FLOW[idx + 1] === 'COMPLETED' ? 'Submit report' : `Mark ${statusLabel(STATUS_FLOW[idx + 1])}`)
@@ -388,6 +435,8 @@ export default function TestingAgencyDashboard() {
           )}
         </div>
       )}
+
+      {activeTab === 'services' && <LabServicesPanel />}
 
       {activeTab === 'review' && (
         <div>
@@ -407,6 +456,11 @@ export default function TestingAgencyDashboard() {
           onClose={() => setMediaOpen(false)}
         />
       )}
+
+      {noteFor && <LabStatusNoteModal request={noteFor.request} nextStatus={noteFor.next} label={`Mark ${noteFor.label}`} onClose={() => setNoteFor(null)} onDone={() => { setNoteFor(null); load(); }} />}
+      {resultsFor && <LabResultsModal request={resultsFor} onClose={() => setResultsFor(null)} onSaved={() => { setResultsFor(null); load(); }} />}
+      {quoteFor && <LabQuoteModal request={quoteFor} onClose={() => setQuoteFor(null)} onSent={() => { setQuoteFor(null); load(); }} />}
+      {declineFor && <LabDeclineModal request={declineFor} onClose={() => setDeclineFor(null)} onDone={() => { setDeclineFor(null); load(); }} />}
 
       {reportRequest && (
         <SubmitReportModal

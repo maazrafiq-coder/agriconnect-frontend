@@ -6,7 +6,7 @@ import {
   apiAdminGetWarehouses,
   apiAdminResetUserPassword,
   apiAdminGetAllAgencies,
-  apiAdminGetAllTransporters,
+  apiAdminGetAllTransporters, apiAdminGetMetrics,
   apiRequestClarification,
   apiAdminGetOrderSummary,
 } from '../lib/api';
@@ -69,6 +69,7 @@ export default function AdminDashboard() {
   const [productStatus, setProductStatus] = useState('ALL');
   const [productsLoading, setProductsLoading] = useState(false);
   // Dashboard numbers come from the API's totals, not from whatever rows happen to be loaded.
+  const [pendingMetrics, setPendingMetrics] = useState(0);   // lab-proposed metrics awaiting review
   const [summary, setSummary] = useState({ totalUsers: 0, pendingKyc: 0, pendingUsers: [], activeListings: 0, pendingProducts: [], totalOrders: 0 });
   const [orders, setOrders] = useState([]);
   const [orderSummary, setOrderSummary] = useState(null); // server-side totals (all orders, not just the loaded page)
@@ -153,7 +154,8 @@ export default function AdminDashboard() {
       adminOnly(() => apiAdminGetWarehouses()),
       adminOnly(() => apiAdminGetAllAgencies()),
       adminOnly(() => apiAdminGetAllTransporters()),
-    ]).then(([uAll, uPend, pAct, pPend, o, os, w, ta, tr]) => {
+      adminOnly(() => apiAdminGetMetrics('PENDING_REVIEW')),
+    ]).then(([uAll, uPend, pAct, pPend, o, os, w, ta, tr, pm]) => {
       const failures = [];
       const ok = (r, label) => { if (r.status === 'fulfilled') return r.value; failures.push(`${label}: ${r.reason?.message || 'failed to load'}`); return null; };
       const uA = ok(uAll, 'Users'), uP = ok(uPend, 'Users'), pA = ok(pAct, 'Products'), pP = ok(pPend, 'Products');
@@ -170,6 +172,7 @@ export default function AdminDashboard() {
       const wh = ok(w, 'Warehouses'); if (wh) setWarehouses(Array.isArray(wh) ? wh : []);
       const ag = ok(ta, 'Testing agencies'); if (ag) setTestingAgencies(Array.isArray(ag) ? ag : []);
       const tp = ok(tr, 'Transporters'); if (tp) setTransporters(Array.isArray(tp) ? tp : []);
+      const pendM = ok(pm, 'Quality metrics'); setPendingMetrics(Array.isArray(pendM) ? pendM.length : 0);
       if (failures.length > 0) setLoadError(failures.join(' · '));
     }).finally(() => setLoading(false));
   };
@@ -205,7 +208,7 @@ export default function AdminDashboard() {
   const statCards = isMod ? allStatCards.slice(0, 2) : allStatCards;
 
   const nav = NAV_SECTIONS.filter(sec => !isMod || MODERATOR_SECTIONS.includes(sec.id))
-    .map(sec => ({ id: sec.id, label: sec.label, icon: sec.icon, badge: sec.id === 'users' ? pendingKyc : sec.id === 'liens' ? undefined : undefined }));
+    .map(sec => ({ id: sec.id, label: sec.label, icon: sec.icon, badge: sec.id === 'users' ? pendingKyc : sec.id === 'settings' ? pendingMetrics : undefined }));
 
   return (
     <PortalLayout
@@ -240,7 +243,7 @@ export default function AdminDashboard() {
         {section === 'logistics' && <AdminLogisticsSection warehouses={warehouses} setWarehouses={setWarehouses} loading={loading} setListingDetail={setListingDetail} testingAgencies={testingAgencies} setTestingAgencies={setTestingAgencies} transporters={transporters} setTransporters={setTransporters} handleRequestProviderInfo={handleRequestProviderInfo} />}
 
         {section === 'liens' && <AdminLienQueue />}
-        {section === 'settings' && <SettingsPanel />}
+        {section === 'settings' && <SettingsPanel pendingMetrics={pendingMetrics} onMetricsChanged={() => apiAdminGetMetrics('PENDING_REVIEW').then(m => setPendingMetrics(Array.isArray(m) ? m.length : 0)).catch(() => {})} />}
         {section === 'security' && <AdminAuditLog />}
 
       {/* ADMIN — VIEW COMPLETE PROFILE / KYC REVIEW */}

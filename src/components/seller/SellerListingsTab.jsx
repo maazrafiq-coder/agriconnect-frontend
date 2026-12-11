@@ -46,13 +46,20 @@ export function SellerListingsTab({ navigate, setNewListingModal, setEditListing
         <div key={p.id} data-focus-id={p.id}><Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ height: 90, background: p.images?.[0] ? `url(${p.images[0]}) center/cover no-repeat` : 'linear-gradient(135deg,#74C69D22,#B7A05A22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, position: 'relative' }}>
             {!p.images?.[0] && <Icon name="wheat" size={40} style={{ opacity: 0.5 }} />}
+            {p.images?.length > 0 && <span style={{ position: 'absolute', bottom: 6, left: 8, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 11, padding: '1px 7px', borderRadius: 10 }}><Icon name="camera" size={11} /> {p.images.length}</span>}
             <div style={{ position: 'absolute', top: 8, right: 8 }}>
               <Badge label={(LISTING_STATUS[p.status] || LISTING_STATUS.ACTIVE).label} type={(LISTING_STATUS[p.status] || LISTING_STATUS.ACTIVE).type} />
             </div>
           </div>
           <div style={{ padding: '12px 14px' }}>
             <div style={{ fontWeight: 600, fontSize: 13, color: T.green, marginBottom: 3 }}>{p.name}</div>
-            <div style={{ fontSize: 12, color: T.muted, marginBottom: 8 }}>{p.qty} {p.unit} · ₨{p.price.toLocaleString()}/{p.unit}</div>
+            {p.images?.length > 1 && (
+              <div aria-label={`${p.images.length} photos`} style={{ display: 'flex', gap: 4, margin: '4px 0 8px' }}>
+                {p.images.slice(0, 5).map((u, i) => <img key={u + i} src={u} alt={`${p.name} photo ${i + 1}`} loading="lazy" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 6, border: `1px solid ${T.border}` }} />)}
+                {p.images.length > 5 && <span style={{ alignSelf: 'center', fontSize: 11, color: T.muted }}>+{p.images.length - 5}</span>}
+              </div>
+            )}
+            <div style={{ fontSize: 12, color: T.muted, marginBottom: 8 }}>{p.qty} {p.unit} · ₨{p.price.toLocaleString()} / {p.unit} · Min {p.minOrder ?? '—'} {p.unit}</div>
             {p.status === 'REJECTED' && p.rejectionNote && (
               <div style={{ fontSize: 12, color: T.danger, background: '#FBEEEC', padding: '6px 8px', borderRadius: 6, marginBottom: 8 }}>
                 {p.rejectionNote} — edit and save to resubmit for review.

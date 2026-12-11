@@ -289,8 +289,15 @@ export async function apiGetProducts(params = {}) {
   return apiFetch(`/products${qs ? `?${qs}` : ''}`);
 }
 
-export async function apiGetProduct(id) {
-  return apiFetch(`/products/${id}`);
+// Milestone 7: stage options for the marketplace filter, with live listing counts.
+export async function apiGetStageOptions(category) {
+  const qs = category && category !== 'All' ? `?category=${encodeURIComponent(category)}` : '';
+  return apiFetch(`/products/stage-options${qs}`);
+}
+
+export async function apiGetProduct(id, displayUnit) {
+  const qs = displayUnit ? `?displayUnit=${encodeURIComponent(displayUnit)}` : '';
+  return apiFetch(`/products/${id}${qs}`);
 }
 
 export async function apiGetSellerProfile(sellerId) {
@@ -334,18 +341,15 @@ export async function apiToggleSaveProduct(id) {
 }
 
 export async function apiUploadProductMedia(productId, files, type = 'image') {
-  const token = getToken();
   const formData = new FormData();
   files.forEach((f) => formData.append('files', f));
   formData.append('type', type);
-  const res = await fetch(`${BASE}/products/${productId}/media`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error?.message || 'Upload failed');
-  return data;
+  // Through apiFetch so an expired token is refreshed and errors are uniform.
+  return apiFetch(`/products/${productId}/media`, { method: 'POST', body: formData });
+}
+
+export async function apiDeleteProductMedia(mediaId) {
+  return apiFetch(`/products/media/${mediaId}`, { method: 'DELETE' });
 }
 
 // ─── OFFERS ────────────────────────────────────────────────────────────────────
@@ -574,6 +578,18 @@ export async function apiGetUnreadNotificationCount() {
 export async function apiMarkNotificationRead(id) {
   return apiFetch(`/notifications/${id}/read`, { method: 'PATCH' });
 }
+// Milestone 8: notifications centre
+export async function apiGetNotificationCentre({ unreadOnly, type, page = 1, limit = 20 } = {}) {
+  const qs = new URLSearchParams({ page, limit, ...(unreadOnly && { unreadOnly: 'true' }), ...(type && type !== 'All' && { type }) });
+  return apiFetch(`/notifications/centre?${qs}`);
+}
+export async function apiMarkNotificationUnread(id) { return apiFetch(`/notifications/${id}/unread`, { method: 'PATCH' }); }
+export async function apiDeleteNotification(id) { return apiFetch(`/notifications/${id}`, { method: 'DELETE' }); }
+export async function apiClearReadNotifications() { return apiFetch('/notifications/read', { method: 'DELETE' }); }
+export async function apiGetNotificationPrefs() { return apiFetch('/notifications/preferences'); }
+export async function apiSetNotificationPref(type, muted) {
+  return apiFetch('/notifications/preferences', { method: 'PUT', body: JSON.stringify({ type, muted }) });
+}
 export async function apiMarkAllNotificationsRead() {
   return apiFetch('/notifications/read-all', { method: 'PATCH' });
 }
@@ -702,10 +718,10 @@ export async function apiGetMyTestingRequests(role = 'requester') {
   return apiFetch(`/testing/requests/my?role=${role}`);
 }
 
-export async function apiUpdateTestingStatus(requestId, status) {
+export async function apiUpdateTestingStatus(requestId, status, note) {
   return apiFetch(`/testing/requests/${requestId}/status`, {
     method: 'PATCH',
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, note: note || undefined }),
   });
 }
 
@@ -992,8 +1008,27 @@ export async function apiAdminGetUnits() {
   return apiFetch('/units/admin/all');
 }
 
-export async function apiAdminCreateUnit({ name, categoryId, sortOrder }) {
-  return apiFetch('/units/admin', { method: 'POST', body: JSON.stringify({ name, categoryId, sortOrder }) });
+// Units a buyer may view/search in (active, buyer-selectable, convertible).
+export async function apiGetBuyerUnits(categorySlug) {
+  const qs = categorySlug ? `?category=${encodeURIComponent(categorySlug)}` : '';
+  return apiFetch(`/units/buyer${qs}`);
+}
+
+// Server-side conversion (the single source of truth for factors).
+export async function apiConvertUnits({ value, from, to, category }) {
+  const qs = new URLSearchParams({ value: String(value), from, to, ...(category ? { category } : {}) });
+  return apiFetch(`/units/convert?${qs}`);
+}
+
+// Accepts name, categoryId, sortOrder + the Milestone 2A conversion fields
+// (symbol, dimension, isBase, factorToBase | relativeToUnitId + relativeQuantity,
+// sellerSelectable, buyerSelectable).
+export async function apiAdminCreateUnit(data) {
+  return apiFetch('/units/admin', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export async function apiAdminMakeBaseUnit(id) {
+  return apiFetch(`/units/admin/${id}/make-base`, { method: 'PATCH' });
 }
 
 export async function apiAdminUpdateUnit(id, data) {
@@ -1202,3 +1237,57 @@ export async function apiAdminGetAuditLog(params = {}) {
   const qs = new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
   return apiFetch(`/audit/admin${qs ? `?${qs}` : ''}`);
 }
+
+// ─── QUALITY CATALOGUE & LAB TEST SERVICES (Milestone 6A) ─────────────────────
+const j = (method, body) => ({ method, body: JSON.stringify(body ?? {}) });
+export const apiGetQualityCrops = () => apiFetch('/quality/crops');
+export const apiGetCropMetrics = (slug) => apiFetch(`/quality/crops/${encodeURIComponent(slug)}/metrics`);
+// laboratory (these carry indicative prices; only the owning lab can call them)
+export const apiLabGetServices = () => apiFetch('/quality/lab/services');
+export const apiLabGetCatalogue = (slug) => apiFetch(`/quality/lab/catalogue/${encodeURIComponent(slug)}`);
+export const apiLabSaveService = (data) => apiFetch('/quality/lab/services', j('PUT', data));
+export const apiLabUpdateService = (id, data) => apiFetch(`/quality/lab/services/${id}`, j('PATCH', data));
+export const apiLabRemoveService = (id) => apiFetch(`/quality/lab/services/${id}`, { method: 'DELETE' });
+export const apiLabGetMetrics = () => apiFetch('/quality/lab/metrics');
+export const apiLabSubmitMetric = (data) => apiFetch('/quality/lab/metrics', j('POST', data));
+export const apiLabAmendMetric = (id, data) => apiFetch(`/quality/lab/metrics/${id}`, j('PATCH', data));
+// admin
+export const apiAdminGetCrops = () => apiFetch('/quality/admin/crops');
+export const apiAdminCreateCrop = (d) => apiFetch('/quality/admin/crops', j('POST', d));
+export const apiAdminUpdateCrop = (id, d) => apiFetch(`/quality/admin/crops/${id}`, j('PATCH', d));
+export const apiAdminCreateStage = (cropId, d) => apiFetch(`/quality/admin/crops/${cropId}/stages`, j('POST', d));
+export const apiAdminUpdateStage = (id, d) => apiFetch(`/quality/admin/stages/${id}`, j('PATCH', d));
+export const apiAdminSetCropMetrics = (cropId, metricIds) => apiFetch(`/quality/admin/crops/${cropId}/metrics`, j('PUT', { metricIds }));
+export const apiAdminGetMetrics = (status) => apiFetch(`/quality/admin/metrics${status ? `?status=${status}` : ''}`);
+export const apiAdminCreateMetric = (d) => apiFetch('/quality/admin/metrics', j('POST', d));
+export const apiAdminUpdateMetric = (id, d) => apiFetch(`/quality/admin/metrics/${id}`, j('PATCH', d));
+export const apiAdminMergeMetric = (id, targetMetricId, note) => apiFetch(`/quality/admin/metrics/${id}/merge`, j('POST', { targetMetricId, note: note || undefined }));
+export const apiAdminReviewMetric = (id, action, d) => apiFetch(`/quality/admin/metrics/${id}/${action}`, j('POST', d));
+export const apiAdminSeedQuality = () => apiFetch('/quality/admin/seed-defaults', j('POST', {}));
+
+// ─── SELLER-CONFIRMED TEST REQUESTS (Milestone 3) ─────────────────────────────
+export const apiGetTestOptions = (productId, cropId, stageId) => {
+  const qs = new URLSearchParams(); if (cropId) qs.set('cropId', cropId); if (stageId) qs.set('stageId', stageId);
+  const q = qs.toString();
+  return apiFetch(`/testing/product-options/${productId}${q ? `?${q}` : ''}`);
+};
+export const apiRequestProductTest = (data, idemKey) => apiFetch('/testing/requests/for-product', {
+  method: 'POST', body: JSON.stringify(data), headers: idemKey ? { 'Idempotency-Key': idemKey } : undefined,
+});
+export const apiCancelTestRequest = (id, comment) => apiFetch(`/testing/requests/${id}/cancel`, { method: 'POST', body: JSON.stringify({ comment }) });
+export const apiGetTestHistory = (id) => apiFetch(`/testing/requests/${id}/history`);
+export const apiSellerGetTestRequests = () => apiFetch('/testing/seller/requests');
+export const apiSellerAcceptTest = (id, data) => apiFetch(`/testing/seller/requests/${id}/accept`, { method: 'POST', body: JSON.stringify(data) });
+export const apiSellerRejectTest = (id, reason) => apiFetch(`/testing/seller/requests/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
+
+// ─── LAB QUOTATION + BUYER APPROVAL (Milestone 4A) ────────────────────────────
+export const apiLabQuoteDraft = (id) => apiFetch(`/testing/lab/requests/${id}/quote-draft`);
+export const apiLabSendQuote = (id, data) => apiFetch(`/testing/lab/requests/${id}/quote`, { method: 'POST', body: JSON.stringify(data) });
+export const apiLabDeclineTest = (id, reason) => apiFetch(`/testing/lab/requests/${id}/decline`, { method: 'POST', body: JSON.stringify({ reason }) });
+export const apiApproveTestQuote = (id, note) => apiFetch(`/testing/requests/${id}/quote/approve`, { method: 'POST', body: JSON.stringify({ note }) });
+export const apiRejectTestQuote = (id, reason) => apiFetch(`/testing/requests/${id}/quote/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
+export const apiGetTestQuotes = (id) => apiFetch(`/testing/requests/${id}/quotes`);
+
+// ─── LAB RESULTS + SHARING (Milestone 4B) ─────────────────────────────────────
+export const apiLabSaveResults = (id, results) => apiFetch(`/testing/lab/requests/${id}/results`, { method: 'POST', body: JSON.stringify({ results }) });
+export const apiShareTestResults = (id, share) => apiFetch(`/testing/requests/${id}/share`, { method: 'POST', body: JSON.stringify({ share }) });

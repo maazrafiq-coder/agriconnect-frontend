@@ -1,5 +1,8 @@
+import TestRequestTimeline from '../components/testing/TestRequestTimeline';
+import BuyerQuoteActions from '../components/testing/BuyerQuoteActions';
+import BuyerResults from '../components/testing/BuyerResults';
 import { useState, useEffect } from 'react';
-import { apiGetOrders, apiGetMyTestingRequests, apiGetMyTransportRequests, apiGetTestingReportFile, apiGetSavedProducts, apiGetSentOffers, apiAcceptCounter, apiWithdrawOffer, apiSaleGetMyInvoices } from '../lib/api';
+import { apiGetOrders, apiGetMyTestingRequests, apiGetMyTransportRequests, apiGetTestingReportFile, apiCancelTestRequest, apiGetSavedProducts, apiGetSentOffers, apiAcceptCounter, apiWithdrawOffer, apiSaleGetMyInvoices } from '../lib/api';
 import { adaptOrders, adaptProducts, adaptTestingRequests, adaptTransportRequests } from '../lib/adapters';
 import TransportRequestCard from '../components/TransportRequestCard';
 import { useNavigate } from 'react-router-dom';
@@ -389,9 +392,17 @@ export default function BuyerDashboard() {
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <StatusBadge status={t.status} />
+                  {['awaiting_seller','requested','quoted','quote_rejected','quote_expired'].includes(t.status) && <Btn variant="secondary" size="sm" onClick={async () => { try { await apiCancelTestRequest(t.id); loadTesting(); } catch { setReportError('Could not cancel the request.'); } }}>Cancel</Btn>}
                   {(t.reportUrl || t.hasReportFile) && <Btn variant="secondary" size="sm" onClick={() => openReport(t)}><Icon name="document" /> View Report</Btn>}
                 </div>
               </div>
+              {t.metrics.length > 0 && <div style={{ fontSize: 13, marginTop: 6 }}><strong>Tests:</strong> {t.metrics.join(', ')}</div>}
+              {t.awaitingSeller && <div style={{ fontSize: 13, color: T.warnText, marginTop: 4 }}>Waiting for the seller to confirm availability and sample arrangements.</div>}
+              {t.sellerRejectReason && <div style={{ fontSize: 13, color: T.dangerText, marginTop: 4 }}>The seller declined: {t.sellerRejectReason}</div>}
+              {t.sellerNote && <div style={{ fontSize: 13, color: T.muted, marginTop: 4 }}>Seller note: {t.sellerNote}</div>}
+              <BuyerQuoteActions request={t} onChanged={loadTesting} />
+              <BuyerResults request={t} onChanged={loadTesting} />
+              <TestRequestTimeline requestId={t.id} />
             </Card></div>
           ))}
         </div>

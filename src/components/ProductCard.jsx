@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { formatUnit, listingDisplay, fmtNum } from '../lib/units';
 import T from '../theme';
 import { Badge, Stars, SafeImage } from './ui';
 import Icon from './ui/Icon';
@@ -16,6 +17,7 @@ export default function ProductCard({ product: p }) {
   const open = () => navigate(`/product/${p.id}`);
   const specs = SPECS.filter(([k]) => p.metrics?.[k] != null);
   const city = (p.location || '').split(',')[0];
+  const d = listingDisplay(p);
   const sub = [p.variety, p.stage].filter(Boolean).join(' · ');
 
   return (
@@ -46,11 +48,16 @@ export default function ProductCard({ product: p }) {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <div>
-            <span className="ac-num" style={{ fontSize: 20, fontWeight: 600, color: T.green }}>₨{p.price.toLocaleString()}</span>
-            <span style={{ fontSize: 13, color: T.muted }}>/{p.unit}</span>
+            <span className="ac-num" style={{ fontSize: 20, fontWeight: 600, color: T.green }}>₨{fmtNum(d.price, d.converted ? 2 : 4)}</span>
+            <span style={{ fontSize: 13, color: T.muted }}>{' '}/ {formatUnit(d.unit)}</span>
           </div>
-          <span style={{ fontSize: 13, color: T.muted }}>{Number(p.qty).toLocaleString()} {p.unit} available</span>
+          <span style={{ fontSize: 13, color: T.muted }}>{fmtNum(d.qty)} {formatUnit(d.unit)} available</span>
         </div>
+        {d.original && (
+          <div style={{ fontSize: 12, color: T.muted, marginTop: -4 }}>
+            Seller lists: ₨{fmtNum(d.original.price, 4)} / {formatUnit(d.original.unit)} · {fmtNum(d.original.qty)} {formatUnit(d.original.unit)}
+          </div>
+        )}
 
         {specs.length > 0 ? (
           <dl style={{ display: 'grid', gridTemplateColumns: `repeat(${specs.length}, 1fr)`, gap: 8, margin: 0, padding: '8px 10px', background: T.surface, borderRadius: T.radius }}>

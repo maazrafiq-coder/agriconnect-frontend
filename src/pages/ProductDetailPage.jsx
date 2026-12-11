@@ -2,14 +2,13 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { apiGetProduct, apiToggleSaveProduct, apiGetSavedProducts } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import LabBookingFlow from '../components/testing/LabBookingFlow';
+import ProductTestRequestFlow from '../components/testing/ProductTestRequestFlow';
 import MakeOfferFlow from '../components/offers/MakeOfferFlow';
 import { adaptProduct, adaptAgencies } from '../lib/adapters';
-import { apiGetAgencies } from '../lib/api';
+import { listingDisplay } from '../lib/units';
 import { Badge, Btn, Card, Stars, SafeImage, Tabs, Modal, MetricPill, ErrorState, LoadingState } from '../components/ui';
 import { BADGE_TYPE } from '../components/ui/statusColors';
 import T from '../theme';
-import { clickable } from '../lib/a11y';
 
 import { useApprovalGate } from '../context/ApprovalGate';
 import Icon from '../components/ui/Icon';
@@ -23,24 +22,21 @@ export default function ProductDetailPage() {
   const [saveMsg, setSaveMsg] = useState('');
 
   const [p,           setP]           = useState(null);
-  const [agencies,    setAgencies]    = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [loadError,   setLoadError]   = useState(null);
   const [offerModal,  setOfferModal]  = useState(false);
   const [testModal,   setTestModal]   = useState(false);
-  const [bookAgency,  setBookAgency]  = useState(null);
   const [activeImage, setActiveImage] = useState(0);
   const [tab, setTab] = useState('overview');
 
+  // Buyer's preferred unit, remembered from the marketplace (Milestone 2B).
+  let displayUnit;
+  try { displayUnit = localStorage.getItem('ac_display_unit') || undefined; } catch { displayUnit = undefined; }
   const load = () => {
     setLoading(true);
     setLoadError(null);
-    Promise.all([
-      apiGetProduct(id).then(adaptProduct),
-      apiGetAgencies().then(r => adaptAgencies(r || [])).catch(() => []),
-    ]).then(([product, agList]) => {
+    apiGetProduct(id, displayUnit).then(adaptProduct).then((product) => {
       setP(product);
-      setAgencies(agList);
     }).catch(err => {
       // A real "product not found or API failed" must surface as such —
       // silently substituting an unrelated mock product would show the
@@ -96,8 +92,9 @@ export default function ProductDetailPage() {
 
 
   const fmt = (n) => Number(n).toLocaleString();
+  const d = listingDisplay(p);
   const isOwner = p.sellerId === user?.id;
-  const details = [['Harvest date', p.harvest], ['Available quantity', `${fmt(p.qty)} ${p.unit}`], ['Minimum order', `${fmt(p.minOrder)} ${p.unit}`], ['Location', p.location], ['Category', p.cat?.replace(/_/g, ' ')], ['Stage', p.stage], ['Variety', p.variety], ['Packaging', p.packagingType], ['Delivery terms', p.deliveryTerms]].filter(([, v]) => v);
+  const details = [['Harvest date', p.harvest], ['Available quantity', `${fmt(d.qty)} ${d.unit}`], ['Minimum order', `${fmt(d.minOrder)} ${d.unit}`], ['Location', p.location], ['Category', p.cat?.replace(/_/g, ' ')], ['Stage', p.stage], ['Variety', p.variety], ['Packaging', p.packagingType], ['Delivery terms', p.deliveryTerms]].filter(([, v]) => v);
   const sectionTitle = { margin: '0 0 4px', fontSize: 17, fontWeight: 600, color: T.green };
 
   return (
@@ -200,10 +197,11 @@ export default function ProductDetailPage() {
         {/* ── Buyer actions ── */}
         <aside aria-label="Pricing and actions" style={{ position: 'sticky', top: 88 }}>
           <Card style={{ marginBottom: 16 }}>
-            <div className="ac-num" style={{ fontSize: 32, fontWeight: 600, color: T.green, letterSpacing: '-0.02em' }}>₨{fmt(p.price)}<span style={{ fontSize: 15, fontWeight: 500, color: T.muted }}> / {p.unit}</span></div>
-            <div style={{ fontSize: 14, color: T.muted, margin: '2px 0 14px' }}>Minimum order {fmt(p.minOrder)} {p.unit}</div>
+            <div className="ac-num" style={{ fontSize: 32, fontWeight: 600, color: T.green, letterSpacing: '-0.02em' }}>₨{fmt(d.price)}<span style={{ fontSize: 15, fontWeight: 500, color: T.muted }}> / {d.unit}</span></div>
+            <div style={{ fontSize: 14, color: T.muted, margin: '2px 0 14px' }}>Minimum Order: {fmt(d.minOrder)} {d.unit}</div>
+            {d.original && <div style={{ fontSize: 13, color: T.muted, margin: '-8px 0 14px' }}>Seller lists: ₨{fmt(d.original.price)} / {d.original.unit} · {fmt(d.original.qty)} {d.original.unit} available</div>}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: T.surface, borderRadius: T.radius, fontSize: 14, marginBottom: 16 }}>
-              <Icon name="package" size="md" color={T.mid} /> <span><strong>{fmt(p.qty)} {p.unit}</strong> available</span>
+              <Icon name="package" size="md" color={T.mid} /> <span><strong>{fmt(d.qty)} {d.unit}</strong> available</span>
               {p.qty < 100 && <span style={{ marginLeft: 'auto', fontSize: 13, color: T.warnText, fontWeight: 600 }}>Limited stock</span>}
             </div>
             <Btn size="lg" style={{ width: '100%', marginBottom: 10 }} onClick={gate(() => setOfferModal(true), 'make an offer')}><Icon name="message" size="md" /> Make an offer</Btn>
@@ -227,37 +225,8 @@ export default function ProductDetailPage() {
       {/* ── OFFER FLOW (form → review incl. payment terms → success) ── */}
       {offerModal && <MakeOfferFlow product={p} onClose={() => setOfferModal(false)} />}
 
-      {/* ── TESTING MODAL — pick agency ── */}
-      {testModal && !bookAgency && (
-        <Modal title="Request Lab Testing" onClose={() => setTestModal(false)}>
-          <p style={{ color: T.muted, fontSize: 13, marginBottom: 16 }}>Select a certified testing agency to verify this product's quality metrics.</p>
-          {agencies.slice(0, 3).map(a => (
-            <div key={a.id} {...clickable(() => setBookAgency(a))} style={{ border: `2px solid ${T.border}`, borderRadius: 10, padding: 14, marginBottom: 10, cursor: 'pointer' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: T.green }}>{a.name}</div>
-                  <div style={{ fontSize: 12, color: T.muted }}><Icon name="pin" />{a.city} · <Icon name="star" /> {a.rating}</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: T.goldText }}>₨{a.price.toLocaleString()}</div>
-                  <div style={{ fontSize: 12, color: T.muted }}>{a.turnaround}</div>
-                </div>
-              </div>
-            </div>
-          ))}
-          <Btn variant="secondary" style={{ width: '100%' }} onClick={() => { setTestModal(false); navigate('/testing'); }}>Browse All Agencies</Btn>
-        </Modal>
-      )}
-
-      {/* ── TESTING — details → review → confirmation (no payment is taken) ── */}
-      {testModal && bookAgency && (
-        <LabBookingFlow
-          agency={bookAgency}
-          product={{ id: p._raw?.id || p.id, name: p.name }}
-          onClose={() => { setTestModal(false); setBookAgency(null); }}
-          onLogin={openLogin}
-        />
-      )}
+      {/* ── QUALITY TEST — seller confirms first, then the laboratory (Milestone 3) ── */}
+      {testModal && <ProductTestRequestFlow product={{ id: p._raw?.id || p.id, name: p.name }} onClose={() => setTestModal(false)} />}
     </div>
   );
 }

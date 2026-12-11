@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { resolveNotificationTarget } from '../lib/deeplink';
 import {
@@ -140,6 +140,9 @@ export default function NotificationBell() {
                 {!n.isRead && <div style={{ width: 8, height: 8, borderRadius: '50%', background: T.green, marginTop: 5, flexShrink: 0 }} />}
               </div>
             ))}
+          </div>
+          <div style={{ padding: '9px 14px', borderTop: `1px solid ${T.border}`, textAlign: 'center' }}>
+            <Link to="/notifications" onClick={() => setOpen(false)} style={{ fontSize: 13, fontWeight: 600, color: T.green }}>See all notifications</Link>
           </div>
         </div>
       )}

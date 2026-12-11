@@ -27,6 +27,7 @@ const WarehouseOperatorDashboard = lazy(() => import('./pages/WarehouseOperatorD
 const TestingAgencyDashboard     = lazy(() => import('./pages/TestingAgencyDashboard'));
 const TransportProviderDashboard = lazy(() => import('./pages/TransportProviderDashboard'));
 const TrackingPage = lazy(() => import('./pages/TrackingPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const HelpPage     = named(() => import('./pages/InfoPages'), 'HelpPage');
 const DisputesPage = named(() => import('./pages/InfoPages'), 'DisputesPage');
 const ContactPage  = named(() => import('./pages/InfoPages'), 'ContactPage');
@@ -59,6 +60,7 @@ function AppInner() {
         <Route path="/warehouse-portal" element={<ProtectedRoute requireRole="warehouse"><WarehouseOperatorDashboard /></ProtectedRoute>} />
         <Route path="/testing-portal"   element={<ProtectedRoute requireRole="testing_agency"><TestingAgencyDashboard /></ProtectedRoute>} />
         <Route path="/transport-portal" element={<ProtectedRoute requireRole="transporter"><TransportProviderDashboard /></ProtectedRoute>} />
+        <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
         <Route path="/help"        element={<HelpPage />} />
         <Route path="/disputes"    element={<DisputesPage />} />
         <Route path="/contact"     element={<ContactPage />} />

@@ -4,14 +4,16 @@ import ConfirmDialog from './ui/ConfirmDialog';
 import T from '../theme';
 import {
   apiGetProduct, resolveMediaUrl,
-  apiUploadProductMedia, apiSetProductMediaPrimary,
+  apiUploadProductMedia, apiSetProductMediaPrimary, apiDeleteProductMedia,
   apiGetListingMedia, apiUploadListingMedia, apiSetListingMediaPrimary, apiDeleteListingMedia,
 } from '../lib/api';
 
 import Icon from './ui/Icon';
 const ACCEPT_IMAGE = 'image/jpeg,image/png';
+const ACCEPT_PRODUCT_IMAGE = 'image/jpeg,image/png,image/webp'; // product storage also accepts WebP
 const ACCEPT_DOC = 'application/pdf,image/jpeg,image/png';
 const MAX_MB = 10;
+const MAX_IMAGE_MB = 5; // product photos
 
 function fileNameFromUrl(url = '') {
   const last = url.split('/').pop() || 'document';
@@ -21,9 +23,7 @@ function fileNameFromUrl(url = '') {
 /**
  * Upload + manage a listing's display picture and supporting documents.
  *
- * mode="product"  -> Product's own media endpoints (upload, set-primary).
- *                    The backend has no delete endpoint for product media
- *                    yet, so delete is not offered here.
+ * mode="product"  -> Product's own media endpoints (upload, set-primary, delete).
  * mode="listing"  -> Generic ListingMedia endpoints shared by warehouse,
  *                    testing_agency, and transport profiles (upload,
  *                    set-primary, delete). Requires `entityType`.
@@ -45,7 +45,7 @@ export default function MediaManagerModal({
   const photoInputRef = useRef(null);
   const docInputRef = useRef(null);
 
-  const canDelete = mode === 'listing';
+  const canDelete = true;
 
   useEffect(() => {
     let cancelled = false;
@@ -71,13 +71,12 @@ export default function MediaManagerModal({
   const images = media.filter(m => m.type === 'image');
   const documents = media.filter(m => m.type !== 'image');
 
-  const tooLarge = (files) => files.find(f => f.size > MAX_MB * 1024 * 1024);
-
   const handleUpload = async (fileList, type) => {
     const files = Array.from(fileList || []);
     if (!files.length) return;
-    const big = tooLarge(files);
-    if (big) { setError(`"${big.name}" is larger than ${MAX_MB}MB.`); return; }
+    const limit = mode === 'product' && type === 'image' ? MAX_IMAGE_MB : MAX_MB;
+    const big = files.find(f => f.size > limit * 1024 * 1024);
+    if (big) { setError(`"${big.name}" is larger than ${limit}MB.`); return; }
 
     setError('');
     type === 'image' ? setUploadingPhotos(true) : setUploadingDocs(true);
@@ -114,8 +113,17 @@ export default function MediaManagerModal({
   const removeMedia = (m) => { if (canDelete) setRemoveTarget(m); };
   const doRemove = async (m) => {
     setError('');
-    await apiDeleteListingMedia(m.id);
-    setMedia(prev => prev.filter(x => x.id !== m.id));
+    if (mode === 'product') await apiDeleteProductMedia(m.id);
+    else await apiDeleteListingMedia(m.id);
+    // If the display picture was removed the server promotes the next photo.
+    setMedia(prev => {
+      const rest = prev.filter(x => x.id !== m.id);
+      if (m.isPrimary && m.type === 'image') {
+        const next = rest.find(x => x.type === 'image');
+        if (next) { next.isPrimary = true; if (onPrimaryChange) onPrimaryChange(resolveMediaUrl(next.url)); }
+      }
+      return [...rest];
+    });
   };
 
   return (
@@ -151,7 +159,7 @@ export default function MediaManagerModal({
                 {uploadingPhotos ? 'Uploading…' : '+ Add Photos'}
               </Btn>
               <input
-                ref={photoInputRef} type="file" accept={ACCEPT_IMAGE} multiple hidden
+                ref={photoInputRef} type="file" accept={mode === 'product' ? ACCEPT_PRODUCT_IMAGE : ACCEPT_IMAGE} multiple hidden
                 onChange={e => handleUpload(e.target.files, 'image')}
               />
             </div>
@@ -244,7 +252,9 @@ export default function MediaManagerModal({
           </div>
 
           <p style={{ fontSize: 12, color: T.muted, marginTop: 18, marginBottom: 0 }}>
-            JPG, PNG, or PDF only · up to {MAX_MB}MB per file.
+            {mode === 'product'
+              ? `Photos: JPG, PNG or WebP, up to ${MAX_IMAGE_MB}MB each (max 10). Documents: PDF, JPG or PNG, up to ${MAX_MB}MB.`
+              : `JPG, PNG, or PDF only · up to ${MAX_MB}MB per file.`}
           </p>
         </>
       )}
