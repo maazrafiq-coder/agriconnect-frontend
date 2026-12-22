@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { apiAdminGetSettings, apiAdminSetPlatformFee, apiAdminSetCommodityPrice, apiAdminDeleteCommodityPrice } from '../../lib/api';
+import { apiAdminGetSettings, apiAdminSetPlatformFee, apiAdminSetOrderAcceptance, apiAdminSetCommodityPrice, apiAdminDeleteCommodityPrice } from '../../lib/api';
 import { Card, Btn } from '../ui';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import T from '../../theme';
@@ -14,11 +14,13 @@ export default function AdminPricingPanel() {
   const [msg, setMsg] = useState(null); // { ok, text }
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [acceptance, setAcceptance] = useState(false);
+  const [togglingAcceptance, setTogglingAcceptance] = useState(null);
 
   const load = async () => {
     try {
       const s = await apiAdminGetSettings();
-      setFee(String(s.platformFeePct)); setPrices(s.commodityPrices || []);
+      setFee(String(s.platformFeePct)); setPrices(s.commodityPrices || []); setAcceptance(!!s.orderAcceptanceRequired);
     } catch (e) { setMsg({ ok: false, text: e?.message || 'Failed to load settings' }); }
   };
   useEffect(() => { load(); }, []);
@@ -40,6 +42,17 @@ export default function AdminPricingPanel() {
           <span style={{ fontSize: 13 }}>%</span>
           <Btn size="sm" disabled={busy || fee === ''} onClick={() => run(() => apiAdminSetPlatformFee(Number(fee)), 'Platform fee updated.')}>Save</Btn>
         </div>
+      </Card>
+
+      <Card style={{ padding: 18, marginBottom: 16 }}>
+        <h3 style={{ margin: '0 0 4px', fontSize: 15, color: T.green }}>Seller acceptance of new orders</h3>
+        <p style={{ fontSize: 13, color: T.muted, margin: '0 0 12px', lineHeight: 1.5 }}>
+          {acceptance
+            ? 'ON: every new order waits for the seller to accept (or decline) it before it is confirmed and can be invoiced.'
+            : 'OFF: a new order is confirmed as soon as an offer is accepted (the original behaviour).'}
+          {' '}Orders that already exist are not affected either way.
+        </p>
+        <Btn size="sm" variant={acceptance ? 'ghost' : 'primary'} disabled={busy} onClick={() => setTogglingAcceptance(!acceptance)}>{acceptance ? 'Turn off' : 'Turn on'}</Btn>
       </Card>
 
       <Card style={{ padding: 18 }}>
@@ -71,6 +84,17 @@ export default function AdminPricingPanel() {
           </tbody>
         </table></div>
       </Card>
+      {togglingAcceptance !== null && (
+        <ConfirmDialog
+          title={togglingAcceptance ? 'Turn on seller acceptance' : 'Turn off seller acceptance'}
+          confirmLabel={togglingAcceptance ? 'Turn on' : 'Turn off'}
+          consequences={togglingAcceptance
+            ? ['New orders are created as "Awaiting seller acceptance". Sellers see Accept / Decline buttons and are notified.', 'Existing orders keep their status.']
+            : ['New orders are confirmed immediately again.', 'Orders already awaiting acceptance still need the seller to accept or decline them.']}
+          onConfirm={async () => { await apiAdminSetOrderAcceptance(togglingAcceptance); await load(); setMsg({ ok: true, text: togglingAcceptance ? 'Seller acceptance is now ON.' : 'Seller acceptance is now OFF.' }); }}
+          onClose={() => setTogglingAcceptance(null)}
+        />
+      )}
       {removing && (
         <ConfirmDialog
           title="Remove commodity price" danger confirmLabel="Remove price"

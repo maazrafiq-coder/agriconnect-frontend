@@ -9,6 +9,7 @@ import {
 import { Btn, Card, ErrorState, EmptyState, PageHeader, Tabs } from '../components/ui';
 import Icon from '../components/ui/Icon';
 import T from '../theme';
+import { notifyNotificationsChanged } from '../lib/useUnreadNotifications';
 
 const TYPE_LABELS = {
   ORDER_UPDATE: 'Orders', OFFER_RECEIVED: 'Offers received', OFFER_ACCEPTED: 'Offers accepted', OFFER_REJECTED: 'Offers declined',
@@ -25,7 +26,7 @@ const linkBtn = { background: 'none', border: 'none', color: T.mid, fontSize: 13
 
 // Milestone 8 — the full notifications page: filter, page through, mark read or
 // unread, delete, clear read, and mute the lower-stakes kinds.
-export default function NotificationsPage() {
+export default function NotificationsPage({ embedded = false }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [view, setView] = useState('all');          // all | unread | settings
@@ -53,13 +54,13 @@ export default function NotificationsPage() {
 
   const act = async (fn, ...args) => {
     setActionError('');
-    try { await fn(...args); await load(); }
+    try { await fn(...args); await load(); notifyNotificationsChanged(); }
     catch (e) { setActionError(e?.message || 'That did not work. Please try again.'); }
   };
 
   const open = async (n) => {
     const target = resolveNotificationTarget(n, user);
-    if (!n.isRead) { try { await apiMarkNotificationRead(n.id); } catch { /* the page still opens */ } }
+    if (!n.isRead) { try { await apiMarkNotificationRead(n.id); notifyNotificationsChanged(); } catch { /* the page still opens */ } }
     if (target) navigate(target);
     else setActionError('This notification has no page to open.');
   };
@@ -75,8 +76,13 @@ export default function NotificationsPage() {
   const types = Object.keys(TYPE_LABELS);
 
   return (
-    <div style={{ maxWidth: 820, margin: '0 auto', padding: '24px 16px 48px' }}>
-      <PageHeader title="Notifications" description="Everything that needs your attention, in one place." />
+    <div style={embedded ? undefined : { maxWidth: 820, margin: '0 auto', padding: '24px 16px 48px' }}>
+      {embedded
+        ? <h2 style={{ margin: '0 0 4px', fontSize: 20, fontWeight: 600, color: T.green }}>Notifications</h2>
+        : <PageHeader title="Notifications" description="Everything that needs your attention, in one place." />}
+      <p style={{ margin: embedded ? '0 0 16px' : '0 0 12px', fontSize: 13, color: T.muted }}>
+        System alerts about your orders, payments, testing, transport and account. Conversations with other users are under Messages.
+      </p>
       <Tabs
         tabs={[['all', 'All'], ['unread', meta && view !== 'settings' && meta.unread ? `Unread (${meta.unread})` : 'Unread'], ['settings', 'Settings']]}
         active={view} onChange={setView}

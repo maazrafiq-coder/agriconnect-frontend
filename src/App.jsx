@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import AccountStatusBanner from './components/AccountStatusBanner';
 import { ApprovalGateProvider } from './context/ApprovalGate';
+import { CmsProvider } from './lib/cms';
 import ErrorBoundary from './components/ErrorBoundary';
 import { LoadingState } from './components/ui';
 import HomePage from './pages/HomePage';
@@ -86,9 +87,11 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
-          <ApprovalGateProvider>
-            <AppInner />
-          </ApprovalGateProvider>
+          <CmsProvider>
+            <ApprovalGateProvider>
+              <AppInner />
+            </ApprovalGateProvider>
+          </CmsProvider>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

@@ -7,6 +7,7 @@ import {
   apiMarkNotificationRead, apiMarkAllNotificationsRead,
 } from '../lib/api';
 import T from '../theme';
+import { notifyNotificationsChanged } from '../lib/useUnreadNotifications';
 import { clickable } from '../lib/a11y';
 
 import Icon from './ui/Icon';
@@ -62,6 +63,7 @@ export default function NotificationBell() {
     setMarkFailed(f => { const { [n.id]: _drop, ...rest } = f; return rest; });
     try {
       await apiMarkNotificationRead(n.id);
+      notifyNotificationsChanged();
     } catch {
       // Don't pretend it was read: put it back as unread and offer a retry.
       setItems(list => (list || []).map(x => x.id === n.id ? { ...x, isRead: false } : x));
@@ -86,6 +88,7 @@ export default function NotificationBell() {
   const markAll = async () => {
     try {
       await apiMarkAllNotificationsRead();
+      notifyNotificationsChanged();
       setItems(list => (list || []).map(x => ({ ...x, isRead: true })));
       setUnread(0);
     } catch { /* leave as is; next poll will correct the badge */ }

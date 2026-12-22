@@ -5,13 +5,16 @@ import { toBookingRequest } from '../../lib/adapters';
 import { useAuth } from '../../context/AuthContext';
 import { Btn } from '../ui';
 import { ErrorBanner, amber, Modal, InfoRow, inputStyle } from './shared';
+import { bookingPrefill } from '../../lib/orderLogistics';
 
 import Icon from '../ui/Icon';
 // ─── BOOKING MODAL ────────────────────────────────────────────────────────────
-export const BookingModal = ({ warehouse:w, onClose }) => {
+// `order` (optional, Milestone 4): the booking is requested from that order - the form is pre-filled from it
+// (every field stays editable) and the request carries the order id so the two stay linked.
+export const BookingModal = ({ warehouse:w, order, onClose, onDone }) => {
   const { openLogin } = useAuth();
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({ commodity:'', variety:'', qty:'', duration:'', entryDate:'', packagingType:'bags', insurance:false });
+  const [form, setForm] = useState({ commodity:'', variety:'', qty:'', duration:'', entryDate:'', packagingType:'bags', insurance:false, ...(order ? bookingPrefill(order, w) : {}) });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [bookingReference, setBookingReference] = useState(null);
@@ -41,6 +44,7 @@ export const BookingModal = ({ warehouse:w, onClose }) => {
         )}
         <p style={{color:T.muted,fontSize:13,margin:'0 0 20px',lineHeight:1.6}}><strong>{w.name}</strong> needs to accept your request before it's confirmed. You can track its status any time under "My Bookings".</p>
         <div style={{background:T.surface,borderRadius:10,padding:14,marginBottom:20,textAlign:'left'}}>
+          {order && <InfoRow label="For order" value={order.ref}/>}
           <InfoRow label="Warehouse" value={w.name}/>
           <InfoRow label="Commodity" value={`${form.commodity} (${form.variety})`}/>
           <InfoRow label="Quantity" value={`${form.qty} tons`}/>
@@ -48,7 +52,7 @@ export const BookingModal = ({ warehouse:w, onClose }) => {
           <InfoRow label="Total Cost" value={`₨${totalCost.toLocaleString()}`} accent={T.gold}/>
           <InfoRow label="Status" value="Requested — awaiting warehouse response"/>
         </div>
-        <Btn variant="primary" onClick={onClose}>Done</Btn>
+        <Btn variant="primary" onClick={()=>{ onDone?.(); onClose(); }}>Done</Btn>
       </div>
     </Modal>
   );
@@ -118,6 +122,7 @@ export const BookingModal = ({ warehouse:w, onClose }) => {
         <>
           <div style={{marginBottom:16}}>
             <div style={{fontSize:12,fontWeight:600,color:T.muted,marginBottom:8,letterSpacing:0.5}}>Booking summary</div>
+            {order && <InfoRow label="For order" value={order.ref}/>}
             <InfoRow label="Warehouse" value={w.name}/>
             <InfoRow label="City" value={w.city}/>
             <InfoRow label="Commodity" value={`${form.commodity} — ${form.variety}`}/>
@@ -155,7 +160,7 @@ export const BookingModal = ({ warehouse:w, onClose }) => {
               setError(null);
               setSubmitting(true);
               try {
-                const res = await apiBookStorage(toBookingRequest({ warehouseId: w._raw?.id || w.id, commodity: form.commodity, variety: form.variety, qty: form.qty, packagingType: form.packagingType, entryDate: form.entryDate, duration: form.duration, insurance: form.insurance }));
+                const res = await apiBookStorage(toBookingRequest({ warehouseId: w._raw?.id || w.id, commodity: form.commodity, variety: form.variety, qty: form.qty, packagingType: form.packagingType, entryDate: form.entryDate, duration: form.duration, insurance: form.insurance , orderId: order?._raw?.id || order?.id, notes: form.notes}));
                 setBookingReference(res?.booking?.bookingReference || null);
                 setStep(3);
               } catch (e) {

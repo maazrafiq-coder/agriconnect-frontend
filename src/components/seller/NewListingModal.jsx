@@ -27,6 +27,15 @@ function UnitField({ id, prefix, suffix, ...props }) {
   );
 }
 
+// Rice quality fields shown on the listing form: [label, field, max]. Blank = not provided; 0 is a real value.
+export const RICE_QUALITY_FIELDS = [
+  ['Moisture %', 'moisturePct', 100], ['Grain Length (mm)', 'grainLengthMm', 20], ['Grain Width (mm)', 'grainWidthMm', 10],
+  ['Broken %', 'brokenPct', 100], ['Chalkiness %', 'chalkinessPct', 100], ['Whiteness index', 'whitenessIndex', 100],
+  ['Milling yield %', 'millingYieldPct', 100], ['Purity %', 'purityPct', 100],
+];
+export const qualityValue = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? undefined : Number(v));
+export const qualityError = (v, max) => (v === '' || v == null ? '' : Number(v) < 0 || Number(v) > max ? `Enter 0 to ${max}` : '');
+
 export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
   const raw = listing?._raw;
   const editing = !!raw;
@@ -41,12 +50,14 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
     stageName: raw.stageName || '',
     stage: rd.stage || 'MILLED_WHITE', variety: rd.variety || '', moisturePct: num(rd.moisturePct),
     grainLengthMm: num(rd.grainLengthMm), brokenPct: num(rd.brokenPct), purityPct: num(rd.purityPct),
+    grainWidthMm: num(rd.grainWidthMm), whitenessIndex: num(rd.whitenessIndex), chalkinessPct: num(rd.chalkinessPct), millingYieldPct: num(rd.millingYieldPct),
   } : {
     category: 'rice', name: '', description: '', quantity: '', unit: '40kg bags',
     askingPrice: '', minOrderQty: '', locationCity: '', locationProvince: 'Punjab',
     harvestDate: '', packagingType: '', deliveryTerms: '', stageName: '',
     // Rice-specific (optional, only sent if category is RICE)
     stage: 'MILLED_WHITE', variety: '', moisturePct: '', grainLengthMm: '', brokenPct: '', purityPct: '',
+    grainWidthMm: '', whitenessIndex: '', chalkinessPct: '', millingYieldPct: '',
   });
   const hadTerms = !!raw?.paymentTerms;
   const [termsOn, setTermsOn] = useState(hadTerms);
@@ -102,6 +113,10 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
     if (!form.name || !form.quantity || !form.askingPrice || !form.minOrderQty || !form.locationCity) {
       return 'Please fill in all required fields: name, quantity, price, min. order, and location';
     }
+    if (form.category === 'rice') {
+      const bad = RICE_QUALITY_FIELDS.find(([, key, max]) => qualityError(form[key], max));
+      if (bad) return `${bad[0]}: ${qualityError(form[bad[1]], bad[2]).toLowerCase()}`;
+    }
     return termsOn ? validateTermsForm(terms) : null;
   };
 
@@ -123,10 +138,8 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
       riceDetails: {
         stage: form.stage,
         variety: form.variety,
-        moisturePct: form.moisturePct ? Number(form.moisturePct) : undefined,
-        grainLengthMm: form.grainLengthMm ? Number(form.grainLengthMm) : undefined,
-        brokenPct: form.brokenPct ? Number(form.brokenPct) : undefined,
-        purityPct: form.purityPct ? Number(form.purityPct) : undefined,
+        // A blank field is "not provided"; a real 0 (e.g. 0% chalkiness) is kept.
+        ...Object.fromEntries(RICE_QUALITY_FIELDS.map(([, key]) => [key, qualityValue(form[key])])),
       },
     } : {}),
   });
@@ -305,13 +318,15 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
             </div>
           </div>
           <div className="ac-grid-4" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
-            {[['Moisture %', 'moisturePct'], ['Grain Length (mm)', 'grainLengthMm'], ['Broken %', 'brokenPct'], ['Purity %', 'purityPct']].map(([label, key]) => (
+            {RICE_QUALITY_FIELDS.map(([label, key, max]) => (
               <div key={key}>
-                <label htmlFor="newlistingmodal-f14" style={{ ...labelStyle, fontSize: 12 }}>{label}</label>
-                <input id="newlistingmodal-f14" value={form[key]} onChange={e => set(key, e.target.value)} type="number" step="0.1" style={{ ...inputStyle, padding: '7px 9px' }} />
+                <label htmlFor={`newlistingmodal-${key}`} style={{ ...labelStyle, fontSize: 12 }}>{label}</label>
+                <input id={`newlistingmodal-${key}`} value={form[key]} onChange={e => set(key, e.target.value)} type="number" step="0.01" min="0" max={max} inputMode="decimal" style={{ ...inputStyle, padding: '7px 9px' }} />
+                {qualityError(form[key], max) && <div role="alert" style={{ color: T.danger, fontSize: 11, marginTop: 2 }}>{qualityError(form[key], max)}</div>}
               </div>
             ))}
           </div>
+          <div style={{ fontSize: 12, color: T.muted, marginTop: 6 }}>Quality values are optional and are saved with the variety. Blank fields appear to buyers as "—".</div>
         </div>
       )}
 

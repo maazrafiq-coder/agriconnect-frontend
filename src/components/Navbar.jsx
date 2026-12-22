@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Btn, Logo } from './ui';
 import Icon from './ui/Icon';
 import NotificationBell from './NotificationBell';
+import { useCms } from '../lib/cms';
 import T from '../theme';
 import { portalPathForRole, portalIconForRole, OPERATOR_PORTALS, SELLER_ROLES } from '../lib/roles';
 
 // Services are grouped under one dropdown so the bar stays uncluttered.
-const SERVICES = [
-  { to: '/testing',   icon: 'lab',       label: 'Laboratory Testing', desc: 'Certified quality analysis' },
-  { to: '/transport', icon: 'truck',     label: 'Transport',          desc: 'Request and track shipments' },
-  { to: '/warehouse', icon: 'warehouse', label: 'Warehousing',        desc: 'Storage and digital receipts' },
+// Icons and destinations stay in code; the name and description come from the CMS (built-in text as fallback).
+const SERVICE_LINKS = [
+  { to: '/testing',   icon: 'lab',       id: 'testing' },
+  { to: '/transport', icon: 'truck',     id: 'transport' },
+  { to: '/warehouse', icon: 'warehouse', id: 'warehouse' },
 ];
 
 function portalLabel(role) {
@@ -40,11 +42,14 @@ const menuItem = {
 
 export default function Navbar() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { user, logout, openLogin, openRegister } = useAuth();
   const [services, setServices] = useState(false);
   const [account, setAccount] = useState(false);
   const [mobile, setMobile] = useState(false);
   const barRef = useRef(null);
+  const c = useCms('nav');
+  const SERVICES = SERVICE_LINKS.map(s => ({ ...s, label: c(`services.${s.id}.label`), desc: c(`services.${s.id}.desc`) }));
 
   // Close everything on navigation, outside click, and Escape.
   useEffect(() => { setServices(false); setAccount(false); setMobile(false); }, [pathname]);
@@ -61,7 +66,12 @@ export default function Navbar() {
   const portalPath = user ? portalPathForRole(user.role) : null;
   const initial = (user?.name || 'U').trim()[0]?.toUpperCase();
 
-  const goLogout = () => { setAccount(false); setMobile(false); logout(); };
+  // After logging out, always land on the public home page (not on a portal, an account
+  // page or a half-loaded public page). `replace` keeps Back from returning to a portal URL.
+  const goLogout = async () => {
+    setAccount(false); setMobile(false);
+    try { await logout(); } catch { /* the session is cleared locally either way */ } finally { navigate('/', { replace: true }); }
+  };
 
   return (
     <header ref={barRef} style={{ background: '#fff', borderBottom: `1px solid ${T.border}`, position: 'sticky', top: 0, zIndex: 200 }}>

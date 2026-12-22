@@ -6,7 +6,7 @@ export function SellerOverviewTab({ pendingActions = [], OFFERS, offersState, OR
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 14, marginBottom: 24 }}>
-        {statsCards.map(([label, val, icon]) => <StatCard key={label} label={label} value={val} icon={icon} />)}
+        {statsCards.map(([label, val, icon, go]) => <StatCard key={label} label={label} value={val} icon={icon} onClick={go} />)}
       </div>
       <ActionRequired items={pendingActions} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>

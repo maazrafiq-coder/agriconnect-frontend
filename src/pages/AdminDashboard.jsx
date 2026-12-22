@@ -28,6 +28,7 @@ import { AdminMarketplaceSection } from '../components/admin/AdminMarketplaceSec
 import { AdminPaymentsSection } from '../components/admin/AdminPaymentsSection';
 import { AdminLogisticsSection } from '../components/admin/AdminLogisticsSection';
 
+import AdminContentSection from '../components/admin/cms/AdminContentSection';
 import { useDeepLink } from '../lib/deeplink';
 import { notify } from '../lib/notify';
 import Icon from '../components/ui/Icon';
@@ -39,6 +40,7 @@ const NAV_SECTIONS = [
   { id: 'payments',    icon: 'card', label: 'Payments', children: ['Transactions', 'Payouts', 'Refunds'] },
   { id: 'logistics',   icon: 'truck', label: 'Logistics' },
   { id: 'liens',       icon: 'bank', label: 'Loan Applications' },
+  { id: 'content',     icon: 'edit', label: 'Website content' },
   { id: 'settings',    icon: 'settings', label: 'Settings' },
   { id: 'security',    icon: 'lock', label: 'Audit Log' },
 ];
@@ -80,7 +82,7 @@ export default function AdminDashboard() {
   const [kycModal, setKycModal] = useState(null);
   // Notification links: ?tab=users|liens…&type=kyc&id=<userId> opens that section,
   // and for a KYC conversation opens the person's review dialog directly.
-  const adminSections = isMod ? MODERATOR_SECTIONS : ['dashboard', 'users', 'marketplace', 'payments', 'logistics', 'liens', 'settings', 'security'];
+  const adminSections = isMod ? MODERATOR_SECTIONS : ['dashboard', 'users', 'marketplace', 'payments', 'logistics', 'liens', 'content', 'settings', 'security'];
   const deepLink = useDeepLink({ validTabs: adminSections, setTab: setSection });
   useEffect(() => {
     if (deepLink.params.type === 'kyc' && deepLink.params.id) setKycModal({ id: deepLink.params.id });
@@ -244,6 +246,7 @@ export default function AdminDashboard() {
 
         {section === 'liens' && <AdminLienQueue />}
         {section === 'settings' && <SettingsPanel pendingMetrics={pendingMetrics} onMetricsChanged={() => apiAdminGetMetrics('PENDING_REVIEW').then(m => setPendingMetrics(Array.isArray(m) ? m.length : 0)).catch(() => {})} />}
+        {section === 'content' && !isMod && <AdminContentSection />}
         {section === 'security' && <AdminAuditLog />}
 
       {/* ADMIN — VIEW COMPLETE PROFILE / KYC REVIEW */}

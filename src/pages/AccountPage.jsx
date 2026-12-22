@@ -64,13 +64,13 @@ export default function AccountPage() {
   const handlePasswordChanged = async () => {
     setNotice('Password changed. Please log in again.');
     await logout();
-    navigate('/');
+    navigate('/', { replace: true });
   };
 
   const handleDeactivated = async () => {
     setNotice('Your account has been deactivated.');
     await logout();
-    navigate('/');
+    navigate('/', { replace: true });
   };
 
   const nav = [

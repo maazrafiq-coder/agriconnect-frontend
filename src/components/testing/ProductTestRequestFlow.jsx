@@ -94,6 +94,12 @@ export default function ProductTestRequestFlow({ product, onClose, onDone }) {
             </select></div>
         </div>
 
+        {opts.crops.length === 0 && (
+          <div role="alert" style={{ fontSize: 13, color: T.warnText, marginTop: 10 }}>
+            No crops are set up for testing yet, so a test cannot be requested for this listing. Please contact AgriConnect support.
+          </div>
+        )}
+
         {cropId && (
           <fieldset style={{ border: 0, padding: 0, margin: '16px 0 0' }}>
             <legend style={lbl}>Laboratory</legend>

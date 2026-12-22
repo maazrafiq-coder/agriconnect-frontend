@@ -15,6 +15,7 @@ import { SellerOverviewTab } from '../components/seller/SellerOverviewTab';
 import { SellerListingsTab } from '../components/seller/SellerListingsTab';
 import { SellerOffersTab } from '../components/seller/SellerOffersTab';
 import { SellerOrdersTab } from '../components/seller/SellerOrdersTab';
+import { awaitingPaymentOrderIds, matchesOrderFilter } from '../lib/orderFilters';
 import { SellerMessagesTab } from '../components/seller/SellerMessagesTab';
 
 import { useApprovalGate } from '../context/ApprovalGate';
@@ -32,6 +33,9 @@ export default function SellerDashboard() {
   const [activeConvo, setActiveConvo] = useState(0);
   const portal = usePortalProfile();
   const [openOrder, setOpenOrder] = useState(null);
+  const [orderFilter, setOrderFilter] = useState('all');
+  const [listingFilter, setListingFilter] = useState('all');
+  const [offerFilter, setOfferFilter] = useState('all');
   const [activeOffer, setActiveOffer] = useState(null);
   const [OFFERS, setOFFERS] = useState([]);
   const [offersState, setOffersState] = useState('loading');
@@ -116,23 +120,35 @@ export default function SellerDashboard() {
   const revenue = ORDERS.filter(o => ['delivered', 'completed'].includes(o.status))
     .reduce((sum, o) => sum + Number(o._raw?.totalAmount || 0), 0);
 
+  const goTab = (t, filter) => {
+    if (t === 'orders') setOrderFilter(filter || 'all');
+    if (t === 'listings') setListingFilter(filter || 'all');
+    if (t === 'offers') setOfferFilter(filter || 'all');
+    setOpenOrder(null); setTab(t);
+  };
+  const payingIds = awaitingPaymentOrderIds(invoices);
+  const awaitingPaymentCount = ORDERS.filter(o => matchesOrderFilter(o, 'payment', payingIds)).length;
+  // [label, value, icon, onClick] — every count opens the list it is counting
   const statsCards = [
-    ['Active listings', activeListingCount, 'package'],
-    ['Pending offers', pendingOfferCount, 'message'],
-    ['Active orders', activeOrderCount, 'checklist'],
-    ['Completed sales', `₨${revenue.toLocaleString()}`, 'wallet'],
+    ['Active listings', activeListingCount, 'package', () => goTab('listings', 'ACTIVE')],
+    ['Pending offers', pendingOfferCount, 'message', () => goTab('offers', 'pending')],
+    ['Active orders', activeOrderCount, 'checklist', () => goTab('orders', 'active')],
+    ['Awaiting payment', awaitingPaymentCount, 'receipt', () => goTab('orders', 'payment')],
+    ['Completed sales', `₨${revenue.toLocaleString()}`, 'wallet', () => goTab('orders', 'completed')],
     ['Average rating', portal.avgRating ?? '—', 'star'],
   ];
   const pendingListings = myListings.filter(p => p.status === 'PENDING_REVIEW').length;
+  const awaitingAcceptance = ORDERS.filter(o => o.status === 'pending').length;
   const pendingActions = [
-    pendingOfferCount > 0 && { key: 'offers', icon: 'message', text: `${pendingOfferCount} offer${pendingOfferCount > 1 ? 's' : ''} awaiting your response`, cta: 'Review offers', go: () => setTab('offers') },
-    pendingListings > 0 && { key: 'review', icon: 'pending', text: `${pendingListings} listing${pendingListings > 1 ? 's are' : ' is'} awaiting admin review`, cta: 'View listings', go: () => setTab('listings') },
+    awaitingAcceptance > 0 && { key: 'accept', icon: 'checklist', text: `${awaitingAcceptance} order${awaitingAcceptance > 1 ? 's' : ''} awaiting your acceptance`, cta: 'Review orders', go: () => goTab('orders', 'acceptance') },
+    pendingOfferCount > 0 && { key: 'offers', icon: 'message', text: `${pendingOfferCount} offer${pendingOfferCount > 1 ? 's' : ''} awaiting your response`, cta: 'Review offers', go: () => goTab('offers', 'pending') },
+    pendingListings > 0 && { key: 'review', icon: 'pending', text: `${pendingListings} listing${pendingListings > 1 ? 's are' : ' is'} awaiting admin review`, cta: 'View listings', go: () => goTab('listings', 'PENDING_REVIEW') },
   ].filter(Boolean);
   const nav = [
     { id: 'overview', label: 'Overview', icon: 'dashboard' },
     { id: 'listings', label: 'Listings', icon: 'package' },
     { id: 'offers', label: 'Offers', icon: 'message', badge: pendingOfferCount },
-    { id: 'orders', label: 'Orders', icon: 'checklist' },
+    { id: 'orders', label: 'Orders', icon: 'checklist', badge: awaitingAcceptance, badgeLabel: 'awaiting acceptance' },
     { id: 'warehouse', label: 'Warehouse', icon: 'warehouse' },
     { id: 'testing', label: 'Testing', icon: 'lab' },
     { id: 'messages', label: 'Messages', icon: 'mail' },
@@ -150,13 +166,13 @@ export default function SellerDashboard() {
       {tab === 'overview' && <SellerOverviewTab pendingActions={pendingActions} OFFERS={OFFERS} offersState={offersState} ORDERS={ORDERS} ordersState={ordersState} loadOffers={loadOffers} loadOrders={loadOrders} statsCards={statsCards} />}
 
       {/* LISTINGS */}
-      {tab === 'listings' && <SellerListingsTab navigate={navigate} setNewListingModal={setNewListingModal} setEditListing={setEditListing} setMediaModalProduct={setMediaModalProduct} myListings={myListings} setMyListings={setMyListings} listingsState={listingsState} loadListings={loadListings} />}
+      {tab === 'listings' && <SellerListingsTab navigate={navigate} setNewListingModal={setNewListingModal} setEditListing={setEditListing} setMediaModalProduct={setMediaModalProduct} myListings={myListings} setMyListings={setMyListings} listingsState={listingsState} loadListings={loadListings} filter={listingFilter} setFilter={setListingFilter} />}
 
       {/* OFFERS */}
-      {tab === 'offers' && <SellerOffersTab setDeclineModal={setDeclineModal} OFFERS={OFFERS} offersState={offersState} loadOffers={loadOffers} loadOrders={loadOrders} loadListings={loadListings} />}
+      {tab === 'offers' && <SellerOffersTab setDeclineModal={setDeclineModal} OFFERS={OFFERS} offersState={offersState} loadOffers={loadOffers} loadOrders={loadOrders} loadListings={loadListings} filter={offerFilter} setFilter={setOfferFilter} />}
 
       {/* ORDERS */}
-      {tab === 'orders' && <SellerOrdersTab openOrder={openOrder} setOpenOrder={setOpenOrder} ORDERS={ORDERS} ordersState={ordersState} loadOrders={loadOrders} loadListings={loadListings} invoices={invoices} loadInvoices={loadInvoices} />}
+      {tab === 'orders' && <SellerOrdersTab openOrder={openOrder} setOpenOrder={setOpenOrder} ORDERS={ORDERS} ordersState={ordersState} loadOrders={loadOrders} loadListings={loadListings} invoices={invoices} loadInvoices={loadInvoices} filter={orderFilter} setFilter={setOrderFilter} focusInvoiceId={deepLink.params.type === 'invoice' ? deepLink.params.id : undefined} />}
 
       {/* MESSAGES — derived from real offers */}
       {tab === 'messages' && <SellerMessagesTab setActiveConvo={setActiveConvo} activeOffer={activeOffer} setActiveOffer={setActiveOffer} CONVOS={CONVOS} convo={convo} />}

@@ -6,6 +6,7 @@ import T from '../../theme';
 import { labelStyle as lbl } from '../ui/formStyles';
 import { apiCreateTransportRequest } from '../../lib/api';
 import useRequestId from '../../lib/useRequestId';
+import { transportPrefill, warehouseLocation } from '../../lib/orderLogistics';
 
 const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' };
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10, marginBottom: 12 };
@@ -14,16 +15,25 @@ const city = (v) => v.split(',')[0].trim();
 const vehicleLabel = (v) => (v || '').split('_').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
 
 // provider: adapted transporter ({ id, userId, name, price, _raw.vehicleTypes }); initial: { pickup, delivery }
-export default function CreateTransportRequestFlow({ provider, initial = {}, onClose, onDone, onViewRequests }) {
+// order (optional, Milestone 4): the request is for that order - fields are pre-filled from it (all editable) and
+// the request carries the order id. warehouse (optional): the order's warehouse, offered as the delivery location.
+export default function CreateTransportRequestFlow({ provider, initial = {}, order, warehouse, onClose, onDone, onViewRequests }) {
+  const pre = order ? transportPrefill(order, { warehouse, deliverTo: 'buyer' }) : {};
   const [f, setF] = useState({
-    pickup: initial.pickup || '', delivery: initial.delivery || '', vehicleType: provider._raw?.vehicleTypes?.[0] || '',
-    requiredDate: '', deliveryDeadline: '', commodity: '', cargoType: '', cargo: '', weight: '', specialHandling: '',
+    pickup: initial.pickup || pre.pickup || '', delivery: initial.delivery || pre.delivery || '', vehicleType: provider._raw?.vehicleTypes?.[0] || '',
+    requiredDate: '', deliveryDeadline: '', commodity: pre.commodity || '', cargoType: '', cargo: pre.cargo || '', weight: pre.weight || '', specialHandling: '',
     contactName: '', contactPhone: '',
   });
+  const [deliverTo, setDeliverTo] = useState('buyer');
+  const chooseDelivery = (to) => {
+    setDeliverTo(to);
+    setF(s => ({ ...s, delivery: to === 'warehouse' ? warehouseLocation(warehouse) : transportPrefill(order, { deliverTo: 'buyer' }).delivery }));
+  };
   const set = (k) => (e) => setF(s => ({ ...s, [k]: e.target.value }));
   const providerId = provider.userId || provider.id;
   const payload = {
     providerId,
+    orderId: order ? (order._raw?.id || order.id) : undefined,
     pickupLocation: f.pickup.trim(), pickupCity: city(f.pickup),
     deliveryLocation: f.delivery.trim(), deliveryCity: city(f.delivery),
     vehicleType: f.vehicleType || undefined,
@@ -51,6 +61,17 @@ export default function CreateTransportRequestFlow({ provider, initial = {}, onC
   const field = (id, label, node) => <div><label htmlFor={`ctr-${id}`} style={lbl}>{label}</label>{node}</div>;
   const form = (
     <>
+      {order && (
+        <div style={{ background: T.surface, borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: 13 }}>
+          For order <strong>{order.ref}</strong> - details are filled in from the order; change anything that is not right.
+          {warehouse && (
+            <div role="group" aria-label="Deliver to" style={{ marginTop: 6, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="radio" name="ctr-deliver" checked={deliverTo === 'buyer'} onChange={() => chooseDelivery('buyer')} /> Deliver to the buyer</label>
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="radio" name="ctr-deliver" checked={deliverTo === 'warehouse'} onChange={() => chooseDelivery('warehouse')} /> Deliver to {warehouse.name} (selected warehouse)</label>
+            </div>
+          )}
+        </div>
+      )}
       <div style={grid}>
         {field('pickup', 'PICKUP LOCATION', <input id="ctr-pickup" style={input} value={f.pickup} onChange={set('pickup')} placeholder="e.g. Sheikhupura, Punjab" />)}
         {field('delivery', 'DELIVERY LOCATION', <input id="ctr-delivery" style={input} value={f.delivery} onChange={set('delivery')} placeholder="e.g. Karachi, Sindh" />)}
@@ -86,6 +107,7 @@ export default function CreateTransportRequestFlow({ provider, initial = {}, onC
   );
 
   const rows = [
+    ...(order ? [{ label: 'For order', value: order.ref }] : []),
     { label: 'Transporter', value: provider.name },
     { label: 'Pickup', value: f.pickup.trim() },
     { label: 'Delivery', value: f.delivery.trim() },

@@ -17,7 +17,7 @@ export const LISTING_STATUS = {
 };
 
 // ─── SellerListingsTab ───
-export function SellerListingsTab({ navigate, setNewListingModal, setEditListing, setMediaModalProduct, myListings, setMyListings, listingsState, loadListings }) {
+export function SellerListingsTab({ navigate, setNewListingModal, setEditListing, setMediaModalProduct, myListings, setMyListings, listingsState, loadListings, filter = 'all', setFilter }) {
   const gate = useApprovalGate();
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -40,9 +40,19 @@ export function SellerListingsTab({ navigate, setNewListingModal, setEditListing
       )}
       {listingsState === 'loading' && <LoadingState label="Loading your listings…" />}
       {listingsState === 'error' && <ErrorState message="Could not load your listings." onRetry={loadListings} />}
+      {listingsState === 'ready' && setFilter && myListings.length > 0 && (
+        <div className="ac-chips" role="group" aria-label="Filter listings">
+          <button type="button" className="ac-chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All ({myListings.length})</button>
+          {Object.keys(LISTING_STATUS).filter(k => myListings.some(p => p.status === k)).map(k => (
+            <button key={k} type="button" className="ac-chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+              {LISTING_STATUS[k].label} ({myListings.filter(p => p.status === k).length})
+            </button>
+          ))}
+        </div>
+      )}
       {listingsState === 'ready' && (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', gap: 14 }}>
-      {myListings.map(p => (
+      {myListings.filter(p => filter === 'all' || p.status === filter).map(p => (
         <div key={p.id} data-focus-id={p.id}><Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ height: 90, background: p.images?.[0] ? `url(${p.images[0]}) center/cover no-repeat` : 'linear-gradient(135deg,#74C69D22,#B7A05A22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, position: 'relative' }}>
             {!p.images?.[0] && <Icon name="wheat" size={40} style={{ opacity: 0.5 }} />}

@@ -55,10 +55,10 @@ export function AdminUsersSection({ userSearch, setUserSearch, kycFilter, setKyc
           <tbody>
             {users.map((u, i) => (
               <tr key={u.id} style={{ background: T.white }}>
-                <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 600, color: T.green }}>{u.agriConnectId || '—'}</td>
+                <td className="ac-nowrap" style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 600, color: T.green }}>{u.agriConnectId || '—'}</td>
                 <td style={{ padding: '10px 14px' }}>
                   <div style={{ fontWeight: 600 }}>{u.profile?.fullName || '—'}</div>
-                  <div style={{ fontSize: 12, color: T.muted }}>{u.phoneNumber}</div>
+                  <div className="ac-nowrap" style={{ fontSize: 12, color: T.muted }}>{u.phoneNumber}</div>
                 </td>
                 <td style={{ padding: '10px 14px' }}>{u.role}</td>
                 <td style={{ padding: '10px 14px' }}>{u.profile?.city || '—'}</td>
@@ -69,11 +69,13 @@ export function AdminUsersSection({ userSearch, setUserSearch, kycFilter, setKyc
                   <Badge label={u.isActive ? 'Active' : 'Suspended'} type={u.isActive ? 'green' : 'red'} icon={u.isActive ? 'success' : 'ban'} />
                 </td>
                 <td style={{ padding: '10px 14px' }}>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {/* Fixed 2 x 2 grid: View Profile | Review KYC over Suspend | Reset PW. The Review KYC slot stays
+                      reserved when it does not apply, so the buttons line up row after row. */}
+                  <div className="ac-actions-grid">
                     <Btn variant="secondary" size="sm" onClick={() => setKycModal(u)}>View Profile</Btn>
-                    {u.kycStatus === 'SUBMITTED' && (
-                      <Btn variant="primary" size="sm" onClick={() => setKycModal(u)}>Review KYC</Btn>
-                    )}
+                    {u.kycStatus === 'SUBMITTED'
+                      ? <Btn variant="primary" size="sm" onClick={() => setKycModal(u)}>Review KYC</Btn>
+                      : <span aria-hidden="true" />}
                     <Btn variant={u.isActive ? 'danger' : 'secondary'} size="sm" onClick={() => confirm({
                       title: u.isActive ? `Suspend ${u.fullName || u.email || u.phoneNumber || 'user'}` : `Reactivate ${u.fullName || u.email || u.phoneNumber || 'user'}`,
                       danger: u.isActive,

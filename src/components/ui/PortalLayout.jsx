@@ -7,11 +7,32 @@
 //     nav={[{ id, label, icon, badge }]} active={tab} onChange={setTab}>
 //     …tab content…
 //   </PortalLayout>
+import { lazy, Suspense, useEffect, useState } from 'react';
 import T from '../../theme';
 import Icon from './Icon';
-import { PageHeader } from './index';
+import { PageHeader, LoadingState } from './index';
+import useUnreadNotifications from '../../lib/useUnreadNotifications';
 
-export default function PortalLayout({ title, description, icon, actions, nav, active, onChange, children, banner }) {
+// Loaded on demand (and lazily, so the ui <-> page import cycle never matters at start-up).
+const NotificationsPage = lazy(() => import('../../pages/NotificationsPage'));
+export const NOTIFICATIONS_TAB = 'notifications';
+
+export default function PortalLayout({ title, description, icon, actions, nav: pageNav, active: pageActive, onChange: pageOnChange, children, banner, hideNotifications = false }) {
+  // Every portal gets a Notifications tab (system alerts), kept apart from the page's own
+  // Messages tab (direct conversations). It is handled here so each portal needs no extra code.
+  const [showNotifications, setShowNotifications] = useState(false);
+  const unread = useUnreadNotifications();
+  useEffect(() => { setShowNotifications(false); }, [pageActive]); // a page-driven tab change (card click, deep link) leaves Notifications
+  const nav = hideNotifications ? pageNav : [
+    ...pageNav,
+    { id: NOTIFICATIONS_TAB, label: 'Notifications', icon: 'bell', badge: unread, badgeLabel: 'unread', hint: 'System alerts about your orders, payments, testing, transport and account' },
+  ];
+  const active = showNotifications ? NOTIFICATIONS_TAB : pageActive;
+  const onChange = (id) => {
+    if (id === NOTIFICATIONS_TAB) { setShowNotifications(true); return; }
+    setShowNotifications(false);
+    pageOnChange(id);
+  };
   const onKeyDown = (e) => {
     const i = nav.findIndex(n => n.id === active);
     let next = -1;
@@ -35,16 +56,20 @@ export default function PortalLayout({ title, description, icon, actions, nav, a
           {nav.map(n => {
             const sel = active === n.id;
             return (
-              <button key={n.id} type="button" role="tab" aria-selected={sel} tabIndex={sel ? 0 : -1} onClick={() => onChange(n.id)}
+              <button key={n.id} type="button" role="tab" aria-selected={sel} tabIndex={sel ? 0 : -1} onClick={() => onChange(n.id)} title={n.hint}
                 className={`ac-portal-tab${sel ? ' is-active' : ''}`}>
                 {n.icon && <Icon name={n.icon} size="md" />}
                 <span style={{ flex: 1, textAlign: 'left' }}>{n.label}</span>
-                {n.badge ? <span aria-label={`${n.badge} pending`} style={{ background: sel ? T.green : T.warnBg, color: sel ? '#fff' : T.warnText, border: sel ? 'none' : `1px solid ${T.warnBorder}`, borderRadius: 999, fontSize: 12, fontWeight: 600, padding: '0 7px', minWidth: 22, textAlign: 'center' }}>{n.badge}</span> : null}
+                {n.badge ? <span aria-label={`${n.badge} ${n.badgeLabel || 'pending'}`} style={{ background: sel ? T.green : T.warnBg, color: sel ? '#fff' : T.warnText, border: sel ? 'none' : `1px solid ${T.warnBorder}`, borderRadius: 999, fontSize: 12, fontWeight: 600, padding: '0 7px', minWidth: 22, textAlign: 'center' }}>{n.badge}</span> : null}
               </button>
             );
           })}
         </div>
-        <div role="tabpanel" style={{ minWidth: 0 }}>{children}</div>
+        <div role="tabpanel" style={{ minWidth: 0 }}>
+          {showNotifications
+            ? <Suspense fallback={<LoadingState label="Loading notifications…" />}><NotificationsPage embedded /></Suspense>
+            : children}
+        </div>
       </div>
     </div>
   );

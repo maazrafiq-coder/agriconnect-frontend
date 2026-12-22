@@ -10,8 +10,16 @@ export default function PaymentTermsView({ terms, total, schedule, compact = fal
   return (
     <div style={{ fontSize: 12 }}>
       <div style={{ fontWeight: 600, color: T.text }}>{describeTerms(terms)}</div>
+      {/* A single instalment (e.g. full advance) is already fully described by the summary line above:
+          show only the amount (and the due date when known) instead of repeating the same words in a table. */}
+      {!compact && rows?.length === 1 && Number(total) > 0 && (
+        <div style={{ color: T.muted, marginTop: 4 }}>
+          <strong style={{ color: T.text }}>{money(rows[0].amount)}</strong>
+          {rows[0].dueDate ? ` · due ${fmtDate(rows[0].dueDate)}` : ''}
+        </div>
+      )}
       {rows === null && <div style={{ color: T.danger, marginTop: 4 }}>The advance must be less than the order total.</div>}
-      {!compact && rows?.length > 0 && Number(total) > 0 && (
+      {!compact && rows?.length > 1 && Number(total) > 0 && (
         <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 6 }}>
           <tbody>
             {rows.map((r, i) => (

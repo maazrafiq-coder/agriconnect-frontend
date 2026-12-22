@@ -10,6 +10,8 @@ export function SellerMessagesTab({ setActiveConvo, activeOffer, setActiveOffer,
     CONVOS.length === 0 ? (
       <Card><EmptyState icon="mail" title="No messages yet" subtitle="Conversations appear here when buyers make offers on your listings." /></Card>
     ) : (
+    <div>
+    <p style={{ margin: '0 0 10px', fontSize: 12.5, color: T.muted }}>Conversations with buyers about offers. System alerts about orders, payments and your account are under Notifications.</p>
     <div className="ac-split" style={{ display: 'grid', gridTemplateColumns: '260px 1fr', border: `1px solid ${T.border}`, borderRadius: 12, overflow: 'hidden', minHeight: 440 }}>
       <div style={{ borderRight: `1px solid ${T.border}`, background: T.surface }}>
         <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.border}`, fontWeight: 600, fontSize: 13, color: T.green }}>Conversations</div>
@@ -37,6 +39,7 @@ export function SellerMessagesTab({ setActiveConvo, activeOffer, setActiveOffer,
           return <OfferThread key={cur.id} offerId={cur._raw?.id || cur.id} closed={['expired', 'withdrawn'].includes(cur.status)} />;
         })()}
       </div>
+    </div>
     </div>
     )
   );

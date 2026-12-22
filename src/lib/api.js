@@ -428,10 +428,26 @@ export async function apiCounterOffer(offerId, { counterPrice, counterMessage })
 export async function apiSaleGetMyInvoices() { return apiFetch('/invoices/my'); }          // buyer: invoices addressed to me
 export async function apiGetIssuedInvoices() { return apiFetch('/invoices/issued'); }  // seller: invoices I issued
 export async function apiSaleGetInvoice(id) { return apiFetch(`/invoices/${id}`); }
-export async function apiIssueInvoice(orderId) { return apiFetch(`/invoices/order/${orderId}`, { method: 'POST' }); }
+export async function apiGetInvoicePreview(orderId) { return apiFetch(`/invoices/order/${orderId}/preview`); }
+// The seller has reviewed the preview and confirms; previewToken ties the confirmation to what was shown.
+export async function apiIssueInvoice(orderId, { previewToken } = {}) {
+  return apiFetch(`/invoices/order/${orderId}`, { method: 'POST', body: JSON.stringify({ confirm: true, previewToken }) });
+}
 export async function apiSubmitInvoicePayment(id, { reference, note }) {
   return apiFetch(`/invoices/${id}/submit-payment`, { method: 'POST', body: JSON.stringify({ reference, note }) });
 }
+// Chronological order activity trail (Milestone 5): { orderId, events: [{ id, at, area, title, detail, actor, outcome }] }
+export async function apiGetOrderActivity(orderId) { return apiFetch(`/orders/${orderId}/activity`); }
+
+// Proof of payment (Milestone 3B): one multipart request, field name 'files'.
+export async function apiUploadInvoiceEvidence(invoiceId, files) {
+  const formData = new FormData();
+  files.forEach((f) => formData.append('files', f));
+  return apiFetch(`/invoices/${invoiceId}/evidence`, { method: 'POST', body: formData });
+}
+export async function apiGetInvoiceEvidence(invoiceId) { return apiFetch(`/invoices/${invoiceId}/evidence`); }
+export async function apiGetInvoiceEvidenceUrl(invoiceId, evidenceId) { return apiFetch(`/invoices/${invoiceId}/evidence/${evidenceId}/url`); }
+export async function apiRemoveInvoiceEvidence(invoiceId, evidenceId) { return apiFetch(`/invoices/${invoiceId}/evidence/${evidenceId}`, { method: 'DELETE' }); }
 export async function apiSaleConfirmInvoicePayment(id) { return apiFetch(`/invoices/${id}/confirm-payment`, { method: 'POST' }); }
 export async function apiRejectInvoicePayment(id, reason) {
   return apiFetch(`/invoices/${id}/reject-payment`, { method: 'POST', body: JSON.stringify({ reason }) });
@@ -452,6 +468,10 @@ export async function apiGetOrders(role = 'buyer', status) {
 export async function apiGetOrder(id) {
   return apiFetch(`/orders/${id}`);
 }
+
+// Seller acceptance of an order that is awaiting it (only when the platform's acceptance step is on).
+export async function apiAcceptOrder(id) { return apiFetch(`/orders/${id}/accept`, { method: 'POST' }); }
+export async function apiDeclineOrder(id, reason) { return apiFetch(`/orders/${id}/decline`, { method: 'POST', body: JSON.stringify({ reason }) }); }
 
 export async function apiUpdateOrderStatus(id, status, note) {
   return apiFetch(`/orders/${id}/status`, {
@@ -557,6 +577,9 @@ export async function apiAdminGetSettings() {
 }
 export async function apiAdminSetPlatformFee(platformFeePct) {
   return apiFetch('/settings/admin/platform-fee', { method: 'PUT', body: JSON.stringify({ platformFeePct }) });
+}
+export async function apiAdminSetOrderAcceptance(required) {
+  return apiFetch('/settings/admin/order-acceptance', { method: 'PUT', body: JSON.stringify({ required }) });
 }
 export async function apiAdminSetCommodityPrice(commodity, pricePerTon) {
   return apiFetch('/settings/admin/commodity-prices', { method: 'PUT', body: JSON.stringify({ commodity, pricePerTon }) });
@@ -1291,3 +1314,19 @@ export const apiGetTestQuotes = (id) => apiFetch(`/testing/requests/${id}/quotes
 // ─── LAB RESULTS + SHARING (Milestone 4B) ─────────────────────────────────────
 export const apiLabSaveResults = (id, results) => apiFetch(`/testing/lab/requests/${id}/results`, { method: 'POST', body: JSON.stringify({ results }) });
 export const apiShareTestResults = (id, share) => apiFetch(`/testing/requests/${id}/share`, { method: 'POST', body: JSON.stringify({ share }) });
+
+// ─── WEBSITE CONTENT / CMS (Milestone 7) ──────────────────────────────────────
+// Public: published text only (drafts are never served here).
+export const apiGetCmsBundle = (opts = {}) => apiFetch('/public/cms/bundle', opts);
+// Admin only (the API refuses moderators and everyone else).
+export const apiCmsListPages = () => apiFetch('/cms/admin/pages');
+export const apiCmsGetPage = (key) => apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}`);
+export const apiCmsPreview = (key) => apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}/preview`);
+export const apiCmsSaveDraft = (key, { content, baseVersion, note }) =>
+  apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}/draft`, { method: 'PUT', body: JSON.stringify({ content, baseVersion, note: note || undefined }) });
+export const apiCmsRevisions = (key) => apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}/revisions`);
+export const apiCmsRevision = (key, id) => apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}/revisions/${encodeURIComponent(id)}`);
+export const apiCmsPublish = (key, revisionId) =>
+  apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}/publish`, { method: 'POST', body: JSON.stringify({ revisionId, confirm: true }) });
+export const apiCmsRestore = (key, revisionId) =>
+  apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}/restore/${encodeURIComponent(revisionId)}`, { method: 'POST' });

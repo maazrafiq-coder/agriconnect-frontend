@@ -1,21 +1,24 @@
 // Inside an order's details: the payment terms that were agreed (frozen on the
-// order) and the seller invoice(s) for it, with the actions each party may take.
+// order) and the seller invoice(s) for it.
 //
-//   seller: issue invoice, confirm / send back a submitted payment, void, replace,
-//           and a separate "your settlement" section (platform fee / net)
-//   buyer : view the invoice (full amount owed), submit a payment reference
+// The ACTIONS on invoices (issue, pay, confirm, void, replace) live in the order's Actions area
+// (see InvoiceActions). This component renders them itself only when `showActions` is true
+// (the default, kept so it still works as a self-contained block); the order list passes
+// showActions={false} and shows the buttons in its Actions column instead.
 //
-// The server is the authority on every transition; the buttons here only mirror it.
+//   seller: sees a separate "your settlement" section (platform fee / net)
+//   buyer : sees the invoice (full amount owed) and the payment reference they submitted
+//
+// The server is the authority on every transition; the buttons only mirror it.
 import { useState } from 'react';
 import { Btn } from '../ui';
-import ConfirmDialog from '../ui/ConfirmDialog';
 import PaymentTermsView from '../PaymentTermsView';
+import InvoiceActions from './InvoiceActions';
+import InvoiceEvidence from './InvoiceEvidence';
+import { stamp } from '../../lib/paymentEvidence';
 import T from '../../theme';
-import {
-  apiIssueInvoice, apiSaleGetInvoice, apiSubmitInvoicePayment, apiSaleConfirmInvoicePayment,
-  apiRejectInvoicePayment, apiVoidInvoice, apiReplaceInvoice,
-} from '../../lib/api';
-import { describeTerms, money } from '../../lib/paymentTerms';
+import { apiSaleGetInvoice } from '../../lib/api';
+import { money } from '../../lib/paymentTerms';
 
 import Icon from '../ui/Icon';
 const INVOICE_STATUS = {
@@ -24,20 +27,14 @@ const INVOICE_STATUS = {
   PAYMENT_CONFIRMED: { label: 'Paid',               bg: '#EAF1EB', c: '#1F5E3F' },
   VOID:              { label: 'Void',               bg: '#F2F5F1', c: '#4C5A52' },
 };
-const ISSUABLE = ['confirmed', 'in_transit', 'delivered', 'completed'];
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-const input = { width: '100%', padding: '9px 12px', border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
 
-export default function OrderTermsAndInvoices({ order, role, invoices = [], onChanged, focusInvoiceId }) {
-  const [dialog, setDialog] = useState(null); // { kind, invoice? }
+export default function OrderTermsAndInvoices({ order, role, invoices = [], onChanged, focusInvoiceId, showActions = true, showTerms = true }) {
   const [pdfError, setPdfError] = useState('');
   const raw = order._raw || {};
-  const orderId = raw.id || order.id;
   const terms = raw.paymentTermsSnapshot || order.terms || null;
   const total = Number(raw.totalAmount || 0);
-  const live = invoices.find(i => i.status !== 'VOID');
   const seller = role === 'seller';
-  const close = () => { setDialog(null); onChanged?.(); };
 
   const openPdf = async (inv) => {
     setPdfError('');
@@ -49,15 +46,16 @@ export default function OrderTermsAndInvoices({ order, role, invoices = [], onCh
   };
 
   return (
-    <div style={{ marginTop: 12, borderTop: `1px solid ${T.border}`, paddingTop: 10 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, marginBottom: 4 }}>Agreed payment terms</div>
-      <div data-testid="order-terms">
-        <PaymentTermsView terms={terms} total={total} />
-        {raw.termsAcceptedAt && <div style={{ color: T.muted, fontSize: 12, marginTop: 4 }}>Accepted {fmtDate(raw.termsAcceptedAt)} · fixed for this order</div>}
-      </div>
-
-      <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, margin: '14px 0 6px' }}>Invoice</div>
-      {invoices.length === 0 && <div style={{ color: T.muted }}>{seller ? 'No invoice issued yet.' : 'The seller has not issued an invoice yet.'}</div>}
+    <div style={showTerms ? { marginTop: 12, borderTop: `1px solid ${T.border}`, paddingTop: 10 } : undefined}>
+      {showTerms && (<>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, marginBottom: 4 }}>Agreed payment terms</div>
+        <div data-testid="order-terms">
+          <PaymentTermsView terms={terms} total={total} />
+          {raw.termsAcceptedAt && <div style={{ color: T.muted, fontSize: 12, marginTop: 4 }}>Accepted {fmtDate(raw.termsAcceptedAt)} · fixed for this order</div>}
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: 0.4, margin: '14px 0 6px' }}>Invoice</div>
+      </>)}
+      {invoices.length === 0 && <div style={{ color: T.muted, fontSize: 13 }}>{seller ? 'No invoice issued yet.' : 'The seller has not issued an invoice yet.'}</div>}
 
       {invoices.map(inv => {
         const st = INVOICE_STATUS[inv.status] || INVOICE_STATUS.ISSUED;
@@ -76,9 +74,20 @@ export default function OrderTermsAndInvoices({ order, role, invoices = [], onCh
 
             {inv.status === 'VOID' && inv.voidReason && <div style={{ color: T.danger, marginTop: 6 }}>Voided: {inv.voidReason}</div>}
             {inv.paymentRejectedNote && inv.status === 'ISSUED' && <div style={{ color: T.danger, marginTop: 6 }}>Payment not received: {inv.paymentRejectedNote}</div>}
-            {inv.paymentReference && ['PAYMENT_SUBMITTED', 'PAYMENT_CONFIRMED'].includes(inv.status) && (
+            {inv.paymentSubmittedAt && ['PAYMENT_SUBMITTED', 'PAYMENT_CONFIRMED'].includes(inv.status) && (
+              <div data-testid="payment-timeline" style={{ marginTop: 6 }}>
+                <div>Buyer submitted payment on <strong>{stamp(inv.paymentSubmittedAt)}</strong>
+                  {inv.paymentReference ? <> — reference <strong>{inv.paymentReference}</strong></> : null}{inv.paymentNote ? ` — ${inv.paymentNote}` : ''}</div>
+                {inv.status === 'PAYMENT_CONFIRMED' && inv.paymentConfirmedAt && (
+                  <div style={{ color: '#1F5E3F', fontWeight: 600 }}>Seller confirmed receipt on {stamp(inv.paymentConfirmedAt)}</div>
+                )}
+                {inv.status === 'PAYMENT_SUBMITTED' && <div style={{ color: T.muted }}>Waiting for the seller to confirm receipt.</div>}
+              </div>
+            )}
+            {!inv.paymentSubmittedAt && inv.paymentReference && ['PAYMENT_SUBMITTED', 'PAYMENT_CONFIRMED'].includes(inv.status) && (
               <div style={{ marginTop: 6 }}>Payment reference: <strong>{inv.paymentReference}</strong>{inv.paymentNote ? ` — ${inv.paymentNote}` : ''}</div>
             )}
+            {isLive && <InvoiceEvidence invoice={inv} role={role} />}
 
             {seller && inv.sellerSettlement && isLive && (
               <div data-testid="seller-settlement" style={{ background: '#F1F6F2', borderRadius: 8, padding: '8px 10px', marginTop: 8 }}>
@@ -90,102 +99,16 @@ export default function OrderTermsAndInvoices({ order, role, invoices = [], onCh
 
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
               {isLive && <Btn variant="ghost" size="sm" onClick={() => openPdf(inv)}><Icon name="document" /> Invoice PDF</Btn>}
-              {!seller && inv.status === 'ISSUED' && <Btn variant="primary" size="sm" onClick={() => setDialog({ kind: 'submit', invoice: inv })}>I've paid — submit payment</Btn>}
-              {seller && inv.status === 'PAYMENT_SUBMITTED' && (
-                <>
-                  <Btn variant="primary" size="sm" onClick={() => setDialog({ kind: 'confirm', invoice: inv })}>Confirm payment received</Btn>
-                  <Btn variant="ghost" size="sm" onClick={() => setDialog({ kind: 'reject', invoice: inv })}>Not received</Btn>
-                </>
-              )}
-              {seller && ['ISSUED', 'PAYMENT_SUBMITTED'].includes(inv.status) && (
-                <>
-                  <Btn variant="ghost" size="sm" onClick={() => setDialog({ kind: 'replace', invoice: inv })}>Replace invoice</Btn>
-                  <Btn variant="ghost" size="sm" onClick={() => setDialog({ kind: 'void', invoice: inv })}>Void</Btn>
-                </>
-              )}
             </div>
           </div>
         );
       })}
       {pdfError && <div role="alert" style={{ color: T.danger, margin: '4px 0' }}><Icon name="warning" /> {pdfError}</div>}
 
-      {seller && !live && ISSUABLE.includes(order.status) && (
-        <Btn variant="primary" size="sm" onClick={() => setDialog({ kind: 'issue' })}>Issue invoice</Btn>
-      )}
-
-      {dialog?.kind === 'issue' && (
-        <ConfirmDialog
-          title="Issue invoice" confirmLabel="Issue invoice" confirmingLabel="Issuing…"
-          rows={[
-            { label: 'Order', value: `${order.product} · ${order.qty}` },
-            { label: 'Buyer owes', value: money(total) },
-            { label: 'Payment terms', value: describeTerms(terms) },
-          ]}
-          consequences={['The buyer is notified and receives a PDF for the full order amount.', 'If something is wrong you can void it and issue a corrected one (a new number).']}
-          onConfirm={() => apiIssueInvoice(orderId)}
-          success={(inv) => ({ title: 'Invoice issued', reference: inv?.invoiceNumber, message: 'The buyer has been notified.', rows: [{ label: 'Amount due', value: money(inv?.orderAmount ?? total) }] })}
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === 'submit' && (
-        <ConfirmDialog
-          title="Submit your payment" confirmLabel="Submit payment" confirmingLabel="Submitting…"
-          description={`You are telling the seller you paid ${money(dialog.invoice.orderAmount)} for ${dialog.invoice.invoiceNumber}. They will check and confirm.`}
-          initialState={{ reference: '', note: '' }}
-          renderFields={(state, set) => (
-            <>
-              <label htmlFor="pay-ref" style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 4 }}>Payment reference *</label>
-              <input id="pay-ref" value={state.reference} onChange={e => set({ reference: e.target.value })} placeholder="Bank transfer / cheque / receipt number" style={{ ...input, marginBottom: 8 }} />
-              <label htmlFor="pay-note" style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 4 }}>Note (optional)</label>
-              <input id="pay-note" value={state.note} onChange={e => set({ note: e.target.value })} style={input} />
-            </>
-          )}
-          validate={(state) => (state.reference.trim().length < 3 ? 'Enter the payment reference (at least 3 characters).' : null)}
-          onConfirm={({ state }) => apiSubmitInvoicePayment(dialog.invoice.id, { reference: state.reference.trim(), note: state.note.trim() || undefined })}
-          success={() => ({ title: 'Payment submitted', message: 'The seller has been asked to confirm they received it.' })}
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === 'confirm' && (
-        <ConfirmDialog
-          title="Confirm payment received" confirmLabel="Confirm payment" confirmingLabel="Confirming…"
-          rows={[{ label: 'Invoice', value: dialog.invoice.invoiceNumber }, { label: 'Amount', value: money(dialog.invoice.orderAmount) }, { label: 'Buyer reference', value: dialog.invoice.paymentReference }]}
-          consequences={['The invoice is marked paid and the order is marked as paid.', 'This cannot be undone.']}
-          onConfirm={() => apiSaleConfirmInvoicePayment(dialog.invoice.id)}
-          success={() => ({ title: 'Payment confirmed', message: 'The buyer has been notified.' })}
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === 'reject' && (
-        <ConfirmDialog
-          title="Payment not received" confirmLabel="Send back to buyer" danger
-          description="The invoice goes back to “awaiting payment” and the buyer sees your reason."
-          reasonLabel="What did you find?" reasonRequired reasonPlaceholder="e.g. Nothing arrived with that reference"
-          validate={(_s, reason) => (reason.length < 5 ? 'Please write at least 5 characters.' : null)}
-          onConfirm={({ reason }) => apiRejectInvoicePayment(dialog.invoice.id, reason)}
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === 'void' && (
-        <ConfirmDialog
-          title="Void invoice" confirmLabel="Void invoice" danger
-          description={`Void ${dialog.invoice.invoiceNumber}? The buyer is notified and can no longer pay it. You can issue a new one afterwards.`}
-          reasonLabel="Reason (the buyer will see it)" reasonRequired
-          validate={(_s, reason) => (reason.length < 5 ? 'Please write at least 5 characters.' : null)}
-          onConfirm={({ reason }) => apiVoidInvoice(dialog.invoice.id, reason)}
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === 'replace' && (
-        <ConfirmDialog
-          title="Replace invoice" confirmLabel="Void & issue new" confirmingLabel="Replacing…"
-          description={`${dialog.invoice.invoiceNumber} is voided and a corrected invoice with a new number is issued straight away.`}
-          reasonLabel="What was wrong with it?" reasonRequired
-          validate={(_s, reason) => (reason.length < 5 ? 'Please write at least 5 characters.' : null)}
-          onConfirm={({ reason }) => apiReplaceInvoice(dialog.invoice.id, reason)}
-          success={(inv) => ({ title: 'Invoice replaced', reference: inv?.invoiceNumber, message: 'The buyer has been notified.' })}
-          onClose={close}
-        />
+      {showActions && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+          <InvoiceActions order={order} role={role} invoices={invoices} onChanged={onChanged} />
+        </div>
       )}
     </div>
   );

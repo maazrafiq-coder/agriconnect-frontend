@@ -10,12 +10,12 @@ import { STATUS_COLORS as SC } from '../components/ui/statusColors';
 import { Card, Btn, StatCard, PortalLayout, StatusBadge, LoadingState, ErrorState, EmptyState, ActionRequired, DataTable } from '../components/ui';
 import ProductCard from '../components/ProductCard';
 import OfferThread from '../components/OfferThread';
-import OrderActions from '../components/OrderActions';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import AcceptRoundDialog from '../components/offers/AcceptRoundDialog';
 import ProposeRoundFlow from '../components/offers/ProposeRoundFlow';
 import NegotiationTimeline from '../components/NegotiationTimeline';
-import OrderTermsAndInvoices from '../components/invoices/OrderTermsAndInvoices';
+import OrdersTable from '../components/orders/OrdersTable';
+import { awaitingPaymentOrderIds, matchesOrderFilter } from '../lib/orderFilters';
 import { currentRound, turnOf } from '../lib/offerRounds';
 import { describeTerms, money } from '../lib/paymentTerms';
 import PortalWarehouseTab from '../components/PortalWarehouseTab';
@@ -39,6 +39,7 @@ export default function BuyerDashboard() {
   const [savedProducts, setSavedProducts] = useState([]);
   const portal = usePortalProfile();
   const [openOrder, setOpenOrder] = useState(null);
+  const [orderFilter, setOrderFilter] = useState('all');
   const [sentOffers, setSentOffers] = useState([]);
   const [activeOffer, setActiveOffer] = useState(null);
   const [offerBusy, setOfferBusy] = useState(null);
@@ -142,13 +143,18 @@ export default function BuyerDashboard() {
   const unpaidInvoices = invoices.filter(i => i.status === 'ISSUED');
   const pendingActions = [
     ...awaitingCounter.map(o => ({ key: 'o' + o.id, icon: 'message', text: `${o.product?.seller?.profile?.fullName || 'The seller'} countered your offer on ${o.product?.name || 'a listing'}`, cta: 'Respond', go: () => setTab('offers') })),
-    ...unpaidInvoices.map(i => ({ key: 'i' + i.id, icon: 'receipt', text: `Invoice${i.invoiceNumber ? ' ' + i.invoiceNumber : ''} is awaiting your payment`, cta: 'View orders', go: () => setTab('orders') })),
+    ...unpaidInvoices.map(i => ({ key: 'i' + i.id, icon: 'receipt', text: `Invoice${i.invoiceNumber ? ' ' + i.invoiceNumber : ''} is awaiting your payment`, cta: 'View orders', go: () => goTab('orders', 'payment') })),
   ];
+  const goTab = (t, filter) => { if (t === 'orders') setOrderFilter(filter || 'all'); setOpenOrder(null); setTab(t); };
+  const payingIds = awaitingPaymentOrderIds(invoices);
+  const paymentsPending = ORDERS.filter(o => matchesOrderFilter(o, 'payment', payingIds)).length;
+  // [label, value, icon, onClick] — every count opens the list it is counting
   const statsCards = [
-    ['Active orders', activeOrderCount, 'checklist'],
-    ['Saved products', savedProducts.length, 'heart'],
-    ['Lab reports', TESTING.filter(t => t.report).length, 'lab'],
-    ['Total ordered', `₨${totalSpent.toLocaleString()}`, 'wallet'],
+    ['Active orders', activeOrderCount, 'checklist', () => goTab('orders', 'active')],
+    ['Payments pending', paymentsPending, 'receipt', () => goTab('orders', 'payment')],
+    ['Saved products', savedProducts.length, 'heart', () => goTab('saved')],
+    ['Lab reports', TESTING.filter(t => t.report).length, 'lab', () => goTab('testing')],
+    ['Total ordered', `₨${totalSpent.toLocaleString()}`, 'wallet', () => goTab('orders', 'all')],
   ];
   const nav = [
     { id: 'overview', label: 'Overview', icon: 'dashboard' },
@@ -173,7 +179,7 @@ export default function BuyerDashboard() {
       {tab === 'overview' && (
         <div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 14, marginBottom: 24 }}>
-            {statsCards.map(([label, val, icon]) => <StatCard key={label} label={label} value={val} icon={icon} />)}
+            {statsCards.map(([label, val, icon, go]) => <StatCard key={label} label={label} value={val} icon={icon} onClick={go} />)}
           </div>
 
           <ActionRequired items={pendingActions} />
@@ -188,7 +194,7 @@ export default function BuyerDashboard() {
                 <div key={o.id} style={{ padding: '10px 0', borderBottom: `1px solid ${T.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{o.product}</div>
-                    <div style={{ fontSize: 12, color: T.muted }}>{o.id} · {o.qty} · {o.value}</div>
+                    <div style={{ fontSize: 12, color: T.muted }}>{o.ref} · {o.qty} · {o.value}</div>
                   </div>
                   <StatusBadge status={o.status} />
                 </div>
@@ -303,46 +309,12 @@ export default function BuyerDashboard() {
 
       {/* ORDERS */}
       {tab === 'orders' && (
-        <Card>
-          <h2 style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 600, color: T.green }}>All Orders</h2>
-          {ordersState === 'loading' && <LoadingState label="Loading orders…" />}
-          {ordersState === 'error' && <ErrorState message="Could not load your orders." onRetry={loadOrders} />}
-          {ordersState === 'ready' && ORDERS.length === 0 && <EmptyState icon="checklist" title="No orders yet" subtitle="Orders you place in the marketplace will appear here." />}
-          {ordersState === 'ready' && ORDERS.length > 0 && (
-            <DataTable
-              ariaLabel="Your orders"
-              rows={ORDERS}
-              rowProps={(o) => ({ 'data-focus-id': o.id })}
-              expandedId={openOrder}
-              renderExpanded={(o) => (
-                <div style={{ fontSize: 13 }}>
-                  {o.timeline?.length ? o.timeline.map((h, i) => (
-                    <div key={i} style={{ padding: '3px 0' }}>
-                      <strong>{(SC[h.status]?.l) || h.status}</strong> · {h.date}{h.note ? ` — ${h.note}` : ''}
-                    </div>
-                  )) : <span style={{ color: T.muted }}>No status history recorded yet.</span>}
-                  <OrderTermsAndInvoices order={o} role="buyer" invoices={invoices.filter(i => i.orderId === o._raw?.id)} onChanged={() => { loadInvoices(); loadOrders(); }} focusInvoiceId={deepLink.focusId} />
-                </div>
-              )}
-              columns={[
-                { key: 'id', header: 'Order', nowrap: true, render: (o) => <span style={{ fontWeight: 600, color: T.green }}>{o.id}</span> },
-                { key: 'product', header: 'Product', render: (o) => (
-                  <span style={{ display: 'inline-block', minWidth: 170 }}><span style={{ fontWeight: 600 }}>{o.product}</span><div style={{ fontSize: 12, color: T.muted }}>Seller: {o.seller}</div>{o.eta && o.eta !== '—' && <div style={{ fontSize: 12, color: T.green, fontWeight: 600 }}>ETA: {o.eta}</div>}</span>
-                ) },
-                { key: 'qty', header: 'Quantity', nowrap: true, render: (o) => o.qty },
-                { key: 'value', header: 'Total', nowrap: true, render: (o) => <strong>{o.value}</strong> },
-                { key: 'date', header: 'Ordered', nowrap: true, render: (o) => o.date },
-                { key: 'status', header: 'Status', render: (o) => <StatusBadge status={o.status} /> },
-                { key: 'actions', header: 'Actions', noLabel: true, align: 'right', render: (o) => (
-                  <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    <OrderActions order={o} role="buyer" onChanged={loadOrders} />
-                    <Btn variant="ghost" size="sm" aria-expanded={openOrder === o.id} onClick={() => setOpenOrder(openOrder === o.id ? null : o.id)}>{openOrder === o.id ? 'Hide details' : 'Details'}</Btn>
-                  </span>
-                ) },
-              ]}
-            />
-          )}
-        </Card>
+        <OrdersTable
+          role="buyer" orders={ORDERS} ordersState={ordersState} loadOrders={loadOrders}
+          invoices={invoices} loadInvoices={loadInvoices} openOrder={openOrder} setOpenOrder={setOpenOrder}
+          filter={orderFilter} setFilter={setOrderFilter} focusInvoiceId={deepLink.params.type === 'invoice' ? deepLink.params.id : undefined}
+          emptySubtitle="Orders you place in the marketplace will appear here."
+        />
       )}
 
       {/* MESSAGES — chat with sellers about your offers */}
@@ -352,6 +324,8 @@ export default function BuyerDashboard() {
         ) : (() => {
           const cur = sentOffers.find(o => o.id === activeOffer) || sentOffers[0];
           return (
+            <>
+            <p style={{ margin: '0 0 10px', fontSize: 12.5, color: T.muted }}>Conversations with sellers about offers. System alerts about orders, payments and your account are under Notifications.</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', border: `1px solid ${T.border}`, borderRadius: 12, overflow: 'hidden' }}>
               <div style={{ borderRight: `1px solid ${T.border}`, background: T.surface }}>
                 <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.border}`, fontWeight: 600, fontSize: 13, color: T.green }}>Your offers</div>
@@ -367,6 +341,7 @@ export default function BuyerDashboard() {
                 <OfferThread key={cur.id} offerId={cur.id} closed={['EXPIRED', 'WITHDRAWN'].includes(cur.status)} />
               </div>
             </div>
+            </>
           );
         })()
       )}

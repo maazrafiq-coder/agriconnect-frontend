@@ -12,7 +12,7 @@ import T from '../../theme';
 // ─── SellerOffersTab ───
 // Negotiation is round-based: the party who did NOT propose the current round
 // may accept it, decline it, or answer with a new round.
-export function SellerOffersTab({ setDeclineModal, OFFERS, offersState, loadOffers, loadOrders, loadListings }) {
+export function SellerOffersTab({ setDeclineModal, OFFERS, offersState, loadOffers, loadOrders, loadListings, filter = 'all', setFilter }) {
   const [accepting, setAccepting] = useState(null);   // adapted offer
   const [countering, setCountering] = useState(null); // adapted offer
   const [withdrawing, setWithdrawing] = useState(null);
@@ -26,7 +26,13 @@ export function SellerOffersTab({ setDeclineModal, OFFERS, offersState, loadOffe
       {offersState === 'loading' && <LoadingState label="Loading offers…" />}
       {offersState === 'error' && <ErrorState message="Could not load offers." onRetry={loadOffers} />}
       {offersState === 'ready' && OFFERS.length === 0 && <p style={{ fontSize: 13, color: T.muted, textAlign: 'center', padding: '20px 0' }}>No offers yet.</p>}
-      {offersState === 'ready' && OFFERS.map(o => {
+      {offersState === 'ready' && setFilter && OFFERS.length > 0 && (
+        <div className="ac-chips" role="group" aria-label="Filter offers">
+          <button type="button" className="ac-chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All ({OFFERS.length})</button>
+          <button type="button" className="ac-chip" aria-pressed={filter === 'pending'} onClick={() => setFilter('pending')}>Awaiting response ({OFFERS.filter(o => o.status === 'pending').length})</button>
+        </div>
+      )}
+      {offersState === 'ready' && OFFERS.filter(o => filter === 'all' || o.status === filter).map(o => {
         const raw = o._raw || {};
         const cur = currentRound(raw);
         const turn = turnOf(raw);

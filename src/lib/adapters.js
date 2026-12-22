@@ -269,24 +269,62 @@ export function adaptOffers(list = []) {
 }
 
 // ─── ORDER ADAPTER ────────────────────────────────────────────────────────────
+const orderDateTime = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+const orderDay = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
+
+// Compact, human-friendly order reference. Uses the order's own number when the API provides
+// one (planned ORD-YYYY-nnnnnn), otherwise the first 8 characters of its id, which is the same
+// short form already printed on invoices and transport documents.
+export function orderReference(o) {
+  if (!o) return '';
+  if (o.orderNumber) return String(o.orderNumber);
+  return o.id ? `#${String(o.id).slice(0, 8).toUpperCase()}` : '';
+}
+
+// Delivery information comes only from real shipment data on the order (never invented).
+function orderDelivery(o) {
+  const t = o.transportRequest;
+  if (!t) return { label: 'Not scheduled', kind: 'none', date: null };
+  if (t.deliveredAt) return { label: `Delivered ${orderDay(t.deliveredAt)}`, kind: 'delivered', date: t.deliveredAt };
+  const when = t.estimatedArrival || t.deliveryDeadline || t.requiredDate;
+  if (when) return { label: `${t.estimatedArrival ? 'ETA' : 'By'} ${orderDay(when)}`, kind: 'expected', date: when };
+  return { label: 'Not scheduled', kind: 'none', date: null };
+}
+
 export function adaptOrder(o) {
   if (!o) return null;
+  const qtyNum = o.quantity ?? o.offer?.quantity;
+  const unit = formatUnit(o.offer?.product?.unit) || '';
+  const totalNum = Number(o.totalAmount);
+  const unitPrice = o.unitPrice != null ? Number(o.unitPrice) : (qtyNum ? totalNum / Number(qtyNum) : null);
   return {
     id:          o.id,
+    ref:         orderReference(o),
     product:     o.offer?.product?.name || '',
-    productUnit: formatUnit(o.offer?.product?.unit) || '',
-    qty:         `${o.quantity ?? o.offer?.quantity} ${formatUnit(o.offer?.product?.unit)}`.trim(),
+    productUnit: unit,
+    qty:         `${qtyNum} ${unit}`.trim(),
+    qtyNum,
+    unit,
+    unitPrice,
+    unitPriceLabel: unitPrice != null ? `₨${Number(unitPrice).toLocaleString()}${unit ? ` / ${unit}` : ''}` : '',
     terms:       o.paymentTermsSnapshot || null,
     seller:      o.seller?.profile?.fullName || '',
     buyer:       o.buyer?.profile?.fullName || '',
+    sellerCity:  o.seller?.profile?.city || '',
+    buyerCity:   o.buyer?.profile?.city || '',
     value:       `₨${Number(o.totalAmount).toLocaleString()}`,
+    totalNum,
     status:      o.status?.toLowerCase(),
     payStatus:   o.paymentStatus?.toLowerCase(),
     date:        o.createdAt?.slice(0, 10),
+    createdAtLabel: orderDateTime(o.createdAt),
+    delivery:    orderDelivery(o),
     timeline:    (o.statusHistory || []).map((h) => ({
       status: h.status?.toLowerCase(),
       note:   h.note || '',
       date:   h.createdAt?.slice(0, 10),
+      at:     h.createdAt,
+      dateTime: orderDateTime(h.createdAt),
     })),
     _raw: o,
   };
@@ -357,6 +395,7 @@ export function toBookingRequest(form) {
     durationDays:     Number(form.duration),
     includeInsurance: form.insurance || false,
     notes:            form.notes || undefined,
+    orderId:          form.orderId || undefined,
   };
 }
 

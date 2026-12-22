@@ -44,4 +44,10 @@ describe('ProductTestRequestFlow', () => {
     await u.click(screen.getByRole('button', { name: 'Send to seller' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('in the future');
   });
+
+  it('explains when no crops are configured instead of showing an empty, unexplained dropdown', async () => {
+    api.apiGetTestOptions.mockResolvedValue({ product: { id: 'p1', name: 'Basmati' }, crops: [], labs: [] });
+    render(<ProductTestRequestFlow product={{ id: 'p1', name: 'Basmati' }} onClose={() => {}} />);
+    expect(await screen.findByText(/No crops are set up for testing yet/)).toBeInTheDocument();
+  });
 });
