@@ -4,6 +4,7 @@ import { inputStyle } from '../ui/formStyles';
 import T from '../../theme';
 import { apiGetTestOptions, apiRequestProductTest } from '../../lib/api';
 import useRequestId from '../../lib/useRequestId';
+import { SampleArrangementFields, NO_ARRANGEMENT, arrangementChosen, arrangementPayload } from './SampleArrangement';
 
 const lbl = { fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 6 };
 // datetime-local needs "YYYY-MM-DDTHH:mm" in local time
@@ -22,10 +23,11 @@ export default function ProductTestRequestFlow({ product, onClose, onDone }) {
   const [when, setWhen] = useState('');
   const [notes, setNotes] = useState('');
   const [share, setShare] = useState(false);
+  const [sample, setSample] = useState(NO_ARRANGEMENT);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(null);
 
-  const sig = JSON.stringify([product.id, cropId, stageId, agencyId, metricIds, location, when, notes, share]);
+  const sig = JSON.stringify([product.id, cropId, stageId, agencyId, metricIds, location, when, notes, share, sample]);
   const requestKey = useRequestId(sig);
 
   useEffect(() => {
@@ -49,14 +51,14 @@ export default function ProductTestRequestFlow({ product, onClose, onDone }) {
   }, [opts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (id) => setMetricIds(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
-  const valid = cropId && agencyId && metricIds.length > 0 && location.trim().length >= 3 && when && new Date(when) > new Date();
+  const valid = cropId && agencyId && metricIds.length > 0 && arrangementChosen(sample) && location.trim().length >= 3 && when && new Date(when) > new Date();
 
   const submit = async () => {
     setBusy(true); setError('');
     try {
       const r = await apiRequestProductTest({
         productId: product.id, cropId, stageId: stageId || undefined, agencyId, metricIds,
-        sampleLocation: location.trim(), preferredDate: new Date(when).toISOString(), notes: notes.trim() || undefined, shareResultsWithSeller: share,
+        sampleLocation: location.trim(), preferredDate: new Date(when).toISOString(), notes: notes.trim() || undefined, shareResultsWithSeller: share, ...arrangementPayload(sample),
       }, requestKey());
       setSent(r); onDone?.(r);
     } catch (e) { setError(e.message || 'Could not send the request'); } finally { setBusy(false); }
@@ -128,6 +130,7 @@ export default function ProductTestRequestFlow({ product, onClose, onDone }) {
         )}
 
         {lab && (<>
+          <SampleArrangementFields value={sample} onChange={setSample} labName={lab.name} labAddress={lab.sampleAddress} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12, marginTop: 16 }}>
             <div><label style={lbl} htmlFor="tr-loc">Proposed sample collection location</label>
               <input id="tr-loc" style={inputStyle} value={location} onChange={e => setLocation(e.target.value)} placeholder="Address or warehouse" /></div>

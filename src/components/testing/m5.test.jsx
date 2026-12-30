@@ -35,6 +35,7 @@ describe('LabBookingFlow (direct request, Milestone 5)', () => {
     render(<LabBookingFlow agency={agency} onClose={() => {}} />);
     expect(screen.queryByText(/Estimated fee/)).toBeNull();
     expect(screen.getByText(/will send you a quotation/)).toBeInTheDocument();
+    await u.click(screen.getByLabelText(/I will arrange it/)); await u.click(screen.getByLabelText(/Self pick-up/));
     await u.click(screen.getByRole('button', { name: /Review/ }));
     expect(screen.getByText(/Quoted by the laboratory/)).toBeInTheDocument();
   });

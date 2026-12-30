@@ -17,6 +17,7 @@ const ForgotPasswordModal = named(() => import('./components/auth/AuthModals'), 
 const MarketplacePage  = lazy(() => import('./pages/MarketplacePage'));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
 const SellerProfilePage = lazy(() => import('./pages/SellerProfilePage'));
+const ProviderProfilePage = lazy(() => import('./pages/ProviderProfilePage'));
 const TestingPage   = named(() => import('./pages/ServicePages'), 'TestingPage');
 const TransportPage = named(() => import('./pages/ServicePages'), 'TransportPage');
 const WarehousePage = lazy(() => import('./pages/WarehousePage'));
@@ -51,6 +52,8 @@ function AppInner() {
         <Route path="/marketplace" element={<MarketplacePage />} />
         <Route path="/product/:id" element={<ProductDetailPage />} />
         <Route path="/seller/:id" element={<SellerProfilePage />} />
+        <Route path="/lab/:id" element={<ProviderProfilePage kind="lab" />} />
+        <Route path="/transporter/:id" element={<ProviderProfilePage kind="transporter" />} />
         <Route path="/testing"     element={<TestingPage />} />
         <Route path="/transport"   element={<TransportPage />} />
         <Route path="/warehouse"   element={<WarehousePage />} />

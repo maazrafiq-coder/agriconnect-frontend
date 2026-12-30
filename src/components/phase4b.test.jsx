@@ -28,6 +28,7 @@ describe('LabBookingFlow', () => {
     expect(screen.queryByText(/pay/i)).toBeNull();
     await user.click(screen.getByLabelText('Aflatoxin')); // untick one service
     await user.type(screen.getByLabelText(/PREFERRED DATE/), '2099-01-05');
+    await user.click(screen.getByLabelText(/I will arrange it/)); await user.click(screen.getByLabelText(/Self pick-up/));
     await user.click(screen.getByRole('button', { name: /Review/ }));
     expect(screen.getByText(/No payment is taken now/)).toBeInTheDocument();
     expect(screen.getByText('Basmati')).toBeInTheDocument();
@@ -43,6 +44,7 @@ describe('LabBookingFlow', () => {
     const user = userEvent.setup();
     apiBookTesting.mockRejectedValue(new Error('boom'));
     render(<LabBookingFlow agency={agency} onClose={() => {}} />);
+    await user.click(screen.getByLabelText(/I will arrange it/)); await user.click(screen.getByLabelText(/Self pick-up/));
     await user.click(screen.getByRole('button', { name: /Review/ }));
     await user.click(screen.getByRole('button', { name: 'Send Test Request' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();

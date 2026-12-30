@@ -1,8 +1,12 @@
 import TestRequestTimeline from '../components/testing/TestRequestTimeline';
 import BuyerQuoteActions from '../components/testing/BuyerQuoteActions';
 import BuyerResults from '../components/testing/BuyerResults';
+import TestRequestDetails from '../components/testing/TestRequestDetails';
+import SampleArrangement from '../components/testing/SampleArrangement';
+import SampleTransport from '../components/testing/SampleTransport';
+import TestReportModal from '../components/testing/TestReportModal';
 import { useState, useEffect } from 'react';
-import { apiGetOrders, apiGetMyTestingRequests, apiGetMyTransportRequests, apiGetTestingReportFile, apiCancelTestRequest, apiGetSavedProducts, apiGetSentOffers, apiAcceptCounter, apiWithdrawOffer, apiSaleGetMyInvoices } from '../lib/api';
+import { apiGetOrders, apiGetMyTestingRequests, apiGetMyTransportRequests, apiCancelTestRequest, apiGetSavedProducts, apiGetSentOffers, apiAcceptCounter, apiWithdrawOffer, apiSaleGetMyInvoices } from '../lib/api';
 import { adaptOrders, adaptProducts, adaptTestingRequests, adaptTransportRequests } from '../lib/adapters';
 import TransportRequestCard from '../components/TransportRequestCard';
 import { useNavigate } from 'react-router-dom';
@@ -36,6 +40,7 @@ export default function BuyerDashboard() {
   const [TRANSPORT, setTRANSPORT] = useState([]);
   const [transportState, setTransportState] = useState('loading');
   const [reportError, setReportError] = useState('');
+  const [reportFor, setReportFor] = useState(null);
   const [savedProducts, setSavedProducts] = useState([]);
   const portal = usePortalProfile();
   const [openOrder, setOpenOrder] = useState(null);
@@ -80,19 +85,6 @@ export default function BuyerDashboard() {
     apiGetMyTransportRequests('requester')
       .then(d => { setTRANSPORT(adaptTransportRequests(Array.isArray(d) ? d : [])); setTransportState('ready'); })
       .catch(() => setTransportState('error'));
-  };
-
-  // Lab report files are private: mint a fresh short-lived link on every click.
-  const openReport = async (t) => {
-    setReportError('');
-    try {
-      if (t.hasReportFile) {
-        const { url } = await apiGetTestingReportFile(t.id);
-        window.open(url, '_blank', 'noopener');
-      } else if (t.reportUrl) {
-        window.open(t.reportUrl, '_blank', 'noopener');
-      }
-    } catch (e) { setReportError(e?.message || 'Could not open the report.'); }
   };
 
   const loadTesting = () => {
@@ -153,7 +145,7 @@ export default function BuyerDashboard() {
     ['Active orders', activeOrderCount, 'checklist', () => goTab('orders', 'active')],
     ['Payments pending', paymentsPending, 'receipt', () => goTab('orders', 'payment')],
     ['Saved products', savedProducts.length, 'heart', () => goTab('saved')],
-    ['Lab reports', TESTING.filter(t => t.report).length, 'lab', () => goTab('testing')],
+    ['Lab reports', TESTING.filter(t => t.reportVersion > 0).length, 'lab', () => goTab('testing')],
     ['Total ordered', `₨${totalSpent.toLocaleString()}`, 'wallet', () => goTab('orders', 'all')],
   ];
   const nav = [
@@ -214,7 +206,7 @@ export default function BuyerDashboard() {
                   </div>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                     <StatusBadge status={t.status} />
-                    {t.report && <span style={{ fontSize: 12 }}><Icon name="document" /></span>}
+                    {t.reportVersion > 0 && <span style={{ fontSize: 12 }}><Icon name="document" /></span>}
                   </div>
                 </div>
               ))}
@@ -361,21 +353,26 @@ export default function BuyerDashboard() {
             <div key={t.id} data-focus-id={t.id}><Card style={{ marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: T.green, marginBottom: 3 }}>{t.id}</div>
+                  <div style={{ fontWeight: 600, fontSize: 13, color: T.green, marginBottom: 3 }}>{t.requestNumber}</div>
                   <div style={{ fontWeight: 600, fontSize: 14 }}>{t.product}</div>
-                  <div style={{ fontSize: 13, color: T.muted }}>{t.agency} · {t.date}</div>
+                  {t.productInfo && <div style={{ fontSize: 13, color: T.muted }}>{t.productInfo}</div>}
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <StatusBadge status={t.status} />
                   {['awaiting_seller','requested','quoted','quote_rejected','quote_expired'].includes(t.status) && <Btn variant="secondary" size="sm" onClick={async () => { try { await apiCancelTestRequest(t.id); loadTesting(); } catch { setReportError('Could not cancel the request.'); } }}>Cancel</Btn>}
-                  {(t.reportUrl || t.hasReportFile) && <Btn variant="secondary" size="sm" onClick={() => openReport(t)}><Icon name="document" /> View Report</Btn>}
+                  {t.reportVersion > 0 && <Btn variant="secondary" size="sm" onClick={() => setReportFor(t)}><Icon name="document" /> View Report</Btn>}
                 </div>
               </div>
+              <TestRequestDetails t={t} />
               {t.metrics.length > 0 && <div style={{ fontSize: 13, marginTop: 6 }}><strong>Tests:</strong> {t.metrics.join(', ')}</div>}
+              <SampleArrangement own {...t.sample} pickup={t.location} deliverTo={t.sample.by === 'REQUESTER' ? t.labAddress || `${t.agency} (address not listed)` : ''} />
+              <SampleTransport viewer="REQUESTER" onOpen={() => goTab('transport')} onChanged={() => { loadTesting(); loadTransport(); }}
+                test={{ id: t.id, ref: t.requestNumber, product: t.productName || '', status: t.status, ...t.sample, preferredId: t.preferredTransporterId, pickup: t.location, deliverTo: t.labAddress, labCity: t.agencyCity, scheduledAt: t.scheduledAt }} />
               {t.awaitingSeller && <div style={{ fontSize: 13, color: T.warnText, marginTop: 4 }}>Waiting for the seller to confirm availability and sample arrangements.</div>}
               {t.sellerRejectReason && <div style={{ fontSize: 13, color: T.dangerText, marginTop: 4 }}>The seller declined: {t.sellerRejectReason}</div>}
               {t.sellerNote && <div style={{ fontSize: 13, color: T.muted, marginTop: 4 }}>Seller note: {t.sellerNote}</div>}
               <BuyerQuoteActions request={t} onChanged={loadTesting} />
+              {t.reportVersion > 1 && <div style={{ fontSize: 13, color: T.warnText, marginTop: 6 }}>The laboratory corrected this report (version {t.reportVersion}). Earlier versions are kept under View Report.</div>}
               <BuyerResults request={t} onChanged={loadTesting} />
               <TestRequestTimeline requestId={t.id} />
             </Card></div>
@@ -400,6 +397,7 @@ export default function BuyerDashboard() {
       {/* WAREHOUSE TAB */}
       {tab === 'warehouse' && <PortalWarehouseTab accent="#8A5A0B" />}
 
+      {reportFor && <TestReportModal request={reportFor} onClose={() => setReportFor(null)} />}
       {acceptingOffer && (
         <AcceptRoundDialog offer={acceptingOffer} role="BUYER" accept={apiAcceptCounter}
           onClose={() => { setAcceptingOffer(null); loadOffers(); loadOrders(); }}

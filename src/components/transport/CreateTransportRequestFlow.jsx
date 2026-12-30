@@ -17,11 +17,21 @@ const vehicleLabel = (v) => (v || '').split('_').map(w => w.charAt(0) + w.slice(
 // provider: adapted transporter ({ id, userId, name, price, _raw.vehicleTypes }); initial: { pickup, delivery }
 // order (optional, Milestone 4): the request is for that order - fields are pre-filled from it (all editable) and
 // the request carries the order id. warehouse (optional): the order's warehouse, offered as the delivery location.
-export default function CreateTransportRequestFlow({ provider, initial = {}, order, warehouse, onClose, onDone, onViewRequests }) {
-  const pre = order ? transportPrefill(order, { warehouse, deliverTo: 'buyer' }) : {};
+// sample (optional): the request carries a lab test's sample ({ id, ref, product, pickup, deliverTo, labCity, scheduledAt }).
+const localDay = (d) => new Date(d).toLocaleDateString('en-CA');
+const samplePrefill = (s) => ({
+  pickup: s.pickup, delivery: s.deliverTo, commodity: s.product, cargo: 'Laboratory sample',
+  // addresses start with a street or building, so the city is asked for instead of being guessed from the first word
+  pickupCity: (s.pickup || '').includes(',') ? s.pickup.split(',').pop().trim() : '', deliveryCity: s.labCity || '',
+  requiredDate: s.scheduledAt && new Date(s.scheduledAt) > new Date() ? localDay(s.scheduledAt) : '',
+});
+
+export default function CreateTransportRequestFlow({ provider, initial = {}, order, sample, warehouse, onClose, onDone, onViewRequests }) {
+  const pre = sample ? samplePrefill(sample) : order ? transportPrefill(order, { warehouse, deliverTo: 'buyer' }) : {};
   const [f, setF] = useState({
     pickup: initial.pickup || pre.pickup || '', delivery: initial.delivery || pre.delivery || '', vehicleType: provider._raw?.vehicleTypes?.[0] || '',
-    requiredDate: '', deliveryDeadline: '', commodity: pre.commodity || '', cargoType: '', cargo: pre.cargo || '', weight: pre.weight || '', specialHandling: '',
+    pickupCity: pre.pickupCity || '', deliveryCity: pre.deliveryCity || '',
+    requiredDate: pre.requiredDate || '', deliveryDeadline: '', commodity: pre.commodity || '', cargoType: '', cargo: pre.cargo || '', weight: pre.weight || '', specialHandling: '',
     contactName: '', contactPhone: '',
   });
   const [deliverTo, setDeliverTo] = useState('buyer');
@@ -34,8 +44,9 @@ export default function CreateTransportRequestFlow({ provider, initial = {}, ord
   const payload = {
     providerId,
     orderId: order ? (order._raw?.id || order.id) : undefined,
-    pickupLocation: f.pickup.trim(), pickupCity: city(f.pickup),
-    deliveryLocation: f.delivery.trim(), deliveryCity: city(f.delivery),
+    testingRequestId: sample?.id,
+    pickupLocation: f.pickup.trim(), pickupCity: sample ? f.pickupCity.trim() : city(f.pickup),
+    deliveryLocation: f.delivery.trim(), deliveryCity: sample ? f.deliveryCity.trim() : city(f.delivery),
     vehicleType: f.vehicleType || undefined,
     requiredDate: f.requiredDate || undefined,
     deliveryDeadline: f.deliveryDeadline || undefined,
@@ -52,6 +63,7 @@ export default function CreateTransportRequestFlow({ provider, initial = {}, ord
 
   const validate = () => {
     if (!f.pickup.trim() || !f.delivery.trim()) return 'Enter both pickup and delivery locations.';
+    if (sample && (!f.pickupCity.trim() || !f.deliveryCity.trim())) return 'Enter the pickup and delivery cities.';
     if (f.weight && !(Number(f.weight) > 0)) return 'Weight must be greater than zero (or leave it empty).';
     if (f.requiredDate && f.deliveryDeadline && f.deliveryDeadline < f.requiredDate) return 'The delivery deadline cannot be before the pickup date.';
     if (f.contactPhone.trim() && !PHONE.test(f.contactPhone.trim())) return 'Enter a valid contact phone number (digits, optional leading +).';
@@ -72,10 +84,17 @@ export default function CreateTransportRequestFlow({ provider, initial = {}, ord
           )}
         </div>
       )}
+      {sample && <div style={{ background: T.surface, borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: 13 }}>For the sample of <strong>{sample.ref}</strong> - details are filled in from the test; change anything that is not right.</div>}
       <div style={grid}>
         {field('pickup', 'PICKUP LOCATION', <input id="ctr-pickup" style={input} value={f.pickup} onChange={set('pickup')} placeholder="e.g. Sheikhupura, Punjab" />)}
         {field('delivery', 'DELIVERY LOCATION', <input id="ctr-delivery" style={input} value={f.delivery} onChange={set('delivery')} placeholder="e.g. Karachi, Sindh" />)}
       </div>
+      {sample && (
+        <div style={grid}>
+          {field('pcity', 'PICKUP CITY', <input id="ctr-pcity" style={input} maxLength={100} value={f.pickupCity} onChange={set('pickupCity')} />)}
+          {field('dcity', 'DELIVERY CITY', <input id="ctr-dcity" style={input} maxLength={100} value={f.deliveryCity} onChange={set('deliveryCity')} />)}
+        </div>
+      )}
       <div style={grid}>
         {field('vehicle', 'VEHICLE TYPE', (
           <select id="ctr-vehicle" style={input} value={f.vehicleType} onChange={set('vehicleType')}>
@@ -108,9 +127,12 @@ export default function CreateTransportRequestFlow({ provider, initial = {}, ord
 
   const rows = [
     ...(order ? [{ label: 'For order', value: order.ref }] : []),
+    ...(sample ? [{ label: 'For test', value: sample.ref }] : []),
     { label: 'Transporter', value: provider.name },
     { label: 'Pickup', value: f.pickup.trim() },
+    ...(sample ? [{ label: 'Pickup city', value: f.pickupCity.trim() }] : []),
     { label: 'Delivery', value: f.delivery.trim() },
+    ...(sample ? [{ label: 'Delivery city', value: f.deliveryCity.trim() }] : []),
     { label: 'Vehicle', value: vehicleLabel(f.vehicleType) },
     { label: 'Pickup date', value: f.requiredDate },
     { label: 'Delivery deadline', value: f.deliveryDeadline },

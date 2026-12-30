@@ -55,6 +55,8 @@ export function resolveNotificationTarget(n, user) {
   if (!route) return null;
 
   const role = user?.role;
+  // A laboratory follows its own transport requests in its portal, not on the buyer page.
+  if (role === 'testing_agency' && route === '/buyer' && tab === 'transport') route = '/testing-portal';
   if (!allowedRoutes(role).has(route)) {
     // e.g. a seller-side link opened by an account without seller access, or an
     // operator link on the wrong account: send them to their own portal.

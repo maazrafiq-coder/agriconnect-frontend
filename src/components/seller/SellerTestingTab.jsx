@@ -4,6 +4,8 @@ import { inputStyle } from '../ui/formStyles';
 import T from '../../theme';
 import { apiSellerGetTestRequests, apiSellerAcceptTest, apiSellerRejectTest, apiGetTestingReportFile } from '../../lib/api';
 import { ResultsTable } from '../testing/BuyerResults';
+import SampleArrangement from '../testing/SampleArrangement';
+import AttachmentPreview from '../ui/AttachmentPreview';
 
 const lbl = { fontSize: 12, fontWeight: 600, color: T.muted, display: 'block', marginBottom: 6 };
 const when = (d) => (d ? new Date(d).toLocaleString('en-PK', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -64,6 +66,7 @@ function RejectModal({ req, onClose, onDone }) {
 export function SellerTestingTab({ onChanged, onLoaded }) {
   const [rows, setRows] = useState([]); const [state, setState] = useState('loading');
   const [accept, setAccept] = useState(null); const [reject, setReject] = useState(null);
+  const [preview, setPreview] = useState(null);
   const load = useCallback(() => {
     setState('loading');
     apiSellerGetTestRequests().then(d => { const list = Array.isArray(d) ? d : []; setRows(list); setState('ready'); onLoaded?.(list.map(x => x.id)); }).catch(() => setState('error'));
@@ -89,13 +92,14 @@ export function SellerTestingTab({ onChanged, onLoaded }) {
           </div>
           <div style={{ fontSize: 13, marginTop: 8 }}><strong>Tests:</strong> {r.metrics.map(m => m.name).join(', ')}</div>
           <div style={{ fontSize: 13 }}><strong>Buyer proposes:</strong> {r.proposed.location} · {when(r.proposed.date)}</div>
+          <SampleArrangement by={r.sampleArrangement?.arrangedBy} method={r.sampleArrangement?.method} transporter={r.sampleArrangement?.transporter} transport={r.sampleTransport} />
           {r.buyerNotes && <div style={{ fontSize: 13, color: T.muted }}>Buyer note: {r.buyerNotes}</div>}
           {r.confirmed && <div style={{ fontSize: 13, color: T.tealText }}>Confirmed: {r.confirmed.location} · {when(r.confirmed.date)}</div>}
           {r.rejectReason && <div style={{ fontSize: 13, color: T.dangerText }}>You declined: {r.rejectReason}</div>}
           {r.results && (
             <div>
-              <ResultsTable rows={r.results.metrics} title="Test results (shared by the buyer)" />
-              {r.results.hasReportFile && <Btn size="sm" variant="secondary" style={{ marginTop: 8 }} onClick={async () => { try { const { url } = await apiGetTestingReportFile(r.id); window.open(url, '_blank', 'noopener'); } catch { /* link unavailable */ } }}>View lab report</Btn>}
+              <ResultsTable rows={r.results.metrics} title={`Test results (shared by the buyer)${r.results.version > 1 ? ' - corrected by the laboratory' : ''}`} />
+              {r.results.hasReportFile && <Btn size="sm" variant="secondary" style={{ marginTop: 8 }} onClick={() => setPreview(r)}>View lab report</Btn>}
             </div>
           )}
           {r.status === 'COMPLETED' && !r.results && <div style={{ fontSize: 13, color: T.muted }}>Test completed. The buyer has not shared the results with you.</div>}
@@ -107,6 +111,7 @@ export function SellerTestingTab({ onChanged, onLoaded }) {
           )}
         </Card></div>
       ))}
+      {preview && <AttachmentPreview load={() => apiGetTestingReportFile(preview.id)} onClose={() => setPreview(null)} />}
       {accept && <AcceptModal req={accept} onClose={() => setAccept(null)} onDone={done} />}
       {reject && <RejectModal req={reject} onClose={() => setReject(null)} onDone={done} />}
     </div>

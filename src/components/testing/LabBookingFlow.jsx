@@ -13,6 +13,7 @@ import T from '../../theme';
 import RequestFlowModal from '../ui/RequestFlowModal';
 import { apiBookTesting } from '../../lib/api';
 import useRequestId from '../../lib/useRequestId';
+import { SampleArrangementFields, NO_ARRANGEMENT, arrangementChosen, arrangementPayload, arrangementText, needsPickup } from './SampleArrangement';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const money = (n) => `₨${Number(n).toLocaleString()}`;
@@ -32,15 +33,19 @@ export default function LabBookingFlow({
   const [productId, setProductId] = useState('');
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
+  const [sample, setSample] = useState(NO_ARRANGEMENT);
+  const [pickup, setPickup] = useState('');
 
   const chosenProduct = product || (products || []).find(p => p.id === productId) || null;
-  const requestKey = useRequestId(JSON.stringify([agency.id, services, chosenProduct?.id, date, notes]));
+  const requestKey = useRequestId(JSON.stringify([agency.id, services, chosenProduct?.id, date, notes, sample, pickup]));
 
   const toggle = (s, on) => setServices(cs => (on ? [...cs, s] : cs.filter(x => x !== s)));
 
   const validate = () => {
     if (services.length === 0) return 'Select at least one service.';
     if (date && date < today()) return 'Choose today or a future date.';
+    if (!arrangementChosen(sample)) return 'Choose who will arrange the sample and how it will travel.';
+    if (needsPickup(sample) && pickup.trim().length < 3) return 'Enter the address the sample will be collected from.';
     return null;
   };
 
@@ -77,6 +82,15 @@ export default function LabBookingFlow({
         </div>
       )}
       <div style={{ marginBottom: 14 }}>
+        <SampleArrangementFields value={sample} onChange={setSample} labName={agency.name} labAddress={agency.sampleAddress} />
+        {needsPickup(sample) && (
+          <div style={{ marginTop: 12 }}>
+            <label htmlFor="labflow-pickup" style={labelStyle}>COLLECT THE SAMPLE FROM</label>
+            <input id="labflow-pickup" maxLength={300} value={pickup} onChange={e => setPickup(e.target.value)} placeholder="Address or warehouse" style={fieldStyle} />
+          </div>
+        )}
+      </div>
+      <div style={{ marginBottom: 14 }}>
         <label htmlFor="labflow-date" style={labelStyle}>PREFERRED DATE (OPTIONAL)</label>
         <input id="labflow-date" type="date" value={date} min={today()} onChange={e => setDate(e.target.value)} style={fieldStyle} />
       </div>
@@ -95,6 +109,9 @@ export default function LabBookingFlow({
     { label: 'Tests', value: services.join(', ') },
     { label: 'Product', value: chosenProduct?.name || 'None selected' },
     { label: 'Preferred date', value: date ? new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not specified - the lab will propose one' },
+    { label: 'Sample', value: arrangementText(sample.by, sample.method, true) },
+    { label: 'Preferred transporter', value: sample.transporterName ? `${sample.transporterName} (not booked)` : undefined },
+    { label: 'Collect from', value: needsPickup(sample) ? pickup.trim() : undefined },
     { label: 'Price', value: 'Quoted by the laboratory after you send this request', accent: true },
     notes.trim() ? { label: 'Notes', value: notes.trim() } : null,
   ];
@@ -105,6 +122,8 @@ export default function LabBookingFlow({
     servicesRequested: services,
     scheduledDate: date || undefined,
     notes: notes.trim() || undefined,
+    sampleLocation: needsPickup(sample) ? pickup.trim() : undefined,
+    ...arrangementPayload(sample),
   }, requestKey());
 
   return (
@@ -135,7 +154,7 @@ export default function LabBookingFlow({
         status: 'Requested - awaiting the lab',
         nextSteps: [
           'The lab reviews the request and sends you a quotation (price, validity).',
-          'Approve the quotation in the Testing tab of your dashboard; the lab then arranges the sample.',
+          'Approve the quotation in the Testing tab of your dashboard; the sample is then collected or delivered as you chose.',
           'When the report is ready you can download it there.',
         ],
       })}

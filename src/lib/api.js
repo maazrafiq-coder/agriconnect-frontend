@@ -769,6 +769,14 @@ export async function apiUpdateMyAgency(data) {
 }
 
 // ─── TRANSPORT ─────────────────────────────────────────────────────────────────
+// Public pages; the id is the account (user) id.
+export async function apiGetAgencyProfile(userId) {
+  return apiFetch(`/testing/agencies/${encodeURIComponent(userId)}`);
+}
+export async function apiGetTransporterProfile(userId) {
+  return apiFetch(`/transport/providers/${encodeURIComponent(userId)}`);
+}
+
 export async function apiGetTransporters(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v))
@@ -1246,6 +1254,16 @@ export async function apiUploadTestingReportFile(requestId, file) {
   if (!res.ok) throw new Error(data?.error?.message || (Array.isArray(data?.message) ? data.message[0] : data?.message) || `Upload failed (${res.status})`);
   return data;
 }
+// Every submitted version of a report, newest first. Versions are permanent; a correction adds one.
+export const apiGetTestReports = (id) => apiFetch(`/testing/requests/${id}/reports`);
+export const apiGetTestReportVersionFile = (id, version) => apiFetch(`/testing/requests/${id}/reports/${version}/file`);
+export const apiCorrectTestReport = (id, data, file) => {
+  const body = new FormData();
+  body.append('data', JSON.stringify(data));
+  if (file) body.append('file', file);
+  return apiFetch(`/testing/lab/requests/${id}/report/corrections`, { method: 'POST', body });
+};
+// The latest report file (the only one a seller can open, once the buyer shares the results)
 export async function apiGetTestingReportFile(requestId) {
   return apiFetch(`/testing/requests/${requestId}/report-file`);
 }
@@ -1307,8 +1325,9 @@ export const apiSellerRejectTest = (id, reason) => apiFetch(`/testing/seller/req
 export const apiLabQuoteDraft = (id) => apiFetch(`/testing/lab/requests/${id}/quote-draft`);
 export const apiLabSendQuote = (id, data) => apiFetch(`/testing/lab/requests/${id}/quote`, { method: 'POST', body: JSON.stringify(data) });
 export const apiLabDeclineTest = (id, reason) => apiFetch(`/testing/lab/requests/${id}/decline`, { method: 'POST', body: JSON.stringify({ reason }) });
-export const apiApproveTestQuote = (id, note) => apiFetch(`/testing/requests/${id}/quote/approve`, { method: 'POST', body: JSON.stringify({ note }) });
-export const apiRejectTestQuote = (id, reason) => apiFetch(`/testing/requests/${id}/quote/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
+// quoteId = the version on screen; the server answers 409 when the laboratory has sent a newer one
+export const apiApproveTestQuote = (id, quoteId, note) => apiFetch(`/testing/requests/${id}/quote/approve`, { method: 'POST', body: JSON.stringify({ quoteId, note }) });
+export const apiRejectTestQuote = (id, quoteId, reason) => apiFetch(`/testing/requests/${id}/quote/reject`, { method: 'POST', body: JSON.stringify({ quoteId, reason }) });
 export const apiGetTestQuotes = (id) => apiFetch(`/testing/requests/${id}/quotes`);
 
 // ─── LAB RESULTS + SHARING (Milestone 4B) ─────────────────────────────────────

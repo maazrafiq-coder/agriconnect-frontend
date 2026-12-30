@@ -63,6 +63,7 @@ export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged 
             {r.requiredDate ? ` · Needed by ${r.requiredDate}` : ''}
             {r.cargo ? ` · ${r.cargo}` : ''}{r.weight ? ` · ${r.weight} t` : ''}
           </div>
+          {r.sampleTest && <div data-testid="sample-test" style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>Laboratory sample {r.sampleTest.requestNumber}{r.sampleTest.product ? ` · ${r.sampleTest.product}` : ''}{r.sampleTest.laboratory ? ` · for ${r.sampleTest.laboratory}` : ''}</div>}
           {r.orderRef && <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>Marketplace order {r.orderRef}{r.orderProduct ? ` · ${r.orderProduct}` : ''}</div>}
         </div>
         <StatusPill status={r.status} />
@@ -71,7 +72,7 @@ export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged 
       {/* ── price on the table ── */}
       {r.status === 'REQUESTED' && (
         <div style={{ marginTop: 10, fontSize: 13, color: T.muted }}>
-          {requester ? (r.provider ? 'Waiting for the transporter to send a quote.' : 'Send this request to a transporter from the Transport page.') : 'This customer is waiting for your quote.'}
+          {requester ? (r.provider ? 'Waiting for the transporter to send a quote.' : r.sampleTest ? 'The transporter declined. Choose another one from the test request.' : 'Send this request to a transporter from the Transport page.') : 'This customer is waiting for your quote.'}
         </div>
       )}
       {r.status === 'QUOTED' && cur && (

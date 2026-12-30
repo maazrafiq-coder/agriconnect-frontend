@@ -26,9 +26,11 @@ describe('ProductTestRequestFlow', () => {
     await u.click(screen.getByLabelText(/Moisture/));
     await u.type(screen.getByLabelText(/Proposed sample collection location/), 'Godown 4, Gujranwala');
     await u.type(screen.getByLabelText(/Preferred date and time/), '2099-01-01T10:00');
+    expect(send).toBeDisabled(); // the sample arrangement must be chosen
+    await u.click(screen.getByLabelText(/I will arrange it/)); await u.click(screen.getByLabelText(/Self pick-up/));
     await u.click(send);
     await waitFor(() => expect(api.apiRequestProductTest).toHaveBeenCalledWith(
-      expect.objectContaining({ productId: 'p1', cropId: 'c1', agencyId: 'lab1', metricIds: ['m1'], sampleLocation: 'Godown 4, Gujranwala' }), expect.any(String)));
+      expect.objectContaining({ productId: 'p1', cropId: 'c1', agencyId: 'lab1', metricIds: ['m1'], sampleLocation: 'Godown 4, Gujranwala', sampleArrangedBy: 'REQUESTER', sampleMethod: 'SELF' }), expect.any(String)));
     expect(await screen.findByText(/sent to the seller/)).toBeInTheDocument();
     expect(screen.getByText('TST-2026-000001')).toBeInTheDocument();
   });
@@ -41,6 +43,7 @@ describe('ProductTestRequestFlow', () => {
     await u.click(screen.getByLabelText(/Moisture/));
     await u.type(screen.getByLabelText(/Proposed sample collection location/), 'Godown');
     await u.type(screen.getByLabelText(/Preferred date and time/), '2099-01-01T10:00');
+    await u.click(screen.getByLabelText(/I will arrange it/)); await u.click(screen.getByLabelText(/Self pick-up/));
     await u.click(screen.getByRole('button', { name: 'Send to seller' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('in the future');
   });

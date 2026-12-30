@@ -350,6 +350,7 @@ export function adaptAgency(a) {
     accred:      a.accreditations || [],
     services:    a.services || [],
     isVerified:  a.isVerified,
+    sampleAddress: a.sampleAddress || '',
     _raw: a,
   };
 }
@@ -465,9 +466,15 @@ export function adaptTestingRequest(t) {
   if (!t) return null;
   return {
     id:         t.id,
+    requestNumber: t.requestNumber || '',
+    reportVersion: t.status === 'COMPLETED' ? t.reports?.[0]?.version || 1 : 0, // 0 = nothing submitted yet
     agency:     t.agency?.name || t.agency?.user?.profile?.fullName || 'Testing Agency',
     agencyCity: t.agency?.city || '',
-    product:    t._product?.name || t.productSnapshot?.name || t.productId || 'Product',
+    product:    t._product?.name || t.productSnapshot?.name || 'No listing linked',
+    productInfo: [t.productSnapshot?.variety, t.productSnapshot?.category, t.productSnapshot?.listedQuantity ? `${Number(t.productSnapshot.listedQuantity).toLocaleString()} ${t.productSnapshot.unit || ''}`.trim() : ''].filter(Boolean).join(' · '),
+    // an older backend sends no `parties`: names still show, without links
+    parties:    t.parties || { seller: t.sellerId ? { name: 'Seller', profileId: null } : null, laboratory: { name: t.agency?.name || 'Testing Agency', profileId: null }, transporter: null },
+    requestedAt: t.createdAt || null,
     services:   t.servicesRequested || [],
     status:     t.status?.toLowerCase(),
     report:     !!t.reportUrl,
@@ -490,6 +497,9 @@ export function adaptTestingRequest(t) {
     shareResultsWithSeller: !!t.shareResultsWithSeller,
     hasSeller:      !!t.sellerId,
     location:       t.sampleLocation || '',
+    sample:         { by: t.sampleArrangedBy || null, method: t.sampleMethod || null, transporter: t.sampleTransporter?.companyName || '', transport: t.sampleTransport || null },
+    preferredTransporterId: t.sampleTransporter?.userId || null,
+    labAddress:     t.agency?.sampleAddress || '',
     scheduledAt:    t.scheduledDate || null,
     date:       t.scheduledDate?.slice(0, 10) || t.createdAt?.slice(0, 10) || '',
     _raw: t,
@@ -530,6 +540,7 @@ export function adaptTransportRequest(r) {
     // Phase 3
     requestRef:   r.requestRef || r.requestNumber || '',
     orderRef:     r.orderRef || r.order?.ref || '',
+    sampleTest:   r.sampleTest || null, // the lab test whose sample this shipment carries
     // Phase 4: the transport order number (TRO-) is distinct from the request ref (TRQ-) and the marketplace orderRef
     transportOrderRef: r.transportOrderRef || r.orderNumber || '',
     paymentTermsSnapshot: r.paymentTermsSnapshot || null,
