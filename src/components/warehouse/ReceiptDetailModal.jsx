@@ -46,6 +46,13 @@ export const ReceiptDetailModal = ({ receipt:r, onClose, onPlaceLien, onBuyInsur
       <InfoRow label="Depositor" value={r.owner}/>
     </div>
 
+    {/* Goods held under eLoan have no lien record of the old kind */}
+    {r.status==='lien' && !['active','pending'].includes(r.lien?.status) && (
+      <div style={{background:'#FBF4E3',border:`1px solid #E6D3A0`,borderRadius:10,padding:14,marginBottom:16,fontSize:13}}>
+        <Icon name="bank" /> These goods are on hold for a bank loan. You can sell or collect them after the bank releases them. <a href="/seller?tab=loans">See my loans</a>
+      </div>
+    )}
+
     {/* Lien info */}
     {r.lien && (
       <div style={{background:'#FBF4E3',border:`1px solid #E6D3A0`,borderRadius:10,padding:14,marginBottom:16}}>

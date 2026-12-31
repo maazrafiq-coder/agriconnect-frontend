@@ -12,11 +12,12 @@ import { SELLER_ROLES, portalPathForRole } from './roles';
 
 // Pages a signed-in person can legitimately open, by role.
 function allowedRoutes(role) {
-  const r = new Set(['/account', '/buyer', '/warehouse', '/marketplace', '/testing', '/transport']);
+  const r = new Set(['/account', '/buyer', '/warehouse', '/marketplace', '/testing', '/transport', '/loans']);
   if (SELLER_ROLES.includes(role)) r.add('/seller');
   if (role === 'warehouse') r.add('/warehouse-portal');
   if (role === 'testing_agency') r.add('/testing-portal');
   if (role === 'transporter') r.add('/transport-portal');
+  if (role === 'bank') r.add('/bank-portal');
   if (role === 'admin' || role === 'moderator') r.add('/admin');
   return r;
 }
@@ -69,7 +70,7 @@ export function resolveNotificationTarget(n, user) {
 // Which tab shows each kind of record, when the URL names a record but no tab.
 const TYPE_TAB = {
   offer: 'offers', order: 'orders', invoice: 'orders', transport: 'transport', testing: 'testing',
-  listing: 'listings', booking: 'bookings', receipt: 'receipts', gateout: 'gateout',
+  listing: 'listings', booking: 'bookings', receipt: 'receipts', gateout: 'gateout', loan: 'loans',
 };
 
 // Reads ?tab=&type=&id= for a page.

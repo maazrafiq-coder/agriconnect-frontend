@@ -108,7 +108,7 @@ export const Tabs = ({ tabs, active, onChange, color = T.green }) => {
     requestAnimationFrame(() => list.querySelectorAll('[role="tab"]')[next]?.focus());
   };
   return (
-    <div role="tablist" onKeyDown={onKeyDown} style={{ display: 'flex', gap: 4, borderBottom: `1px solid ${T.border}`, marginBottom: 24, overflowX: 'auto' }}>
+    <div role="tablist" onKeyDown={onKeyDown} style={{ display: 'flex', gap: 4, borderBottom: `1px solid ${T.border}`, marginBottom: 24, overflowX: 'auto', overflowY: 'hidden' }}>
       {tabs.map(([id, label]) => (
         <button
           key={id}

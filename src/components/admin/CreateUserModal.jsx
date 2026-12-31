@@ -16,7 +16,7 @@ export function CreateUserModal({ onClose, onCreated }) {
   const [loading, setLoading] = useState(false);
   const [reviewing, setReviewing] = useState(false);
 
-  const ROLES = ['FARMER', 'TRADER', 'MILLER', 'EXPORTER', 'BUYER', 'TRANSPORTER', 'WAREHOUSE', 'TESTING_AGENCY', 'ADMIN', 'MODERATOR'];
+  const ROLES = ['FARMER', 'TRADER', 'MILLER', 'EXPORTER', 'BUYER', 'TRANSPORTER', 'WAREHOUSE', 'TESTING_AGENCY', 'BANK', 'ADMIN', 'MODERATOR'];
 
   const goReview = () => {
     if (!fullName || (!phone && !email)) {

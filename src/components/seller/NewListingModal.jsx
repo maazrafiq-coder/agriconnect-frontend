@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { apiCreateProduct, apiUpdateProduct, apiGetCategories, apiGetCities, apiGetUnits, apiGetQualityCrops, apiUploadProductMedia, apiDeleteProductMedia, apiSetProductMediaPrimary, resolveMediaUrl } from '../../lib/api';
+import { apiCreateProduct, apiGetMyReceipts, apiUpdateProduct, apiGetCategories, apiGetCities, apiGetUnits, apiGetQualityCrops, apiUploadProductMedia, apiDeleteProductMedia, apiSetProductMediaPrimary, resolveMediaUrl } from '../../lib/api';
 import ListingPhotos from './ListingPhotos';
 import { formatUnit, perUnit, qtyWithUnit } from '../../lib/units';
 import RequestFlowModal from '../ui/RequestFlowModal';
@@ -54,7 +54,7 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
   } : {
     category: 'rice', name: '', description: '', quantity: '', unit: '40kg bags',
     askingPrice: '', minOrderQty: '', locationCity: '', locationProvince: 'Punjab',
-    harvestDate: '', packagingType: '', deliveryTerms: '', stageName: '',
+    harvestDate: '', packagingType: '', deliveryTerms: '', stageName: '', receiptId: '',
     // Rice-specific (optional, only sent if category is RICE)
     stage: 'MILLED_WHITE', variety: '', moisturePct: '', grainLengthMm: '', brokenPct: '', purityPct: '',
     grainWidthMm: '', whitenessIndex: '', chalkinessPct: '', millingYieldPct: '',
@@ -68,6 +68,11 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
     { slug: 'pulses', name: 'Pulses', icon: 'leaf' }, { slug: 'oil-seeds', name: 'Oil Seeds', icon: 'droplet' },
   ]); // instant fallback; replaced once the real admin-managed list loads
   const [cities, setCities] = useState([]);
+  // Goods in an AgriConnect warehouse can be tied to their receipt, so the same stock is not listed twice.
+  const [receipts, setReceipts] = useState([]);
+  useEffect(() => {
+    if (!editing) apiGetMyReceipts().then(r => setReceipts((Array.isArray(r) ? r : []).filter(x => x.status === 'ACTIVE'))).catch(() => setReceipts([]));
+  }, [editing]);
   const [units, setUnits] = useState([]);
   // Photos: existing server photos (editing) + newly chosen files. First = cover.
   const [photos, setPhotos] = useState(() => (raw?.media || [])
@@ -121,7 +126,7 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
   };
 
   const buildPayload = () => ({
-    ...(!editing && { category: form.category, unit: form.unit }), // fixed once created
+    ...(!editing && { category: form.category, unit: form.unit, receiptId: form.receiptId || undefined }), // fixed once created
     name: form.name,
     description: form.description || undefined,
     quantity: Number(form.quantity),
@@ -201,6 +206,7 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
         <div>Minimum Order: {qtyWithUnit(form.minOrderQty, form.unit) || form.minOrderQty}</div>
         <div style={{ color: T.muted }}>{photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'} (${photos.filter(x => x.kind === 'new').length} to upload)` : 'No photos'}</div>
         <div style={{ color: T.muted }}>{form.locationCity}, {form.locationProvince}</div>
+        {form.receiptId && <div>Warehouse receipt: {receipts.find(r => r.id === form.receiptId)?.receiptNumber}</div>}
       </div>
       {photos.length > 0 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -233,6 +239,16 @@ export function NewListingModal({ onClose, onCreated, listing, onSaved }) {
           <input id="newlistingmodal-f2" value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. 1121 Basmati — Milled White" style={inputStyle} />
         </div>
       </div>
+
+      {receipts.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <label htmlFor="newlistingmodal-receipt" style={labelStyle}>STORED IN A WAREHOUSE? (OPTIONAL)</label>
+          <select id="newlistingmodal-receipt" value={form.receiptId} onChange={e => set('receiptId', e.target.value)} style={inputStyle}>
+            <option value="">No, or not on AgriConnect</option>
+            {receipts.map(r => <option key={r.id} value={r.id}>{r.receiptNumber}: {r.quantityTons} tons of {r.commodity}{r.warehouse?.name ? `, ${r.warehouse.name}` : ''}</option>)}
+          </select>
+        </div>
+      )}
 
       <div style={{ marginBottom: 12 }}>
         <label htmlFor="newlistingmodal-f3" style={labelStyle}>DESCRIPTION</label>

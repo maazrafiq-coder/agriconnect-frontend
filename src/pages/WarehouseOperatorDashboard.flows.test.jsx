@@ -46,16 +46,17 @@ describe('Warehouse operator: review-and-confirm flows', () => {
     expect(screen.getByText(/INV-2026-000001/)).toBeInTheDocument();
   });
 
-  it('bank clearance requires a reference, then confirms with a success screen', async () => {
+  it('bank clearance requires a reference, then is sent to AgriConnect for checking and does not claim the goods are free', async () => {
     const user = userEvent.setup();
     mount();
-    await user.click(await screen.findByRole('button', { name: 'Record bank clearance' }));
-    await user.click(screen.getByRole('button', { name: 'Record clearance' }));
+    await user.click(await screen.findByRole('button', { name: 'Report bank clearance' }));
+    await user.click(screen.getByRole('button', { name: 'Send for checking' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/release letter or reference/i);
     expect(api.apiReleaseLien).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText(/release letter/i), 'HBL-REL-9');
-    await user.click(screen.getByRole('button', { name: 'Record clearance' }));
+    await user.click(screen.getByRole('button', { name: 'Send for checking' }));
     await waitFor(() => expect(api.apiReleaseLien).toHaveBeenCalledWith('lien1', 'HBL-REL-9'));
-    expect(await screen.findByText('Bank clearance recorded')).toBeInTheDocument();
+    expect(await screen.findByText('Sent for checking')).toBeInTheDocument();
+    expect(screen.getByText(/stay on hold until AgriConnect/)).toBeInTheDocument();
   });
 });

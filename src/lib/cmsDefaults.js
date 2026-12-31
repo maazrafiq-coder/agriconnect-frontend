@@ -48,7 +48,9 @@ export const CMS_DEFAULTS = {
     "services.transport.label": "Transport",
     "services.transport.desc": "Request and track shipments",
     "services.warehouse.label": "Warehousing",
-    "services.warehouse.desc": "Storage and digital receipts"
+    "services.warehouse.desc": "Storage and digital receipts",
+    "services.loans.label": "eLoan",
+    "services.loans.desc": "Bank loans against stored goods"
   },
   "footer": {
     "tagline": "Pakistan's agricultural commodities marketplace for buyers, millers, traders and exporters.",

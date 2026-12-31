@@ -28,6 +28,8 @@ const AccountPage     = lazy(() => import('./pages/AccountPage'));
 const WarehouseOperatorDashboard = lazy(() => import('./pages/WarehouseOperatorDashboard'));
 const TestingAgencyDashboard     = lazy(() => import('./pages/TestingAgencyDashboard'));
 const TransportProviderDashboard = lazy(() => import('./pages/TransportProviderDashboard'));
+const LoansPage = lazy(() => import('./pages/LoansPage'));
+const BankPortal = lazy(() => import('./pages/BankPortal'));
 const TrackingPage = lazy(() => import('./pages/TrackingPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const HelpPage     = named(() => import('./pages/InfoPages'), 'HelpPage');
@@ -57,6 +59,7 @@ function AppInner() {
         <Route path="/testing"     element={<TestingPage />} />
         <Route path="/transport"   element={<TransportPage />} />
         <Route path="/warehouse"   element={<WarehousePage />} />
+        <Route path="/loans"       element={<LoansPage />} />
         <Route path="/seller"      element={<ProtectedRoute requireSeller><SellerDashboard /></ProtectedRoute>} />
         <Route path="/buyer"       element={<ProtectedRoute><BuyerDashboard /></ProtectedRoute>} />
         <Route path="/admin"       element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
@@ -64,6 +67,7 @@ function AppInner() {
         <Route path="/warehouse-portal" element={<ProtectedRoute requireRole="warehouse"><WarehouseOperatorDashboard /></ProtectedRoute>} />
         <Route path="/testing-portal"   element={<ProtectedRoute requireRole="testing_agency"><TestingAgencyDashboard /></ProtectedRoute>} />
         <Route path="/transport-portal" element={<ProtectedRoute requireRole="transporter"><TransportProviderDashboard /></ProtectedRoute>} />
+        <Route path="/bank-portal"      element={<ProtectedRoute requireRole="bank"><BankPortal /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
         <Route path="/help"        element={<HelpPage />} />
         <Route path="/disputes"    element={<DisputesPage />} />

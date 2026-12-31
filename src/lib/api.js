@@ -1376,3 +1376,80 @@ export async function apiUploadPaymentProof(kind, invoiceId, files) {
 export async function apiGetPaymentProofs(kind, invoiceId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}`); }
 export async function apiGetPaymentProofUrl(kind, invoiceId, proofId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}/${proofId}/url`); }
 export async function apiRemovePaymentProof(kind, invoiceId, proofId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}/${proofId}`, { method: 'DELETE' }); }
+
+// ─── eLOAN ────────────────────────────────────────────────────────────────────
+// The bank lends and is repaid outside AgriConnect; these calls only record what happened.
+function form(fields, file) {
+  const fd = new FormData();
+  Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') fd.append(k, v); });
+  if (file) fd.append('file', file);
+  return fd;
+}
+// borrower
+export async function apiGetLoanProducts() { return apiFetch('/loans/products'); }
+export async function apiGetMyLoans() { return apiFetch('/loans/my'); }
+export async function apiCheckLoanEligibility(productId, receiptId) { return send('/loans/eligibility', 'POST', { productId, receiptId }); }
+export async function apiCreateLoanApplication(data, key) { return apiFetch('/loans/applications', { method: 'POST', headers: idem(key), body: JSON.stringify(data) }); }
+export async function apiUpdateLoanApplication(id, data) { return send(`/loans/applications/${id}`, 'PUT', data); }
+export async function apiGetLoanApplication(id) { return apiFetch(`/loans/applications/${id}`); }
+export async function apiSubmitLoanApplication(id) { return send(`/loans/applications/${id}/submit`, 'POST', { declaration: true, kycConsent: true }); }
+export async function apiWithdrawLoanApplication(id) { return send(`/loans/applications/${id}/withdraw`, 'POST', {}); }
+export async function apiRespondLoanApplication(id, note) { return send(`/loans/applications/${id}/respond`, 'POST', { note }); }
+export async function apiAcceptLoanAgreement(id, agreementDocumentId) { return send(`/loans/applications/${id}/accept`, 'POST', { agreementDocumentId, accept: true }); }
+export async function apiAddLoanDocument(id, label, file) { return apiFetch(`/loans/applications/${id}/documents`, { method: 'POST', body: form({ label }, file) }); }
+export async function apiRemoveLoanDocument(id, docId) { return apiFetch(`/loans/applications/${id}/documents/${docId}`, { method: 'DELETE' }); }
+export async function apiGetLoanDocumentUrl(id, docId) { return apiFetch(`/loans/applications/${id}/documents/${docId}/url`); }
+export async function apiGetLoan(id) { return apiFetch(`/loans/${id}`); }
+export async function apiConfirmLoanReceived(id) { return send(`/loans/${id}/confirm-receipt`, 'POST', {}); }
+export async function apiReportLoanPayment(id, data, file, key) { return apiFetch(`/loans/${id}/payments`, { method: 'POST', headers: idem(key), body: form(data, file) }); }
+export async function apiRaiseLoanDispute(id, data) { return send(`/loans/${id}/disputes`, 'POST', data); }
+export async function apiGetLoanStatementUrl(id) { return apiFetch(`/loans/${id}/statement`); }
+// institution (bank profile, licence documents, staff)
+export async function apiGetMyInstitution() { return apiFetch('/institutions/my'); }
+export async function apiCreateInstitution(data) { return send('/institutions/my', 'POST', data); }
+export async function apiUpdateInstitution(data) { return send('/institutions/my', 'PUT', data); }
+export async function apiSubmitInstitution() { return send('/institutions/my/submit', 'POST', {}); }
+export async function apiAddInstitutionDocument(data, file) { return apiFetch('/institutions/my/documents', { method: 'POST', body: form(data, file) }); }
+export async function apiRemoveInstitutionDocument(id) { return apiFetch(`/institutions/my/documents/${id}`, { method: 'DELETE' }); }
+export async function apiGetInstitutionDocumentUrl(id) { return apiFetch(`/institutions/documents/${id}/url`); }
+export async function apiAddInstitutionMember(identifier, memberRole) { return send('/institutions/my/members', 'POST', { identifier, memberRole }); }
+export async function apiUpdateInstitutionMember(id, data) { return send(`/institutions/my/members/${id}`, 'PATCH', data); }
+// bank
+export async function apiBankCommodities() { return apiFetch('/bank/commodities'); }
+export async function apiBankProducts() { return apiFetch('/bank/products'); }
+export async function apiBankSaveProduct(data, id) { return send(id ? `/bank/products/${id}` : '/bank/products', id ? 'PUT' : 'POST', data); }
+export async function apiBankProductStatus(id, status) { return send(`/bank/products/${id}/status`, 'PATCH', { status }); }
+export async function apiBankApplications() { return apiFetch('/bank/applications'); }
+export async function apiBankApplication(id) { return apiFetch(`/bank/applications/${id}`); }
+export async function apiBankApplicationKyc(id) { return apiFetch(`/bank/applications/${id}/kyc`); }
+export async function apiBankKycDocumentUrl(id, docId) { return apiFetch(`/bank/applications/${id}/kyc/${docId}/url`); }
+// action = review | request-info | approve | reject
+export async function apiBankApplicationAction(id, action, data = {}) { return send(`/bank/applications/${id}/${action}`, 'POST', data); }
+export async function apiBankAddDocument(id, data, file) { return apiFetch(`/bank/applications/${id}/documents`, { method: 'POST', body: form(data, file) }); }
+export async function apiBankLoans() { return apiFetch('/bank/loans'); }
+export async function apiBankLoan(id) { return apiFetch(`/bank/loans/${id}`); }
+export async function apiBankDraftSchedule(id, date) { return apiFetch(`/bank/loans/${id}/draft-schedule?date=${encodeURIComponent(date)}`); }
+// action = disbursement | disbursement/confirm | cancel | charges | waivers | default | default/clear | partial-release | settlement | settlement/confirm | disputes
+export async function apiBankLoanAction(id, action, data = {}) { return send(`/bank/loans/${id}/${action}`, 'POST', data); }
+export async function apiBankRecordPayment(id, data, file, key) { return apiFetch(`/bank/loans/${id}/payments`, { method: 'POST', headers: idem(key), body: form(data, file) }); }
+export async function apiBankPaymentAction(id, paymentId, action, data = {}) { return send(`/bank/loans/${id}/payments/${paymentId}/${action}`, 'POST', data); }
+// warehouse: goods pledged to a bank
+export async function apiGetWarehousePledges() { return apiFetch('/warehouse-pledges'); }
+export async function apiConfirmPledge(id) { return send(`/warehouse-pledges/${id}/acknowledge`, 'POST', {}); }
+export async function apiConfirmPledgeRelease(id, releaseId) { return send(`/warehouse-pledges/${id}/releases/${releaseId}/acknowledge`, 'POST', {}); }
+export async function apiReportPledgeProblem(id, data) { return send(`/warehouse-pledges/${id}/problem`, 'POST', data); }
+export async function apiSetReceiptEwr(receiptId, externalEwrNumber) { return send(`/warehouse-pledges/receipts/${receiptId}/ewr`, 'PUT', { externalEwrNumber }); }
+// admin
+export async function apiAdminSetEloan(enabled) { return send('/settings/admin/eloan', 'PUT', { enabled }); }
+export async function apiAdminInstitutions() { return apiFetch('/institutions/admin/list'); }
+export async function apiAdminInstitution(id) { return apiFetch(`/institutions/admin/${id}`); }
+export async function apiAdminDecideInstitution(id, action, note) { return send(`/institutions/admin/${id}/decision`, 'POST', { action, note: note || undefined }); }
+export async function apiAdminRenewLicence(id, licenceExpiresAt) { return send(`/institutions/admin/${id}/licence`, 'PUT', { licenceExpiresAt }); }
+export async function apiAdminReviewInstitutionDocument(docId, status, note) { return send(`/institutions/admin/documents/${docId}`, 'PATCH', { status, note: note || undefined }); }
+export async function apiAdminLoanOverview() { return apiFetch('/loans-admin/overview'); }
+export async function apiAdminLoanApplication(id) { return apiFetch(`/loans-admin/applications/${id}`); }
+export async function apiAdminResolveLoanDispute(id, note) { return send(`/loans-admin/disputes/${id}/resolve`, 'POST', { note }); }
+export async function apiAdminLoanWarehouses() { return apiFetch('/loans-admin/warehouses'); }
+export async function apiAdminSetAccreditation(id, data) { return send(`/loans-admin/warehouses/${id}/accreditation`, 'PUT', data); }
+export async function apiAdminStockProblems() { return apiFetch('/stock/admin/inconsistencies'); }
+export async function apiGetReceiptStock(id) { return apiFetch(`/stock/receipts/${id}`); }

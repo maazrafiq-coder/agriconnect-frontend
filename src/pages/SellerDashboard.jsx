@@ -18,7 +18,10 @@ import { SellerOrdersTab } from '../components/seller/SellerOrdersTab';
 import { awaitingPaymentOrderIds, matchesOrderFilter } from '../lib/orderFilters';
 import { SellerMessagesTab } from '../components/seller/SellerMessagesTab';
 
+import { useAuth } from '../context/AuthContext';
 import { useApprovalGate } from '../context/ApprovalGate';
+import { BORROWER_ROLES } from '../lib/roles';
+import MyLoansTab from '../components/loans/MyLoansTab';
 import { useDeepLink } from '../lib/deeplink';
 import DeepLinkNotice from '../components/DeepLinkNotice';
 import Icon from '../components/ui/Icon';
@@ -28,6 +31,8 @@ export default function SellerDashboard() {
   const [declineModal, setDeclineModal] = useState(null);
   const [newListingModal, setNewListingModal] = useState(false);
   const gate = useApprovalGate();
+  const { user } = useAuth();
+  const canBorrow = BORROWER_ROLES.includes(user?.role);
   const [editListing, setEditListing] = useState(null); // adapted listing being edited
   const [mediaModalProduct, setMediaModalProduct] = useState(null);
   const [activeConvo, setActiveConvo] = useState(0);
@@ -47,7 +52,7 @@ export default function SellerDashboard() {
   const [listingsState, setListingsState] = useState('loading');
   const [testingIds, setTestingIds] = useState(null); // null until the Testing tab has loaded
   const deepLink = useDeepLink({
-    validTabs: ['overview', 'listings', 'offers', 'orders', 'warehouse', 'testing', 'messages'],
+    validTabs: ['overview', 'listings', 'offers', 'orders', 'warehouse', 'testing', 'loans', 'messages'],
     setTab,
     lookup: {
       offer: { ready: offersState !== 'loading', ids: OFFERS.map(o => o.id) },
@@ -151,6 +156,7 @@ export default function SellerDashboard() {
     { id: 'orders', label: 'Orders', icon: 'checklist', badge: awaitingAcceptance, badgeLabel: 'awaiting acceptance' },
     { id: 'warehouse', label: 'Warehouse', icon: 'warehouse' },
     { id: 'testing', label: 'Testing', icon: 'lab' },
+    ...(canBorrow ? [{ id: 'loans', label: 'Loans', icon: 'bank' }] : []),
     { id: 'messages', label: 'Messages', icon: 'mail' },
   ];
 
@@ -179,6 +185,9 @@ export default function SellerDashboard() {
 
       {/* WAREHOUSE TAB */}
       {tab === 'warehouse' && <PortalWarehouseTab accent={T.green} />}
+
+      {/* eLOAN */}
+      {tab === 'loans' && canBorrow && <MyLoansTab focusId={deepLink.params.type === 'loan' ? deepLink.params.id : undefined} />}
 
       {/* TESTING (Milestone 3) */}
       {tab === 'testing' && <SellerTestingTab onLoaded={setTestingIds} />}

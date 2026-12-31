@@ -13,7 +13,7 @@ import {
   apiReleaseLien,
   apiGetOperatorInvoices,
   apiGetOperatorGateOutPasses,
-  apiGetMyProviderClarifications,
+  apiGetMyProviderClarifications, apiGetWarehousePledges,
   apiRespondToClarification,
 } from '../lib/api';
 import { Btn, Modal, LoadingState, PortalLayout, StatCard, ActionRequired } from '../components/ui';
@@ -28,6 +28,7 @@ import { BookingDetailModal } from '../components/warehouse-operator/BookingDeta
 import { OperatorList } from '../components/warehouse-operator/OperatorList';
 import { OperatorOverviewTab } from '../components/warehouse-operator/OperatorOverviewTab';
 import { OperatorListingTab } from '../components/warehouse-operator/OperatorListingTab';
+import OperatorPledgesTab from '../components/warehouse-operator/OperatorPledgesTab';
 import { OperatorReviewTab } from '../components/warehouse-operator/OperatorReviewTab';
 
 import { useDeepLink } from '../lib/deeplink';
@@ -40,7 +41,10 @@ export default function WarehouseOperatorDashboard() {
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('overview');
   // Notification links: ?tab=invoices|gateout|review|overview&type=…&id=…
-  useDeepLink({ validTabs: ['overview', 'invoices', 'gateout', 'listing', 'review'], setTab });
+  const deepLink = useDeepLink({ validTabs: ['overview', 'invoices', 'gateout', 'pledges', 'listing', 'review'], setTab });
+  const [pledges, setPledges] = useState([]); // goods pledged to a bank under eLoan
+  const loadPledges = () => apiGetWarehousePledges().then(r => setPledges(Array.isArray(r) ? r : [])).catch(() => {});
+  useEffect(() => { loadPledges(); }, []);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [receiptBooking, setReceiptBooking] = useState(null);
@@ -149,10 +153,13 @@ export default function WarehouseOperatorDashboard() {
     unpaidCount > 0 && { key: 'unpaid', icon: 'receipt', text: `${unpaidCount} invoice${unpaidCount > 1 ? 's' : ''} unpaid`, cta: 'View invoices', go: () => setTab('invoices') },
     openClarifications > 0 && { key: 'clar', icon: 'search', text: `${openClarifications} listing review question${openClarifications > 1 ? 's need' : ' needs'} your reply`, cta: 'Open review', go: () => setTab('review') },
   ].filter(Boolean);
+  const pledgesToConfirm = pledges.filter(p => p.needsAcknowledgement || p.releases.some(r => r.status === 'INSTRUCTED')).length;
+  if (pledgesToConfirm > 0) attention.push({ key: 'pledges', icon: 'bank', text: `${pledgesToConfirm} bank pledge${pledgesToConfirm > 1 ? 's' : ''} to confirm or release`, cta: 'Open pledges', go: () => setTab('pledges') });
   const nav = [
     { id: 'overview', label: 'Bookings', icon: 'checklist', badge: requestedCount },
     { id: 'invoices', label: 'Invoices', icon: 'receipt', badge: unpaidCount },
     { id: 'gateout', label: 'Gate-Out Passes', icon: 'gate' },
+    { id: 'pledges', label: 'Bank Pledges', icon: 'bank', badge: pledgesToConfirm },
     { id: 'listing', label: 'Listing Details', icon: 'warehouse' },
     { id: 'review', label: 'Listing Review', icon: 'search', badge: openClarifications },
   ];
@@ -207,6 +214,8 @@ export default function WarehouseOperatorDashboard() {
 
         {tab === 'invoices' && <OperatorList kind="invoices" fetcher={apiGetOperatorInvoices} onOpen={(row) => openDoc(apiGetInvoice, row.id)} error={actionError} />}
         {tab === 'gateout' && <OperatorList kind="gateout" fetcher={apiGetOperatorGateOutPasses} onOpen={(row) => openDoc(apiGetGateOutPass, row.id)} error={actionError} />}
+
+        {tab === 'pledges' && <OperatorPledgesTab focusId={deepLink.params.type === 'loan' ? deepLink.params.id : undefined} onChanged={loadPledges} />}
 
         {tab === 'listing' && <OperatorListingTab setEditOpen={setEditOpen} warehouse={warehouse} />}
 
@@ -292,15 +301,15 @@ export default function WarehouseOperatorDashboard() {
     )}
     {askClearance && (
       <ConfirmDialog
-        title="Record bank clearance"
-        description={`${askClearance.receipt?.lien?.bankName || 'The bank'} has cleared the loan. Recording the reference frees the goods for gate-out and notifies the depositor.`}
+        title="Report bank clearance"
+        description={`${askClearance.receipt?.lien?.bankName || 'The bank'} has cleared the loan. Send its reference to AgriConnect, which checks it with the bank.`}
         rows={[
           { label: 'Booking', value: askClearance.bookingReference },
           { label: 'Bank', value: askClearance.receipt?.lien?.bankName },
         ]}
-        consequences={['The lien is released and the goods can be released at gate-out.', 'The depositor is notified.']}
-        confirmLabel="Record clearance"
-        confirmingLabel="Recording…"
+        consequences={['The goods stay on hold until AgriConnect has checked the reference with the bank.']}
+        confirmLabel="Send for checking"
+        confirmingLabel="Sending…"
         initialState={{ ref: '' }}
         renderFields={(st, set) => (
           <div>
@@ -310,7 +319,7 @@ export default function WarehouseOperatorDashboard() {
         )}
         validate={(st) => (st.ref.trim() ? null : "Enter the bank's release letter or reference number.")}
         onConfirm={async ({ state }) => { await apiReleaseLien(askClearance.receipt.lien.id, state.ref.trim()); return state.ref.trim(); }}
-        success={(ref) => ({ title: 'Bank clearance recorded', message: 'The goods are free for gate-out and the depositor has been notified.', rows: [{ label: 'Booking', value: askClearance.bookingReference }, { label: 'Bank reference', value: ref }] })}
+        success={(ref) => ({ title: 'Sent for checking', message: 'The goods stay on hold until AgriConnect has checked it with the bank.', rows: [{ label: 'Booking', value: askClearance.bookingReference }, { label: 'Bank reference', value: ref }] })}
         onClose={() => { setAskClearance(null); load(); }}
       />
     )}
