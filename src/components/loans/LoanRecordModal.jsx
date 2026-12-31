@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   apiAcceptLoanAgreement, apiAddLoanDocument, apiConfirmLoanReceived, apiGetLoan, apiGetLoanApplication, apiGetLoanDocumentUrl, apiGetLoanStatementUrl, apiRaiseLoanDispute, apiReportLoanPayment, apiRespondLoanApplication, apiWithdrawLoanApplication,
 } from '../../lib/api';
+import { useNavigate } from 'react-router-dom';
 import { describeError } from '../../lib/errors';
 import useRequestId from '../../lib/useRequestId';
 import { useAuth } from '../../context/AuthContext';
@@ -46,6 +47,7 @@ export function DisputeDialog({ onSave, onClose }) {
 }
 
 export default function LoanRecordModal({ applicationId, onClose, onContinue }) {
+  const navigate = useNavigate();
   const [state, setState] = useState({ loading: true });
   const [dialog, setDialog] = useState(null);
   const load = useCallback(async () => {
@@ -67,6 +69,7 @@ export default function LoanRecordModal({ applicationId, onClose, onContinue }) 
   const open = loan && ['ACTIVE', 'DEFAULTED'].includes(loan.status);
   const canAdd = ['SUBMITTED', 'UNDER_REVIEW', 'INFO_REQUESTED'].includes(app.status);
   const canWithdraw = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'INFO_REQUESTED', 'APPROVED'].includes(app.status);
+  const needsCover = loan && app.approvedTerms?.insuranceRequired && (loan.insuranceMissing || (['AWAITING_DISBURSEMENT', 'DISBURSEMENT_PREPARED'].includes(loan.status) && !loan.insuranceReference && !loan.insurancePolicies?.some((p) => p.status === 'ACTIVE')));
   const release = app.pledge?.releases?.find((r) => r.isFinal);
 
   return (
@@ -83,6 +86,7 @@ export default function LoanRecordModal({ applicationId, onClose, onContinue }) 
       )}
       {loan?.status === 'AWAITING_DISBURSEMENT' && <Alert tone="info" style={{ marginBottom: 14 }}>{app.pledge?.status === 'HELD' ? 'Waiting for the warehouse to confirm that it holds your goods. The bank sends the money after that.' : 'The warehouse confirmed your goods. The bank can now send the money.'}</Alert>}
       {open && !loan.borrowerConfirmedAt && <Alert tone="info" title="Did the money arrive?" style={{ marginBottom: 14 }}><p style={{ margin: '0 0 8px' }}>The bank recorded sending {pkr(loan.principal)}, reference {loan.disbursementReference}.</p><Btn size="sm" onClick={() => setDialog('received')}>Yes, I received it</Btn> <Btn size="sm" variant="ghost" onClick={() => setDialog('dispute')}>No, raise a dispute</Btn></Alert>}
+      {needsCover && <Alert tone="warn" title={loan?.insuranceMissing ? 'Your insurance is missing or has ended' : 'This loan needs insurance'} style={{ marginBottom: 14 }}><p style={{ margin: '0 0 8px' }}>{app.approvedTerms.insuranceTerms || 'The bank requires the goods to be insured.'} Link the policy to this loan so the bank can see it.</p><Btn size="sm" onClick={() => navigate(`/insurance?category=WAREHOUSE&subject=${app.receiptId || app.receipt.id}`)}>Find insurance</Btn></Alert>}
       {loan?.status === 'DEFAULTED' && <Alert tone="danger" title="The bank marked this loan as in default" style={{ marginBottom: 14 }}>{loan.defaultReason}</Alert>}
       {loan?.status === 'SETTLED' && <Alert tone="success" title="Fully settled" style={{ marginBottom: 14 }}><p style={{ margin: '0 0 8px' }}>{release?.status === 'ACKNOWLEDGED' ? 'The warehouse released your goods. You can sell or collect them.' : 'The bank told the warehouse to release your goods. They stay on hold until the warehouse confirms.'}</p><Btn size="sm" onClick={() => openSigned(() => apiGetLoanStatementUrl(loan.id))}>Settlement statement (PDF)</Btn></Alert>}
 

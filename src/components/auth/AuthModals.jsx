@@ -82,6 +82,7 @@ const ROLE_GUIDE = {
   testing_agency: { title: 'Testing agency', does: 'Receive lab test requests and upload results for buyers and sellers.', needs: 'your CNIC and company registration. After registering you add your lab details and the tests you offer.' },
   warehouse: { title: 'Warehouse operator', does: 'List storage space, accept bookings and issue receipts, invoices and gate-out passes.', needs: 'your CNIC and company registration. After registering you add your warehouse: location, capacity and rates.' },
   bank: { title: 'Bank staff', does: 'Publish financing products, review loan applications and record disbursements and payments.', needs: 'your CNIC. After approval, register your bank with its licence, or ask your bank manager to add you as staff.' },
+  insurance: { title: 'Insurance company staff', does: 'Publish insurance products, send quotations, issue policies and handle claims.', needs: 'your CNIC. After approval, register your company with its licence, or ask your manager to add you as staff.' },
 };
 
 // Step 3 (document upload) can be resumed after a refresh: the registration
@@ -130,6 +131,7 @@ export function RegisterModal() {
     testing_agency: 'TESTING_AGENCY',
     warehouse: 'WAREHOUSE',
     bank: 'BANK',
+    insurance: 'INSURANCE',
   };
 
   const goReview = () => {
@@ -250,6 +252,7 @@ export function RegisterModal() {
                 ['testing_agency', '🧪', 'Testing Agency', 'Offer quality testing'],
                 ['warehouse', '🏪', 'Offer Warehousing', 'List storage space for rent'],
                 ['bank', 'bank', 'Bank', 'Finance goods stored in warehouses'],
+                ['insurance', 'shield', 'Insurance Company', 'Insure crops, transport and stored goods'],
               ].map(([r, icon, title, desc]) => (
                 <div key={r} {...clickable(() => setRole(r))} style={{ padding: 12, border: `2px solid ${role === r ? T.green : T.border}`, borderRadius: 10, cursor: 'pointer', background: role === r ? '#F1F6F2' : T.white }}>
                   <div style={{ marginBottom: 4, color: T.mid }}><Icon name={icon} size="xl" /></div>
@@ -306,7 +309,7 @@ export function RegisterModal() {
           <p style={{ color: T.muted, fontSize: 13, margin: '0 0 12px' }}>Check these details before we send you a verification code.</p>
           <div style={{ background: T.surface, borderRadius: 10, padding: '4px 14px', marginBottom: 12 }}>
             {[
-              ['Account type', role === 'seller' ? `Seller (${sellerKind.toLowerCase()})` : ({ buyer: 'Buyer', transporter: 'Transporter', testing_agency: 'Testing agency', warehouse: 'Warehouse operator', bank: 'Bank staff' }[role] || role)],
+              ['Account type', role === 'seller' ? `Seller (${sellerKind.toLowerCase()})` : ({ buyer: 'Buyer', transporter: 'Transporter', testing_agency: 'Testing agency', warehouse: 'Warehouse operator', bank: 'Bank staff', insurance: 'Insurance company staff' }[role] || role)],
               ['Full name', form.fullName],
               ['Phone', form.phone || 'Not provided'],
               ['Email', form.email || 'Not provided'],

@@ -78,7 +78,7 @@ export const ReceiptDetailModal = ({ receipt:r, onClose, onPlaceLien, onBuyInsur
     {/* Insurance */}
     {r.insurance && (
       <div style={{background:'#F1F6F2',border:`1px solid #C5D9CB`,borderRadius:10,padding:14,marginBottom:16}}>
-        <div style={{fontSize:12,fontWeight:600,color:T.tealText,marginBottom:8}}><Icon name="shield" /> STORAGE INSURANCE ACTIVE</div>
+        <div style={{fontSize:12,fontWeight:600,color:T.tealText,marginBottom:8}}><Icon name="shield" /> COVER FROM THE WAREHOUSE</div>
         <InfoRow label="Provider" value={r.insurance.provider}/>
         <InfoRow label="Coverage" value={`₨${r.insurance.coverage.toLocaleString()}`} accent={T.teal}/>
         <InfoRow label="Policy No." value={r.insurance.policy}/>

@@ -1518,3 +1518,62 @@ export async function apiAdminDecideCase(id, data) { return send(`/auctions/admi
 export async function apiAdminAuctionSuspensions() { return apiFetch('/auctions/admin/suspensions'); }
 export async function apiAdminSuspendBidder(userId, reason) { return send(`/auctions/admin/suspensions/${userId}`, 'PUT', { reason }); }
 export async function apiAdminRestoreBidder(userId) { return send(`/auctions/admin/suspensions/${userId}`, 'DELETE'); }
+
+// ─── eINSURANCE ───────────────────────────────────────────────────────────────
+// Premiums and claims are paid directly between people and insurers; these calls only record what happened.
+export async function apiGetInsuranceProducts() { return apiFetch('/insurance/products'); }
+export async function apiGetMyInsurance() { return apiFetch('/insurance/my'); }
+export async function apiInsuranceSubjects(category) { return apiFetch(`/insurance/subjects/${category}`); }
+export async function apiGetPlots() { return apiFetch('/insurance/plots'); }
+export async function apiSavePlot(data, id) { return send(id ? `/insurance/plots/${id}` : '/insurance/plots', id ? 'PUT' : 'POST', data); }
+export async function apiRemovePlot(id) { return apiFetch(`/insurance/plots/${id}`, { method: 'DELETE' }); }
+export async function apiRequestQuotes(data, key) { return send('/insurance/requests', 'POST', data, key); }
+export async function apiGetInsuranceRequest(id) { return apiFetch(`/insurance/requests/${id}`); }
+export async function apiAddInsuranceRequestDocument(id, label, file) { return apiFetch(`/insurance/requests/${id}/documents`, { method: 'POST', body: form({ label }, file) }); }
+export async function apiWithdrawInsuranceRequest(id) { return send(`/insurance/requests/${id}/withdraw`, 'POST', {}); }
+export async function apiRespondQuote(id, note) { return send(`/insurance/quotes/${id}/respond`, 'POST', { note }); }
+export async function apiSelectQuote(id, data) { return send(`/insurance/quotes/${id}/select`, 'POST', { ...data, acceptTerms: true }); }
+export async function apiGetPolicy(id) { return apiFetch(`/insurance/policies/${id}`); }
+export async function apiReportPremium(id, data, file, key) { return apiFetch(`/insurance/policies/${id}/payments`, { method: 'POST', headers: idem(key), body: form(data, file) }); }
+export async function apiAddPolicyDocument(id, label, file) { return apiFetch(`/insurance/policies/${id}/documents`, { method: 'POST', body: form({ label }, file) }); }
+// action = respond | cancel | loan | fee | complaints
+export async function apiPolicyAction(id, action, data) { return send(`/insurance/policies/${id}/${action}`, 'POST', data); }
+export async function apiSubmitClaim(policyId, data, key) { return send(`/insurance/policies/${policyId}/claims`, 'POST', data, key); }
+export async function apiGetClaim(id) { return apiFetch(`/insurance/claims/${id}`); }
+export async function apiAddClaimDocument(id, kind, label, file) { return apiFetch(`/insurance/claims/${id}/documents`, { method: 'POST', body: form({ kind, label }, file) }); }
+// action = respond | withdraw | received
+export async function apiClaimAction(id, action, data = {}) { return send(`/insurance/claims/${id}/${action}`, 'POST', data); }
+export async function apiGetInsuranceDocumentUrl(id) { return apiFetch(`/insurance/documents/${id}/url`); }
+// insurer
+export async function apiInsurerOverview() { return apiFetch('/insurer/overview'); }
+export async function apiInsurerProducts() { return apiFetch('/insurer/products'); }
+export async function apiInsurerSaveProduct(data, id) { return send(id ? `/insurer/products/${id}` : '/insurer/products', id ? 'PUT' : 'POST', data); }
+export async function apiInsurerProductStatus(id, status) { return send(`/insurer/products/${id}/status`, 'POST', { status }); }
+export async function apiInsurerQuotes() { return apiFetch('/insurer/quotes'); }
+export async function apiInsurerQuote(id) { return apiFetch(`/insurer/quotes/${id}`); }
+// action = request-info | quote | decline
+export async function apiInsurerQuoteAction(id, action, data) { return send(`/insurer/quotes/${id}/${action}`, 'POST', data); }
+export async function apiInsurerPolicies() { return apiFetch('/insurer/policies'); }
+export async function apiInsurerPolicy(id) { return apiFetch(`/insurer/policies/${id}`); }
+// action = request-info | accept | reject | payments/:id | cancel
+export async function apiInsurerPolicyAction(id, action, data) { return send(`/insurer/policies/${id}/${action}`, 'POST', data); }
+export async function apiInsurerIssuePolicy(id, data, file) { return apiFetch(`/insurer/policies/${id}/issue`, { method: 'POST', body: form(data, file) }); }
+export async function apiInsurerAddDocument(id, label, file) { return apiFetch(`/insurer/policies/${id}/documents`, { method: 'POST', body: form({ label }, file) }); }
+export async function apiInsurerClaims() { return apiFetch('/insurer/claims'); }
+export async function apiInsurerClaim(id) { return apiFetch(`/insurer/claims/${id}`); }
+// action = review | request-info | inspection | decision | reopen | settle
+export async function apiInsurerClaimAction(id, action, data = {}) { return send(`/insurer/claims/${id}/${action}`, 'POST', data); }
+export async function apiInsurerAssessClaim(id, data, file) { return apiFetch(`/insurer/claims/${id}/assessment`, { method: 'POST', body: form(data, file) }); }
+export async function apiInsurerComplaints() { return apiFetch('/insurer/complaints'); }
+export async function apiInsurerReplyComplaint(id, note) { return send(`/insurer/complaints/${id}/reply`, 'POST', { note }); }
+// bank: replace the cover recorded on a running loan
+export async function apiBankSetInsurance(id, data) { return send(`/bank/loans/${id}/insurance`, 'PUT', data); }
+// admin
+export async function apiAdminSetEinsurance(enabled) { return send('/settings/admin/einsurance', 'PUT', { enabled }); }
+export async function apiAdminInsuranceOverview() { return apiFetch('/insurance/admin/overview'); }
+export async function apiAdminInsuranceConfig() { return apiFetch('/insurance/admin/config'); }
+export async function apiAdminSaveInsuranceConfig(data) { return send('/insurance/admin/config', 'PUT', data); }
+export async function apiAdminPolicy(id) { return apiFetch(`/insurance/admin/policies/${id}`); }
+export async function apiAdminDecideFee(id, outcome, note) { return send(`/insurance/admin/policies/${id}/fee`, 'POST', { outcome, note: note || undefined }); }
+export async function apiAdminClaim(id) { return apiFetch(`/insurance/admin/claims/${id}`); }
+export async function apiAdminCloseComplaint(id, note) { return send(`/insurance/admin/complaints/${id}/resolve`, 'POST', { note }); }

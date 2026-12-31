@@ -31,6 +31,8 @@ const TransportProviderDashboard = lazy(() => import('./pages/TransportProviderD
 const LoansPage = lazy(() => import('./pages/LoansPage'));
 const AuctionsPage = lazy(() => import('./pages/AuctionsPage'));
 const AuctionPage = lazy(() => import('./pages/AuctionPage'));
+const InsurancePage = lazy(() => import('./pages/InsurancePage'));
+const InsurerPortal = lazy(() => import('./pages/InsurerPortal'));
 const BankPortal = lazy(() => import('./pages/BankPortal'));
 const TrackingPage = lazy(() => import('./pages/TrackingPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
@@ -64,6 +66,7 @@ function AppInner() {
         <Route path="/loans"       element={<LoansPage />} />
         <Route path="/auctions"    element={<AuctionsPage />} />
         <Route path="/auctions/:id" element={<AuctionPage />} />
+        <Route path="/insurance"   element={<InsurancePage />} />
         <Route path="/seller"      element={<ProtectedRoute requireSeller><SellerDashboard /></ProtectedRoute>} />
         <Route path="/buyer"       element={<ProtectedRoute><BuyerDashboard /></ProtectedRoute>} />
         <Route path="/admin"       element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
@@ -72,6 +75,7 @@ function AppInner() {
         <Route path="/testing-portal"   element={<ProtectedRoute requireRole="testing_agency"><TestingAgencyDashboard /></ProtectedRoute>} />
         <Route path="/transport-portal" element={<ProtectedRoute requireRole="transporter"><TransportProviderDashboard /></ProtectedRoute>} />
         <Route path="/bank-portal"      element={<ProtectedRoute requireRole="bank"><BankPortal /></ProtectedRoute>} />
+        <Route path="/insurer-portal"   element={<ProtectedRoute requireRole="insurance"><InsurerPortal /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
         <Route path="/help"        element={<HelpPage />} />
         <Route path="/disputes"    element={<DisputesPage />} />

@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import T from '../theme';
-import { apiGetLoanProducts, apiGetWarehouses, apiGetMyReceipts, apiWithdrawLien, apiGetMyBookings, apiApproveGateOut, apiRejectGateOut } from '../lib/api';
+import { apiGetInsuranceProducts, apiGetLoanProducts, apiGetWarehouses, apiGetMyReceipts, apiWithdrawLien, apiGetMyBookings, apiApproveGateOut, apiRejectGateOut } from '../lib/api';
 import { adaptWarehouses, adaptReceipts, adaptBookings } from '../lib/adapters';
 import { useAuth } from '../context/AuthContext';
 import BookingThread from '../components/BookingThread';
@@ -113,7 +113,11 @@ export default function WarehouseModule() {
     const eloan = await apiGetLoanProducts().catch(() => null);
     if (eloan?.enabled) navigate(`/loans?receipt=${encodeURIComponent(r.id)}`); else setLienReceipt(r);
   });
-  const handleBuyInsurance = requireAuth(setInsureReceipt);
+  // Once eInsurance is on, licensed insurers offer the cover; until then the warehouse's own form is used.
+  const handleBuyInsurance = requireAuth(async (r) => {
+    const insurers = await apiGetInsuranceProducts().catch(() => null);
+    if (insurers?.enabled) navigate(`/insurance?category=WAREHOUSE&subject=${encodeURIComponent(r.id)}`); else setInsureReceipt(r);
+  });
 
   const filtered = useMemo(() => {
     let r = [...WAREHOUSES];

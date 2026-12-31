@@ -129,6 +129,6 @@ export const LoanFacts = ({ loan }) => (
   <Facts rows={[
     ['Loan amount', pkr(loan.principal)], ['Disbursed', loan.disbursementConfirmedAt ? pkr(loan.disbursedAmount) : 'Not yet'], ['Disbursement', loan.disbursementConfirmedAt && `${day(loan.disbursementDate)}, ${loan.disbursementMethod}, ref. ${loan.disbursementReference}`],
     ['Started', loan.startDate && day(loan.startDate)], ['Matures', loan.maturityDate && day(loan.maturityDate)], [`${costWord(loan.structure)} rate`, `${loan.terms?.annualRatePct}% a year`], ['Tenure', `${loan.tenureMonths} months`],
-    ['Insurance', loan.insuranceReference], ['Goods', loan.receipt && `${loan.receipt.commodity}, receipt ${loan.receipt.receiptNumber}`], ['Pledged', loan.pledge && (loan.pledge.status === 'RELEASED' ? 'Released' : `${loan.pledge.quantityTons} tons`)],
+    ['Insurance', loan.insuranceReference && [loan.insuranceReference, loan.insuranceValidUntil && `until ${day(loan.insuranceValidUntil)}`].filter(Boolean).join(', ')], ['Goods', loan.receipt && `${loan.receipt.commodity}, receipt ${loan.receipt.receiptNumber}`], ['Pledged', loan.pledge && (loan.pledge.status === 'RELEASED' ? 'Released' : `${loan.pledge.quantityTons} tons`)],
   ]} />
 );

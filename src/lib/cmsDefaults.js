@@ -52,7 +52,9 @@ export const CMS_DEFAULTS = {
     "services.loans.label": "eLoan",
     "services.loans.desc": "Bank loans against stored goods",
     "services.auctions.label": "eAuction",
-    "services.auctions.desc": "Live auctions of certified crops"
+    "services.auctions.desc": "Live auctions of certified crops",
+    "services.insurance.label": "eInsurance",
+    "services.insurance.desc": "Cover for crops, transport and stored goods"
   },
   "footer": {
     "tagline": "Pakistan's agricultural commodities marketplace for buyers, millers, traders and exporters.",
