@@ -5,10 +5,14 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Btn } from '../ui';
 import Icon from '../ui/Icon';
 import T from '../../theme';
-import { apiGetInvoiceEvidence, apiGetInvoiceEvidenceUrl, apiUploadInvoiceEvidence, apiRemoveInvoiceEvidence } from '../../lib/api';
+import {
+  apiGetInvoiceEvidence, apiGetInvoiceEvidenceUrl, apiUploadInvoiceEvidence, apiRemoveInvoiceEvidence,
+  apiGetPaymentProofs, apiGetPaymentProofUrl, apiUploadPaymentProof, apiRemovePaymentProof,
+} from '../../lib/api';
 import { EVIDENCE_ACCEPT, evidenceFilesError, fileSizeLabel, stamp } from '../../lib/paymentEvidence';
 
-export default function InvoiceEvidence({ invoice, role }) {
+// kind: omit for a seller invoice; 'transport' | 'lab' | 'warehouse' for the others. role: 'buyer' = whoever pays.
+export default function InvoiceEvidence({ invoice, role, kind }) {
   const buyer = role === 'buyer';
   const [items, setItems] = useState(null);
   const [error, setError] = useState(null);
@@ -19,9 +23,9 @@ export default function InvoiceEvidence({ invoice, role }) {
   const visible = buyer || ['PAYMENT_SUBMITTED', 'PAYMENT_CONFIRMED'].includes(invoice.status) || role === 'admin';
 
   const load = useCallback(async () => {
-    try { setItems(await apiGetInvoiceEvidence(invoice.id)); setError(null); }
+    try { setItems(await (kind ? apiGetPaymentProofs(kind, invoice.id) : apiGetInvoiceEvidence(invoice.id))); setError(null); }
     catch (e) { setItems([]); setError(e?.message || 'Could not load the proof of payment.'); }
-  }, [invoice.id]);
+  }, [invoice.id, kind]);
   useEffect(() => { if (visible) load(); }, [visible, load, invoice.status]);
 
   if (!visible) return null;
@@ -29,7 +33,7 @@ export default function InvoiceEvidence({ invoice, role }) {
 
   const view = async (ev) => {
     setError(null);
-    try { const { url } = await apiGetInvoiceEvidenceUrl(invoice.id, ev.id); window.open(url, '_blank', 'noopener,noreferrer'); }
+    try { const { url } = await (kind ? apiGetPaymentProofUrl(kind, invoice.id, ev.id) : apiGetInvoiceEvidenceUrl(invoice.id, ev.id)); window.open(url, '_blank', 'noopener,noreferrer'); }
     catch (e) { setError(e?.message || 'Could not open the file.'); }
   };
   const attach = async (e) => {
@@ -39,13 +43,13 @@ export default function InvoiceEvidence({ invoice, role }) {
     if (problem) { setError(problem); return; }
     if (!files.length) return;
     setBusy(true); setError(null);
-    try { await apiUploadInvoiceEvidence(invoice.id, files); await load(); }
+    try { await (kind ? apiUploadPaymentProof(kind, invoice.id, files) : apiUploadInvoiceEvidence(invoice.id, files)); await load(); }
     catch (err) { setError(err?.message || 'The upload failed. Try again.'); }
     finally { setBusy(false); }
   };
   const remove = async (ev) => {
     setBusy(true); setError(null);
-    try { await apiRemoveInvoiceEvidence(invoice.id, ev.id); await load(); }
+    try { await (kind ? apiRemovePaymentProof(kind, invoice.id, ev.id) : apiRemoveInvoiceEvidence(invoice.id, ev.id)); await load(); }
     catch (err) { setError(err?.message || 'Could not remove the file.'); }
     finally { setBusy(false); }
   };

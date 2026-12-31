@@ -31,7 +31,7 @@ export function OperatorList({ kind, fetcher, onOpen, error }) {
           { key: 'amt', header: invoices ? 'Amount' : 'Quantity', render: (r) => invoices ? money(r.totalAmount ?? r.amount) : (r.quantityTons ? `${r.quantityTons} tons` : '—') },
           { key: 'date', header: invoices ? 'Issued' : 'Requested', render: (r) => fmt(invoices ? r.issuedAt : r.createdAt) || '—' },
           { key: 'status', header: 'Status', render: (r) => (
-            <span><StatusPill status={r.status} />{!invoices && r.rejectionNote && <div style={{ fontSize: 12, color: T.dangerText, marginTop: 4 }}>{r.rejectionNote}</div>}</span>
+            <span><StatusPill status={invoices && r.status === 'UNPAID' && r.paymentSubmittedAt ? 'PAYMENT_SUBMITTED' : r.status} />{!invoices && r.rejectionNote && <div style={{ fontSize: 12, color: T.dangerText, marginTop: 4 }}>{r.rejectionNote}</div>}</span>
           ) },
           { key: 'act', header: 'Actions', hideHeader: true, align: 'right', render: (r) => (invoices || r.status === 'APPROVED')
             ? <Btn variant="ghost" size="sm" onClick={() => onOpen(r)}><Icon name="document" /> {invoices ? 'Open PDF' : 'Open pass'}</Btn> : null },

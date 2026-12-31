@@ -1,4 +1,5 @@
 import { Card, Btn, PanelTitle } from '../ui';
+import { MapLink } from '../ui/LocationPicker';
 import T from '../../theme';
 
 import Icon from '../ui/Icon';
@@ -10,7 +11,7 @@ export function OperatorListingTab({ setEditOpen, warehouse }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 14, fontSize: 14, marginBottom: 20 }}>
         {[
           ['Type', (warehouse.type || '').replace(/_/g, ' ')],
-          ['Address', warehouse.address],
+          ['Address', <>{warehouse.address} <MapLink gps={warehouse.gpsCoordinates} /></>],
           ['Total Capacity', `${warehouse.totalCapacityTons} tons`],
           ['Base Price / Ton / Month', `₨${Number(warehouse.pricePerTonMonth).toLocaleString()}`],
           ['Min Duration', `${warehouse.minDurationDays} days`],

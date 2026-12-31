@@ -351,6 +351,7 @@ export function adaptAgency(a) {
     services:    a.services || [],
     isVerified:  a.isVerified,
     sampleAddress: a.sampleAddress || '',
+    gps:         a.gpsCoordinates || '',
     _raw: a,
   };
 }
@@ -500,6 +501,8 @@ export function adaptTestingRequest(t) {
     sample:         { by: t.sampleArrangedBy || null, method: t.sampleMethod || null, transporter: t.sampleTransporter?.companyName || '', transport: t.sampleTransport || null },
     preferredTransporterId: t.sampleTransporter?.userId || null,
     labAddress:     t.agency?.sampleAddress || '',
+    labGps:         t.agency?.gpsCoordinates || '',
+    invoices:       t.invoices || [],
     scheduledAt:    t.scheduledDate || null,
     date:       t.scheduledDate?.slice(0, 10) || t.createdAt?.slice(0, 10) || '',
     _raw: t,

@@ -19,3 +19,6 @@ export function evidenceFilesError(files, alreadyAttached = 0) {
 
 export const fileSizeLabel = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 export const stamp = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+
+// Warehouse invoices are only UNPAID or PAID; a payment the depositor reported is a timestamp.
+export const warehousePaymentState = (inv) => (inv.status === 'PAID' ? 'PAYMENT_CONFIRMED' : inv.paymentSubmittedAt ? 'PAYMENT_SUBMITTED' : 'ISSUED');

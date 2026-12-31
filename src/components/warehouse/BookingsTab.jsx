@@ -1,13 +1,22 @@
+import { useState } from 'react';
 import T from '../../theme';
-import { apiGetInvoice, apiGetGrn, apiGetGateOutPass } from '../../lib/api';
+import { apiGetInvoice, apiGetGrn, apiGetGateOutPass, apiSubmitWarehousePayment } from '../../lib/api';
+import PaymentDialog from '../invoices/PaymentDialog';
+import InvoiceEvidence from '../invoices/InvoiceEvidence';
+import { warehousePaymentState } from '../../lib/paymentEvidence';
 import { STATUS_COLORS } from '../ui/statusColors';
 import { Btn, Card, LoadingState } from '../ui';
 
 import Icon from '../ui/Icon';
 // ─── BookingsTab ───
 export function BookingsTab({ openLogin, MY_BOOKINGS, bookingsState, setThreadBooking, docError, docBusyId, openDoc, decideGateOut, loadBookings, setCancelBookingTarget }) {
+  const [paying, setPaying] = useState(null); // invoice being reported as paid
   return (
     <div>
+      {paying && (
+        <PaymentDialog kind="warehouse" payee="warehouse" invoiceId={paying.id} invoiceNumber={paying.invoiceNumber} amount={Number(paying.totalAmount)}
+          onSubmit={(body) => apiSubmitWarehousePayment(paying.id, body)} onClose={() => { setPaying(null); loadBookings(); }} />
+      )}
       {bookingsState==='guest' && (
         <div style={{textAlign:'center',padding:'48px 20px',color:T.muted,background:T.white,borderRadius:12,border:`1px solid ${T.border}`}}>
           <div style={{fontSize:32,marginBottom:10}}><Icon name="lock" /></div>
@@ -73,8 +82,11 @@ export function BookingsTab({ openLogin, MY_BOOKINGS, bookingsState, setThreadBo
                     {b.invoice && (
                       <>
                         <span style={{color:T.muted}}>Invoice {b.invoice.invoiceNumber} (₨{Number(b.invoice.totalAmount).toLocaleString()}):</span>
-                        <span style={{fontWeight:600,color:b.invoice.status==='PAID'?'#256B4A':'#8A5A0B'}}>{b.invoice.status==='PAID'?'Paid':'Unpaid'}</span>
+                        <span style={{fontWeight:600,color:b.invoice.status==='PAID'?'#256B4A':'#8A5A0B'}}>{b.invoice.status==='PAID'?'Paid':b.invoice.paymentSubmittedAt?'Payment submitted':'Unpaid'}</span>
                         <Btn variant="ghost" size="sm" onClick={()=>openDoc(apiGetInvoice,b.invoice.id)}><Icon name="document" /> Invoice PDF</Btn>
+                        {warehousePaymentState(b.invoice)==='ISSUED' && <Btn variant="primary" size="sm" onClick={()=>setPaying(b.invoice)}>I've paid — submit payment</Btn>}
+                        {b.invoice.paymentRejectedNote && <div role="status" style={{flexBasis:'100%',color:T.danger}}>Payment not received: {b.invoice.paymentRejectedNote}</div>}
+                        <div style={{flexBasis:'100%'}}><InvoiceEvidence kind="warehouse" role="buyer" invoice={{id:b.invoice.id,status:warehousePaymentState(b.invoice)}} /></div>
                       </>
                     )}
                     {b.lien && (

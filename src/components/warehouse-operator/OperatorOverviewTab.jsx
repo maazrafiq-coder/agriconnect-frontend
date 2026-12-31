@@ -1,10 +1,12 @@
 import { apiGetInvoice, apiGetGrn, apiGetGateOutPass } from '../../lib/api';
 import { Card, Btn, StatusBadge, Alert, EmptyState } from '../ui';
+import InvoiceEvidence from '../invoices/InvoiceEvidence';
+import { warehousePaymentState } from '../../lib/paymentEvidence';
 import T from '../../theme';
 
 import Icon from '../ui/Icon';
 // ─── OperatorOverviewTab ───
-export function OperatorOverviewTab({ setReceiptBooking, setRejectBooking, actionError, actioningId, setDetailBooking, handleAccept, handleComplete, handleGenerateInvoice, handleConfirmPayment, handleRecordClearance, handleRequestGateOut, openDoc, recentBookings }) {
+export function OperatorOverviewTab({ setReceiptBooking, setRejectBooking, actionError, actioningId, setDetailBooking, handleAccept, handleComplete, handleGenerateInvoice, handleConfirmPayment, handleRejectPayment, handleRecordClearance, handleRequestGateOut, openDoc, recentBookings }) {
   return (
     recentBookings.length === 0 ? (
       <Card><EmptyState icon="checklist" title="No bookings yet" subtitle="Bookings show up here once a depositor books storage." /></Card>
@@ -65,11 +67,18 @@ export function OperatorOverviewTab({ setReceiptBooking, setRejectBooking, actio
                     {b.invoice ? (
                       <>
                         <span style={{ color: T.muted }}>Invoice {b.invoice.invoiceNumber}:</span>
-                        <span style={{ fontWeight: 600, color: b.invoice.status === 'PAID' ? T.tealText : T.warnText }}>{b.invoice.status === 'PAID' ? 'Paid' : 'Unpaid'}</span>
+                        <span style={{ fontWeight: 600, color: b.invoice.status === 'PAID' ? T.tealText : T.warnText }}>{b.invoice.status === 'PAID' ? 'Paid' : b.invoice.paymentSubmittedAt ? 'Payment submitted' : 'Unpaid'}</span>
                         <Btn variant="ghost" size="sm" onClick={() => openDoc(apiGetInvoice, b.invoice.id)}><Icon name="document" /> PDF</Btn>
                         {b.invoice.status === 'UNPAID' && (
                           <Btn variant="secondary" size="sm" disabled={busy} onClick={() => handleConfirmPayment(b)}>Confirm Payment</Btn>
                         )}
+                        {b.invoice.status === 'UNPAID' && b.invoice.paymentSubmittedAt && (
+                          <>
+                            <Btn variant="ghost" size="sm" disabled={busy} onClick={() => handleRejectPayment(b)}>Not received</Btn>
+                            <span>Reference: <strong>{b.invoice.paymentReference}</strong>{b.invoice.paymentNote ? ` (${b.invoice.paymentNote})` : ''}</span>
+                          </>
+                        )}
+                        <div style={{ flexBasis: '100%' }}><InvoiceEvidence kind="warehouse" role="seller" invoice={{ id: b.invoice.id, status: warehousePaymentState(b.invoice) }} /></div>
                       </>
                     ) : (
                       <Btn variant="secondary" size="sm" disabled={busy} onClick={() => handleGenerateInvoice(b)}><Icon name="receipt" /> Generate & Send Invoice</Btn>

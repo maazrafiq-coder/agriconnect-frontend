@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { inputStyle } from '../ui/formStyles';
+import { MapLink } from '../ui/LocationPicker';
 import T from '../../theme';
 import { apiGetTransporters } from '../../lib/api';
 
@@ -12,9 +13,10 @@ const LONG = {
 };
 const YOU = { 'REQUESTER:SELF': 'You collect the sample and drop it at the laboratory', 'REQUESTER:TRANSPORT': 'You arrange a transport service to the laboratory' };
 // null for requests made before this was recorded; `own` = the reader is the requester
-export const arrangementText = (by, method, own) => (own && YOU[`${by}:${method}`]) || LONG[`${by}:${method}`] || null;
+export const arrangementText = (by, method, own) => (own && YOU[`${by}:${method}`]) || LONG[`${by}:${method}`] || (by === 'LAB' ? 'The laboratory arranges collection' : null);
 export const NO_ARRANGEMENT = { by: '', method: '', transporterId: '', transporterName: '' };
-export const arrangementChosen = (v) => !!(v.by && v.method);
+// How the sample travels is decided by whoever arranges it: the laboratory answers later, in its own portal.
+export const arrangementChosen = (v) => v.by === 'LAB' || !!(v.by && v.method);
 // Someone other than the requester travels to the sample, so an address is needed.
 export const needsPickup = (v) => arrangementChosen(v) && !(v.by === 'REQUESTER' && v.method === 'SELF');
 export const arrangementPayload = (v) => ({
@@ -32,8 +34,8 @@ function Choice({ name, checked, onChange, title, hint }) {
 }
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 8 };
 
-// Requester: who arranges the sample, then how it travels. Records a choice only - nothing is booked here.
-export function SampleArrangementFields({ value, onChange, labName = 'The laboratory', labAddress }) {
+// Requester: who arranges the sample and, only when they arrange it themselves, how it travels. Records a choice only - nothing is booked here.
+export function SampleArrangementFields({ value, onChange, labName = 'The laboratory', labAddress, labGps }) {
   const [list, setList] = useState(null); const [failed, setFailed] = useState(false);
   const mine = value.by === 'REQUESTER'; const pickTransporter = mine && value.method === 'TRANSPORT';
   useEffect(() => {
@@ -52,12 +54,12 @@ export function SampleArrangementFields({ value, onChange, labName = 'The labora
           <Choice name="sample-by" checked={mine} onChange={() => set({ by: 'REQUESTER', method: '' })} title="I will arrange it" hint="You get the sample collected and dropped at the laboratory." />
         </div>
       </fieldset>
-      {value.by && (
+      {mine && (
         <fieldset style={{ border: 0, padding: 0, margin: '12px 0 0' }}>
           <legend style={lbl}>How will the sample travel?</legend>
           <div style={grid}>
-            <Choice name="sample-method" checked={value.method === 'SELF'} onChange={() => set({ method: 'SELF' })} title="Self pick-up" hint={mine ? 'You collect it and take it to the laboratory yourself.' : 'The laboratory sends its own staff.'} />
-            <Choice name="sample-method" checked={value.method === 'TRANSPORT'} onChange={() => set({ method: 'TRANSPORT' })} title="Request a transport service" hint={mine ? 'You confirm the booking after approving the quotation.' : 'The laboratory chooses and books the transporter.'} />
+            <Choice name="sample-method" checked={value.method === 'SELF'} onChange={() => set({ method: 'SELF' })} title="Self pick-up" hint="You collect it and take it to the laboratory yourself." />
+            <Choice name="sample-method" checked={value.method === 'TRANSPORT'} onChange={() => set({ method: 'TRANSPORT' })} title="Request a transport service" hint="You confirm the booking after approving the quotation." />
           </div>
         </fieldset>
       )}
@@ -72,7 +74,7 @@ export function SampleArrangementFields({ value, onChange, labName = 'The labora
           <p style={{ fontSize: 12, color: T.muted, margin: '4px 0 0' }}>{failed ? 'Transporters could not be loaded. You can choose one later.' : 'Nothing is booked now and the transporter is not contacted.'}</p>
         </div>
       )}
-      {mine && value.method && <p style={{ fontSize: 13, color: T.muted, margin: '10px 0 0' }}>Deliver to: {labAddress || `${labName} has not listed a delivery address yet. Confirm it with the laboratory.`}</p>}
+      {mine && value.method && <p style={{ fontSize: 13, color: T.muted, margin: '10px 0 0' }}>Deliver to: {labAddress || `${labName} has not listed a delivery address yet. Confirm it with the laboratory.`} <MapLink gps={labGps} /></p>}
     </div>
   );
 }
@@ -83,7 +85,7 @@ const TRANSPORT_TEXT = {
 };
 const live = (s) => ['BOOKED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED'].includes(s);
 // One consistent line for the buyer, seller and laboratory. `transport` = the linked transport request, once there is one.
-export default function SampleArrangement({ by, method, transporter, pickup, deliverTo, own, transport }) {
+export default function SampleArrangement({ by, method, transporter, pickup, deliverTo, deliverGps, own, transport }) {
   const text = arrangementText(by, method, own);
   return (
     <div style={{ fontSize: 13, marginTop: 4, fontWeight: 400, overflowWrap: 'anywhere' }}>
@@ -96,7 +98,7 @@ export default function SampleArrangement({ by, method, transporter, pickup, del
       )}
       {method === 'TRANSPORT' && !transport && <div style={{ color: T.muted }}>{transporter ? `Preferred transporter: ${transporter} (not booked)` : 'No transporter booked yet'}</div>}
       {pickup && <div style={{ color: T.muted }}>Collect from: {pickup}</div>}
-      {deliverTo && <div style={{ color: T.muted }}>Deliver to: {deliverTo}</div>}
+      {deliverTo && <div style={{ color: T.muted }}>Deliver to: {deliverTo} <MapLink gps={deliverGps} /></div>}
     </div>
   );
 }

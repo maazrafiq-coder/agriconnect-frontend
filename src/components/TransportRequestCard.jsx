@@ -2,7 +2,7 @@
 //   role="REQUESTER" (default): accept / counter / reject the transporter's quote, cancel until pickup,
 //                               follow the shipment, acknowledge delivery, raise a dispute, pay the invoice.
 //   role="PROVIDER"           : quote / revise / accept the counter-offer, decline, driver + tracking,
-//                               invoice the delivered shipment, answer disputes.
+//                               invoice the shipment once it is booked, answer disputes.
 // `r` is an adapted request (lib/adapters.adaptTransportRequest). The server decides every transition;
 // the buttons mirror it, are disabled while a call is in flight, and surface the server's message.
 import { useState } from 'react';
@@ -160,7 +160,7 @@ export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged 
           <TransportDisputePanel request={r} role={role} onChanged={onChanged} />
         </div>
       )}
-      {afterDelivery && (
+      {(live || afterDelivery || (r.status === 'CANCELLED' && r.invoice)) && (
         <div style={section}>
           <div style={h}>INVOICE</div>
           <TransportInvoicePanel request={r} role={role} onChanged={onChanged} />
@@ -210,7 +210,7 @@ export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged 
             { label: 'Delivered quantity', value: r.deliveredQuantityTons != null ? `${r.deliveredQuantityTons} t` : '' },
             { label: 'Delivery note', value: r.deliveryNote },
           ]}
-          consequences={['You confirm the goods arrived. The transporter can then invoice the shipment.', 'You can still raise a dispute for a short time afterwards.']}
+          consequences={['You confirm the goods arrived. If the transporter has not invoiced the shipment yet, they can do it now.', 'You can still raise a dispute for a short time afterwards.']}
           reasonLabel="Note for the transporter"
           confirmLabel="Acknowledge delivery" confirmingLabel="Saving…"
           onConfirm={({ reason }) => apiAcknowledgeTransportDelivery(r.id, reason || undefined)}

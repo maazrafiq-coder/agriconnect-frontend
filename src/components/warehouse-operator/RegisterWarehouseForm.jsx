@@ -9,7 +9,7 @@ import Icon from '../ui/Icon';
 // ─── REGISTER FORM (shown when no warehouse profile exists yet) ────────────
 export function RegisterWarehouseForm({ onRegistered }) {
   const [form, setForm] = useState({
-    name: '', type: 'DRY_STORAGE', city: '', province: 'Punjab', address: '',
+    name: '', type: 'DRY_STORAGE', city: '', province: 'Punjab', address: '', gpsCoordinates: '',
     totalCapacityTons: '', pricePerTonMonth: '', minDurationDays: '30',
     commoditiesAccepted: [], ratesByCommodity: {}, insuranceAvailable: false,
     insurancePricePerTonMonth: '', description: '',

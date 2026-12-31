@@ -6,6 +6,7 @@ import {
   apiCompleteBooking,
   apiGenerateInvoice,
   apiConfirmInvoicePayment,
+  apiRejectWarehousePayment,
   apiGetInvoice,
   apiRequestGateOut,
   apiGetGateOutPass,
@@ -45,6 +46,7 @@ export default function WarehouseOperatorDashboard() {
   const [receiptBooking, setReceiptBooking] = useState(null);
   const [rejectBooking, setRejectBooking] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [rejectPayDialog, setRejectPayDialog] = useState(null); // booking whose reported payment did not arrive
   const [payDialog, setPayDialog] = useState(null);   // booking whose invoice payment is being confirmed
   const [gateOutDialog, setGateOutDialog] = useState(null); // booking awaiting gate-out request confirmation
   const [askClearance, setAskClearance] = useState(null); // booking awaiting a clearance reference
@@ -102,6 +104,7 @@ export default function WarehouseOperatorDashboard() {
 
   const handleGenerateInvoice = (b) => setInvoiceDialog(b);
   const handleConfirmPayment = (b) => setPayDialog(b);
+  const handleRejectPayment = (b) => setRejectPayDialog(b);
   // The bank sends the warehouse a release letter when the loan is cleared;
   // the operator records its reference here, which frees the goods.
   const handleRecordClearance = (b) => setAskClearance(b);
@@ -138,7 +141,9 @@ export default function WarehouseOperatorDashboard() {
   const requestedCount = recentBookings.filter(b => String(b.status).toLowerCase() === 'requested').length;
   const toReceiptCount = recentBookings.filter(b => String(b.status).toLowerCase() === 'accepted').length;
   const unpaidCount = recentBookings.filter(b => b.invoice?.status === 'UNPAID').length;
+  const submittedCount = recentBookings.filter(b => b.invoice?.status === 'UNPAID' && b.invoice.paymentSubmittedAt).length;
   const attention = [
+    submittedCount > 0 && { key: 'paid', icon: 'receipt', text: `${submittedCount} payment${submittedCount > 1 ? 's' : ''} to check and confirm`, cta: 'Review bookings', go: () => setTab('overview') },
     requestedCount > 0 && { key: 'req', icon: 'pending', text: `${requestedCount} booking request${requestedCount > 1 ? 's' : ''} awaiting your decision`, cta: 'Review bookings', go: () => setTab('overview') },
     toReceiptCount > 0 && { key: 'rcpt', icon: 'document', text: `${toReceiptCount} accepted booking${toReceiptCount > 1 ? 's are' : ' is'} waiting for a receipt`, cta: 'Issue receipts', go: () => setTab('overview') },
     unpaidCount > 0 && { key: 'unpaid', icon: 'receipt', text: `${unpaidCount} invoice${unpaidCount > 1 ? 's' : ''} unpaid`, cta: 'View invoices', go: () => setTab('invoices') },
@@ -198,7 +203,7 @@ export default function WarehouseOperatorDashboard() {
           <ActionRequired items={attention} />
         )}
 
-        {tab === 'overview' && <OperatorOverviewTab setReceiptBooking={setReceiptBooking} setRejectBooking={setRejectBooking} actionError={actionError} actioningId={actioningId} setDetailBooking={setDetailBooking} handleAccept={handleAccept} handleComplete={handleComplete} handleGenerateInvoice={handleGenerateInvoice} handleConfirmPayment={handleConfirmPayment} handleRecordClearance={handleRecordClearance} handleRequestGateOut={handleRequestGateOut} openDoc={openDoc} recentBookings={recentBookings} />}
+        {tab === 'overview' && <OperatorOverviewTab setReceiptBooking={setReceiptBooking} setRejectBooking={setRejectBooking} actionError={actionError} actioningId={actioningId} setDetailBooking={setDetailBooking} handleAccept={handleAccept} handleComplete={handleComplete} handleGenerateInvoice={handleGenerateInvoice} handleConfirmPayment={handleConfirmPayment} handleRejectPayment={handleRejectPayment} handleRecordClearance={handleRecordClearance} handleRequestGateOut={handleRequestGateOut} openDoc={openDoc} recentBookings={recentBookings} />}
 
         {tab === 'invoices' && <OperatorList kind="invoices" fetcher={apiGetOperatorInvoices} onOpen={(row) => openDoc(apiGetInvoice, row.id)} error={actionError} />}
         {tab === 'gateout' && <OperatorList kind="gateout" fetcher={apiGetOperatorGateOutPasses} onOpen={(row) => openDoc(apiGetGateOutPass, row.id)} error={actionError} />}
@@ -213,6 +218,16 @@ export default function WarehouseOperatorDashboard() {
         </Modal>
       )}
 
+    {rejectPayDialog && (
+      <ConfirmDialog
+        title="Payment not received" confirmLabel="Send back to depositor" danger
+        description={`${rejectPayDialog.invoice?.invoiceNumber} goes back to unpaid and the depositor sees your reason.`}
+        reasonLabel="What did you find?" reasonRequired reasonPlaceholder="e.g. Nothing arrived with that reference"
+        validate={(_s, reason) => (reason.length < 5 ? 'Please write at least 5 characters.' : null)}
+        onConfirm={({ reason }) => apiRejectWarehousePayment(rejectPayDialog.invoice.id, reason)}
+        onClose={() => { setRejectPayDialog(null); load(); }}
+      />
+    )}
     {payDialog && (
       <ConfirmDialog
         title="Confirm payment received"
@@ -224,7 +239,7 @@ export default function WarehouseOperatorDashboard() {
           { label: 'Invoice', value: payDialog.invoice?.invoiceNumber },
           { label: 'Amount', value: payDialog.invoice?.amount != null ? `₨${Number(payDialog.invoice.amount).toLocaleString()}` : (payDialog.totalCost != null ? `₨${Number(payDialog.totalCost).toLocaleString()}` : undefined) },
         ]}
-        initialState={{ ref: '' }}
+        initialState={{ ref: payDialog.invoice?.paymentReference || '' }}
         renderFields={(st, set) => (
           <div>
             <label htmlFor="pay-ref" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>Payment reference (optional)</label>

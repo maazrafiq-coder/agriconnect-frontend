@@ -44,7 +44,8 @@ export default function LabBookingFlow({
   const validate = () => {
     if (services.length === 0) return 'Select at least one service.';
     if (date && date < today()) return 'Choose today or a future date.';
-    if (!arrangementChosen(sample)) return 'Choose who will arrange the sample and how it will travel.';
+    if (!sample.by) return 'Choose who will arrange the sample.';
+    if (!arrangementChosen(sample)) return 'Choose how the sample will travel.';
     if (needsPickup(sample) && pickup.trim().length < 3) return 'Enter the address the sample will be collected from.';
     return null;
   };
@@ -82,7 +83,7 @@ export default function LabBookingFlow({
         </div>
       )}
       <div style={{ marginBottom: 14 }}>
-        <SampleArrangementFields value={sample} onChange={setSample} labName={agency.name} labAddress={agency.sampleAddress} />
+        <SampleArrangementFields value={sample} onChange={setSample} labName={agency.name} labAddress={agency.sampleAddress} labGps={agency.gps} />
         {needsPickup(sample) && (
           <div style={{ marginTop: 12 }}>
             <label htmlFor="labflow-pickup" style={labelStyle}>COLLECT THE SAMPLE FROM</label>

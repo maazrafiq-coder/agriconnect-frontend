@@ -1349,3 +1349,30 @@ export const apiCmsPublish = (key, revisionId) =>
   apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}/publish`, { method: 'POST', body: JSON.stringify({ revisionId, confirm: true }) });
 export const apiCmsRestore = (key, revisionId) =>
   apiFetch(`/cms/admin/pages/${encodeURIComponent(key)}/restore/${encodeURIComponent(revisionId)}`, { method: 'POST' });
+
+// Laboratory: how it collects a sample it arranges (SELF | TRANSPORT)
+export async function apiSetSampleMethod(requestId, method) { return send(`/testing/lab/requests/${requestId}/sample-method`, 'POST', { method }); }
+
+// Laboratory invoices (laboratory -> requester)
+export async function apiLabInvoicesForRequest(requestId) { return apiFetch(`/lab-invoices/request/${requestId}`); }
+export async function apiGetLabInvoice(id) { return apiFetch(`/lab-invoices/${id}`); }
+export async function apiIssueLabInvoice(requestId, { dueDate } = {}) { return send(`/lab-invoices/request/${requestId}`, 'POST', { dueDate: dueDate || undefined }); }
+export async function apiSubmitLabInvoicePayment(id, { reference, note }) { return send(`/lab-invoices/${id}/submit-payment`, 'POST', { reference, note }); }
+export async function apiConfirmLabInvoicePayment(id) { return send(`/lab-invoices/${id}/confirm-payment`, 'POST', {}); }
+export async function apiRejectLabInvoicePayment(id, reason) { return send(`/lab-invoices/${id}/reject-payment`, 'POST', { reason }); }
+export async function apiVoidLabInvoice(id, reason) { return send(`/lab-invoices/${id}/void`, 'POST', { reason }); }
+export async function apiReplaceLabInvoice(id, reason) { return send(`/lab-invoices/${id}/replace`, 'POST', { reason }); }
+
+// Warehouse invoices: the depositor reports a payment, the operator can send it back
+export async function apiSubmitWarehousePayment(id, { reference, note }) { return send(`/warehouse/invoices/${id}/submit-payment`, 'POST', { reference, note }); }
+export async function apiRejectWarehousePayment(id, reason) { return send(`/warehouse/invoices/${id}/reject-payment`, 'POST', { reason }); }
+
+// Payment receipts; kind = transport | lab | warehouse (seller invoices use the evidence routes above)
+export async function apiUploadPaymentProof(kind, invoiceId, files) {
+  const formData = new FormData();
+  files.forEach((f) => formData.append('files', f));
+  return apiFetch(`/payment-proofs/${kind}/${invoiceId}`, { method: 'POST', body: formData });
+}
+export async function apiGetPaymentProofs(kind, invoiceId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}`); }
+export async function apiGetPaymentProofUrl(kind, invoiceId, proofId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}/${proofId}/url`); }
+export async function apiRemovePaymentProof(kind, invoiceId, proofId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}/${proofId}`, { method: 'DELETE' }); }

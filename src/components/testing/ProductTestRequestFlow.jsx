@@ -130,7 +130,7 @@ export default function ProductTestRequestFlow({ product, onClose, onDone }) {
         )}
 
         {lab && (<>
-          <SampleArrangementFields value={sample} onChange={setSample} labName={lab.name} labAddress={lab.sampleAddress} />
+          <SampleArrangementFields value={sample} onChange={setSample} labName={lab.name} labAddress={lab.sampleAddress} labGps={lab.gpsCoordinates} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12, marginTop: 16 }}>
             <div><label style={lbl} htmlFor="tr-loc">Proposed sample collection location</label>
               <input id="tr-loc" style={inputStyle} value={location} onChange={e => setLocation(e.target.value)} placeholder="Address or warehouse" /></div>

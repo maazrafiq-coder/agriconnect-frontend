@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Btn, Stars, LoadingState, ErrorState, EmptyState, InfoRow } from '../components/ui';
 import { apiGetAgencyProfile, apiGetTransporterProfile } from '../lib/api';
 import { adaptAgency, adaptTransporter } from '../lib/adapters';
+import { MapLink } from '../components/ui/LocationPicker';
 import T from '../theme';
 import Icon from '../components/ui/Icon';
 
@@ -11,7 +12,7 @@ const KINDS = {
   lab: {
     noun: 'laboratory', icon: 'lab', load: (id) => apiGetAgencyProfile(id).then(adaptAgency), directory: '/testing', cta: 'All laboratories',
     place: (p) => [p.city, p.province].filter(Boolean).join(', '),
-    rows: (p) => [['Services', list(p.services)], ['Accreditations', list(p.accred)], ['Areas covered', list(p._raw.coverageAreas)], ['Usual turnaround', p.turnaround], ['Basic panel from', `₨${p.price.toLocaleString()}`], ['Sample delivery address', p.sampleAddress || 'Not listed']],
+    rows: (p) => [['Services', list(p.services)], ['Accreditations', list(p.accred)], ['Areas covered', list(p._raw.coverageAreas)], ['Usual turnaround', p.turnaround], ['Basic panel from', `₨${p.price.toLocaleString()}`], ['Sample delivery address', <>{p.sampleAddress || 'Not listed'} <MapLink gps={p.gps} /></>]],
   },
   transporter: {
     noun: 'transporter', icon: 'truck', load: (id) => apiGetTransporterProfile(id).then(adaptTransporter), directory: '/transport', cta: 'All transporters',

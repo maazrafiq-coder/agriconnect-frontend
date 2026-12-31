@@ -3,6 +3,7 @@ import BuyerQuoteActions from '../components/testing/BuyerQuoteActions';
 import BuyerResults from '../components/testing/BuyerResults';
 import TestRequestDetails from '../components/testing/TestRequestDetails';
 import SampleArrangement from '../components/testing/SampleArrangement';
+import LabInvoicePanel from '../components/invoices/LabInvoicePanel';
 import SampleTransport from '../components/testing/SampleTransport';
 import TestReportModal from '../components/testing/TestReportModal';
 import { useState, useEffect } from 'react';
@@ -365,13 +366,14 @@ export default function BuyerDashboard() {
               </div>
               <TestRequestDetails t={t} />
               {t.metrics.length > 0 && <div style={{ fontSize: 13, marginTop: 6 }}><strong>Tests:</strong> {t.metrics.join(', ')}</div>}
-              <SampleArrangement own {...t.sample} pickup={t.location} deliverTo={t.sample.by === 'REQUESTER' ? t.labAddress || `${t.agency} (address not listed)` : ''} />
+              <SampleArrangement own {...t.sample} pickup={t.location} deliverTo={t.sample.by === 'REQUESTER' ? t.labAddress || `${t.agency} (address not listed)` : ''} deliverGps={t.labGps} />
               <SampleTransport viewer="REQUESTER" onOpen={() => goTab('transport')} onChanged={() => { loadTesting(); loadTransport(); }}
                 test={{ id: t.id, ref: t.requestNumber, product: t.productName || '', status: t.status, ...t.sample, preferredId: t.preferredTransporterId, pickup: t.location, deliverTo: t.labAddress, labCity: t.agencyCity, scheduledAt: t.scheduledAt }} />
               {t.awaitingSeller && <div style={{ fontSize: 13, color: T.warnText, marginTop: 4 }}>Waiting for the seller to confirm availability and sample arrangements.</div>}
               {t.sellerRejectReason && <div style={{ fontSize: 13, color: T.dangerText, marginTop: 4 }}>The seller declined: {t.sellerRejectReason}</div>}
               {t.sellerNote && <div style={{ fontSize: 13, color: T.muted, marginTop: 4 }}>Seller note: {t.sellerNote}</div>}
               <BuyerQuoteActions request={t} onChanged={loadTesting} />
+              <LabInvoicePanel role="REQUESTER" id={t.id} requestNumber={t.requestNumber} status={t.status} fee={t.fee} invoices={t.invoices} onChanged={loadTesting} />
               {t.reportVersion > 1 && <div style={{ fontSize: 13, color: T.warnText, marginTop: 6 }}>The laboratory corrected this report (version {t.reportVersion}). Earlier versions are kept under View Report.</div>}
               <BuyerResults request={t} onChanged={loadTesting} />
               <TestRequestTimeline requestId={t.id} />

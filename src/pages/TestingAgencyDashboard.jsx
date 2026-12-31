@@ -16,6 +16,9 @@ import LabDeclineModal from '../components/testing/LabDeclineModal';
 import QuoteHistory from '../components/testing/QuoteHistory';
 import { latestQuote } from '../components/testing/quoteFormat';
 import SampleArrangement from '../components/testing/SampleArrangement';
+import LabSampleMethod, { needsSampleMethod } from '../components/testing/LabSampleMethod';
+import LabInvoicePanel from '../components/invoices/LabInvoicePanel';
+import LocationPicker from '../components/ui/LocationPicker';
 import SampleTransport from '../components/testing/SampleTransport';
 import TransportRequestCard from '../components/TransportRequestCard';
 import { adaptTransportRequests } from '../lib/adapters';
@@ -54,10 +57,10 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
   const [form, setForm] = useState(initial ? {
     name: initial.name || '', city: initial.city || '', province: initial.province || 'Punjab', services: initial.services || [],
     basePrice: initial.basePrice ?? '', turnaroundHours: String(initial.turnaroundHours ?? '48'),
-    accreditations: (initial.accreditations || []).join(', '), coverageAreas: (initial.coverageAreas || []).join(', '), sampleAddress: initial.sampleAddress || '',
+    accreditations: (initial.accreditations || []).join(', '), coverageAreas: (initial.coverageAreas || []).join(', '), sampleAddress: initial.sampleAddress || '', gpsCoordinates: initial.gpsCoordinates || '',
   } : {
     name: '', city: '', province: 'Punjab', services: [],
-    basePrice: '', turnaroundHours: '48', accreditations: '', coverageAreas: '', sampleAddress: '',
+    basePrice: '', turnaroundHours: '48', accreditations: '', coverageAreas: '', sampleAddress: '', gpsCoordinates: '',
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -94,6 +97,7 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
         accreditations: form.accreditations.split(',').map(s => s.trim()).filter(Boolean),
         coverageAreas: form.coverageAreas.split(',').map(s => s.trim()).filter(Boolean),
         sampleAddress: form.sampleAddress.trim(),
+        gpsCoordinates: form.gpsCoordinates,
       });
       if (editing) onRegistered(); else setDone(true);
     } catch (err) {
@@ -127,6 +131,7 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
           <InfoRow label="Turnaround" value={`${form.turnaroundHours} hours`} />
           <InfoRow label="Accreditations" value={form.accreditations || 'None listed'} />
           <InfoRow label="Sample delivery address" value={form.sampleAddress || 'Not specified'} />
+          <InfoRow label="Map location" value={form.gpsCoordinates || 'Not set'} />
           <InfoRow label="Coverage areas" value={form.coverageAreas || 'Not specified'} />
         </div>
         {error && <p role="alert" style={{ color: T.danger, fontSize: 12, marginBottom: 12 }}>{error}</p>}
@@ -194,6 +199,9 @@ function RegisterAgencyForm({ onRegistered, initial, onCancel }) {
         <div style={{ marginBottom: 12 }}>
           <label htmlFor="testingagencydashboard-address" style={labelStyle}>Address where samples are delivered (optional, shown on your public listing)</label>
           <input id="testingagencydashboard-address" maxLength={300} style={inputStyle} value={form.sampleAddress} onChange={e => set('sampleAddress', e.target.value)} placeholder="e.g. 12 Industrial Estate, Lahore" />
+        </div>
+        <div style={{ marginBottom: 12 }}>
+          <LocationPicker id="testingagencydashboard-map" value={form.gpsCoordinates} onChange={v => set('gpsCoordinates', v)} hint="Shown on your public listing so requesters and transporters can find you." />
         </div>
         <div style={{ marginBottom: 18 }}>
           <label htmlFor="testingagencydashboard-f7" style={labelStyle}>Coverage areas (comma-separated, optional)</label>
@@ -386,6 +394,8 @@ export default function TestingAgencyDashboard() {
     ...recentRequests.filter(r => ['SAMPLE_COLLECTED', 'IN_PROGRESS'].includes(r.status)).map(r => ({ key: `prog-${r.id}`, icon: 'pending', text: `${statusLabel(r.status)}: ${(r.servicesRequested || []).join(', ') || 'test request'}${r.requestNumber ? ` (${r.requestNumber})` : ''}`, cta: 'Update', go: () => focusRequest(r.id) })),
     ...recentRequests.filter(r => r.status === 'ASSIGNED' && r.sampleArrangedBy === 'LAB' && r.sampleMethod === 'TRANSPORT' && (!r.sampleTransport || r.sampleTransport.status === 'NEEDS_TRANSPORTER'))
       .map(r => ({ key: `trn-${r.id}`, icon: 'truck', text: `Request sample transport: ${r.requestNumber}`, cta: 'Open', go: () => focusRequest(r.id) })),
+    ...recentRequests.filter(needsSampleMethod).map(r => ({ key: `col-${r.id}`, icon: 'truck', text: `Choose how to collect the sample: ${r.requestNumber}`, cta: 'Choose', go: () => focusRequest(r.id) })),
+    ...recentRequests.filter(r => r.invoices?.some(i => i.status === 'PAYMENT_SUBMITTED')).map(r => ({ key: `pay-${r.id}`, icon: 'receipt', text: `Payment to confirm: ${r.requestNumber}`, cta: 'Check', go: () => focusRequest(r.id) })),
     ...(openClar > 0 ? [{ key: 'clar', icon: 'search', text: `${openClar} listing review question${openClar > 1 ? 's' : ''} from AgriConnect`, cta: 'Open', go: () => setTab('review') }] : []),
   ];
 
@@ -431,9 +441,11 @@ export default function TestingAgencyDashboard() {
                     {(r.servicesRequested || []).join(', ')}
                     {r.requestNumber && <div style={{ fontSize: 12, color: T.muted, fontWeight: 400 }}>{r.requestNumber}</div>}
                     <SampleArrangement by={r.sampleArrangedBy} method={r.sampleMethod} transporter={r.sampleTransporter?.companyName} pickup={r.sampleLocation} transport={r.sampleTransport} />
+                    <LabSampleMethod request={r} onChanged={() => load(true)} />
                     <SampleTransport viewer="LAB" onOpen={() => setTab('transport')} onChanged={() => { load(true); loadTransport(); }}
                       test={{ id: r.id, ref: r.requestNumber, product: r.productSnapshot?.name || '', status: r.status, by: r.sampleArrangedBy, method: r.sampleMethod, transport: r.sampleTransport, pickup: r.sampleLocation, deliverTo: agency.sampleAddress, labCity: agency.city, scheduledAt: r.scheduledDate }} />
                     {isQuoteFlow(r) && <div style={{ fontWeight: 400 }}><QuoteHistory quotes={r.quotes || []} /><TestRequestTimeline requestId={r.id} /></div>}
+                    <LabInvoicePanel role="PROVIDER" id={r.id} requestNumber={r.requestNumber} status={r.status} fee={Number(r.fee)} invoices={r.invoices} onChanged={() => load(true)} />
                   </span>
                 ) },
                 { key: 'requester', header: 'Requester', render: (r) => (

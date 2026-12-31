@@ -6,7 +6,7 @@ vi.mock('../../lib/api', async (orig) => ({
   ...(await orig()),
   apiTransportInvoicesForRequest: vi.fn(), apiGetTransportInvoice: vi.fn(), apiIssueTransportInvoice: vi.fn(),
   apiSubmitTransportInvoicePayment: vi.fn(), apiConfirmTransportInvoicePayment: vi.fn(), apiRejectTransportInvoicePayment: vi.fn(),
-  apiVoidTransportInvoice: vi.fn(), apiReplaceTransportInvoice: vi.fn(),
+  apiGetPaymentProofs: vi.fn().mockResolvedValue([]), apiVoidTransportInvoice: vi.fn(), apiReplaceTransportInvoice: vi.fn(),
   apiRaiseTransportDispute: vi.fn(), apiRespondTransportDispute: vi.fn(), apiWithdrawTransportDispute: vi.fn(),
   apiAdminGetTransportDisputes: vi.fn(), apiAdminResolveTransportDispute: vi.fn(),
 }));
@@ -36,10 +36,13 @@ describe('TransportInvoicePanel', () => {
     expect(await screen.findByText('TINV-2026-000001')).toBeInTheDocument();
   });
 
-  it('provider cannot issue before delivery', async () => {
+  it('provider can invoice from booking onwards, but not before', async () => {
     api.apiTransportInvoicesForRequest.mockResolvedValue([]);
-    render(<TransportInvoicePanel request={req({ status: 'BOOKED' })} role="PROVIDER" />);
-    expect(await screen.findByText(/once it is delivered/i)).toBeInTheDocument();
+    const { unmount } = render(<TransportInvoicePanel request={req({ status: 'BOOKED' })} role="PROVIDER" />);
+    expect(await screen.findByRole('button', { name: 'Issue invoice' })).toBeInTheDocument();
+    unmount();
+    render(<TransportInvoicePanel request={req({ status: 'QUOTED' })} role="PROVIDER" />);
+    expect(await screen.findByText(/once it is booked/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Issue invoice' })).toBeNull();
   });
 

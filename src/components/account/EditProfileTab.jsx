@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { apiUpdateProfile } from '../../lib/api';
 import { Card, Btn } from '../ui';
+import LocationPicker from '../ui/LocationPicker';
 import T from '../../theme';
 import { inputStyle, labelStyle } from './shared';
 
@@ -68,6 +69,7 @@ export const EditProfileTab = ({ profile, onSaved }) => {
     fullName: p.fullName || '',
     dateOfBirth: p.dateOfBirth ? p.dateOfBirth.slice(0, 10) : '',
     address: p.address || '',
+    addressGps: p.addressGps || '',
     city: p.city || '',
     province: p.province || '',
     country: p.country || 'Pakistan',
@@ -104,6 +106,7 @@ export const EditProfileTab = ({ profile, onSaved }) => {
       const payload = {};
       for (const [key, value] of Object.entries(form)) {
         if (key === 'cropsGrown') continue;
+        if (key === 'addressGps' && value === '' && p.addressGps) { payload[key] = ''; continue; } // removed on purpose
         if (value === '' || value === null || value === undefined) continue;
         payload[key] = key === 'farmSizeAcres' ? Number(value) : value;
       }
@@ -123,6 +126,9 @@ export const EditProfileTab = ({ profile, onSaved }) => {
   return (
     <form onSubmit={submit}>
       <ProfileFormSection title="Personal Details" fields={FIELD_GROUPS.personal} form={form} onChange={set} />
+      <Card style={{ marginBottom: 14 }}>
+        <LocationPicker id="editprofiletab-map" label="Location of your address on the map (optional)" value={form.addressGps} onChange={v => set('addressGps', v)} hint="Private: only you and AgriConnect staff can see it." />
+      </Card>
 
       {isFarmer && (
         <>

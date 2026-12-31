@@ -1,3 +1,4 @@
+import LocationPicker from '../ui/LocationPicker';
 import T from '../../theme';
 import { inputStyle, labelStyle, COMMODITIES } from './shared';
 
@@ -43,6 +44,9 @@ export function WarehouseFormFields({ form, set, toggleCommodity }) {
           <label htmlFor="warehouseformfields-f5" style={labelStyle}>ADDRESS</label>
           <input id="warehouseformfields-f5" style={inputStyle} value={form.address} onChange={e => set('address', e.target.value)} placeholder="Street / area" />
         </div>
+      </div>
+      <div style={{ marginBottom: 12 }}>
+        <LocationPicker id="warehouseformfields-map" label="MAP LOCATION (OPTIONAL)" value={form.gpsCoordinates} onChange={v => set('gpsCoordinates', v)} hint="Shown on your public listing so depositors and transporters can find you." />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 10, marginBottom: 12 }}>
         <div>

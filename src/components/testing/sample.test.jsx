@@ -18,17 +18,19 @@ describe('Sample arrangement choices', () => {
     const u = open();
     await u.click(screen.getByRole('button', { name: 'Review' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/who will arrange the sample/);
-    await u.click(screen.getByLabelText(/Laboratory arranges collection/));
+    await u.click(screen.getByLabelText(/I will arrange it/));
     await u.click(screen.getByRole('button', { name: 'Review' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/how it will travel/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/how the sample will travel/);
   });
-  it('laboratory + self pick-up needs a collection address and offers no transporter', async () => {
+  it('laboratory arranges: the requester is not asked how it travels, only where to collect it', async () => {
     const u = open();
-    await u.click(screen.getByLabelText(/Laboratory arranges collection/)); await u.click(screen.getByLabelText(/Self pick-up/));
+    await u.click(screen.getByLabelText(/I will arrange it/)); await u.click(screen.getByLabelText(/Self pick-up/)); // then changes their mind
+    await u.click(screen.getByLabelText(/Laboratory arranges collection/));
+    expect(screen.queryByText(/How will the sample travel/)).toBeNull(); expect(screen.queryByLabelText(/Self pick-up/)).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Review' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/collected from/);
     await u.type(screen.getByLabelText(/COLLECT THE SAMPLE FROM/), 'Godown 4');
-    expect(await send(u)).toMatchObject({ sampleArrangedBy: 'LAB', sampleMethod: 'SELF', sampleLocation: 'Godown 4', sampleTransporterId: undefined });
+    expect(await send(u)).toMatchObject({ sampleArrangedBy: 'LAB', sampleMethod: undefined, sampleLocation: 'Godown 4', sampleTransporterId: undefined });
     expect(api.apiGetTransporters).not.toHaveBeenCalled();
   });
   it('requester + self drop-off shows the lab address and needs no collection address', async () => {
@@ -64,6 +66,8 @@ describe('SampleArrangement summary', () => {
     expect(screen.getByText(/Fast Movers \(not booked\)/)).toBeInTheDocument();
     rerender(<SampleArrangement own by="REQUESTER" method="SELF" />);
     expect(screen.getByText(/You collect the sample/)).toBeInTheDocument();
+    rerender(<SampleArrangement by="LAB" method={null} />);
+    expect(screen.getByText('The laboratory arranges collection')).toBeInTheDocument();
     rerender(<SampleArrangement by={null} method={null} />);
     expect(screen.getByText('Arrangement not recorded')).toBeInTheDocument();
   });
