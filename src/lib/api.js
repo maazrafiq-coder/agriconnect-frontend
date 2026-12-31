@@ -729,11 +729,11 @@ export async function apiGetAgencies(params = {}) {
 }
 
 // idemKey: one Idempotency-Key per submit intent (a retry can never create a second request).
-export async function apiBookTesting({ agencyId, productId, orderId, servicesRequested, scheduledDate, sampleLocation, notes }, idemKey) {
+export async function apiBookTesting(data, idemKey) {
   return apiFetch('/testing/requests', {
     method: 'POST',
     headers: idemKey ? { 'Idempotency-Key': idemKey } : undefined,
-    body: JSON.stringify({ agencyId, productId, orderId, servicesRequested, scheduledDate, sampleLocation, notes }),
+    body: JSON.stringify(data),
   });
 }
 

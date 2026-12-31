@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { apiGetPublicStats, setAccessToken, clearTokens } from './api';
+import { apiBookTesting, apiGetPublicStats, setAccessToken, clearTokens } from './api';
 
 const json = (status, body) => Promise.resolve({ status, ok: status >= 200 && status < 300, json: () => Promise.resolve(body) });
 
@@ -52,5 +52,17 @@ describe('transport Phase 3 API helpers', () => {
     expect(find('/counter')[1].headers['Idempotency-Key']).toBe('key-2');
     expect(find('/transport-invoices/request/t1')[1].method).toBe('POST');
     expect(find('/transport/disputes/request/t1')[1].headers['Idempotency-Key']).toBe('key-3');
+  });
+});
+
+describe('laboratory booking', () => {
+  it('sends everything the form collected, including who arranges the sample', async () => {
+    const f = vi.fn().mockImplementation(() => json(201, {}));
+    vi.stubGlobal('fetch', f);
+    const form = { agencyId: 'lab', servicesRequested: ['Moisture'], sampleLocation: 'Godown 4', sampleArrangedBy: 'REQUESTER', sampleMethod: 'TRANSPORT', sampleTransporterId: 'truck' };
+    await apiBookTesting(form, 'key-1');
+    vi.unstubAllGlobals();
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual(form);
+    expect(f.mock.calls[0][1].headers['Idempotency-Key']).toBe('key-1');
   });
 });
