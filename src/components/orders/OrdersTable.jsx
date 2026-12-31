@@ -43,7 +43,12 @@ export default function OrdersTable({
         {o.unitPriceLabel && <div style={{ fontSize: 12, color: T.muted }}>@ {o.unitPriceLabel}</div>}
       </span>
     ) },
-    { key: 'value', header: 'Total', nowrap: true, render: (o) => <strong>{o.value}</strong> },
+    { key: 'value', header: 'Total', nowrap: true, render: (o) => (
+      <span>
+        <strong>{o.value}</strong>
+        {o.award?.reduction > 0 && <div style={{ fontSize: 12, color: T.muted }}>Agreed reduction: ₨{o.award.reduction.toLocaleString()}</div>}
+      </span>
+    ) },
     { key: 'delivery', header: 'Delivery', render: (o) => <span style={{ fontSize: 12, color: o.delivery?.kind === 'none' ? T.muted : T.text }}>{o.delivery?.label || 'Not scheduled'}</span> },
     { key: 'status', header: 'Status', render: (o) => (
       <span>

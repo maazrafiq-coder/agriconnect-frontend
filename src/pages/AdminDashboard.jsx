@@ -16,6 +16,7 @@ import TextPromptModal from '../components/ui/TextPromptModal';
 import { useAuth } from '../context/AuthContext';
 import AdminAuditLog from '../components/admin/AdminAuditLog';
 import AdminInstitutions from '../components/admin/AdminInstitutions';
+import AdminAuctions from '../components/admin/AdminAuctions';
 import AdminEloan from '../components/admin/AdminEloan';
 import AdminLienQueue from '../components/admin/AdminLienQueue';
 import AdminListingDetailModal from '../components/admin/AdminListingDetailModal';
@@ -43,6 +44,7 @@ const NAV_SECTIONS = [
   { id: 'logistics',   icon: 'truck', label: 'Logistics' },
   { id: 'institutions', icon: 'building', label: 'Banks' },
   { id: 'eloan',       icon: 'bank', label: 'eLoan' },
+  { id: 'auctions',    icon: 'chart', label: 'eAuction' },
   { id: 'liens',       icon: 'bank', label: 'Loan Applications' },
   { id: 'content',     icon: 'edit', label: 'Website content' },
   { id: 'settings',    icon: 'settings', label: 'Settings' },
@@ -86,7 +88,7 @@ export default function AdminDashboard() {
   const [kycModal, setKycModal] = useState(null);
   // Notification links: ?tab=users|liens…&type=kyc&id=<userId> opens that section,
   // and for a KYC conversation opens the person's review dialog directly.
-  const adminSections = isMod ? MODERATOR_SECTIONS : ['dashboard', 'users', 'marketplace', 'payments', 'logistics', 'institutions', 'eloan', 'liens', 'content', 'settings', 'security'];
+  const adminSections = isMod ? MODERATOR_SECTIONS : ['dashboard', 'users', 'marketplace', 'payments', 'logistics', 'institutions', 'eloan', 'auctions', 'liens', 'content', 'settings', 'security'];
   const deepLink = useDeepLink({ validTabs: adminSections, setTab: setSection });
   useEffect(() => {
     if (deepLink.params.type === 'kyc' && deepLink.params.id) setKycModal({ id: deepLink.params.id });
@@ -250,6 +252,7 @@ export default function AdminDashboard() {
 
         {section === 'institutions' && !isMod && <AdminInstitutions focusId={deepLink.params.type === 'institution' ? deepLink.params.id : undefined} />}
         {section === 'eloan' && !isMod && <AdminEloan focusId={deepLink.params.type === 'loan' ? deepLink.params.id : undefined} />}
+        {section === 'auctions' && !isMod && <AdminAuctions link={deepLink.params} />}
         {section === 'liens' && <AdminLienQueue />}
         {section === 'settings' && <SettingsPanel pendingMetrics={pendingMetrics} onMetricsChanged={() => apiAdminGetMetrics('PENDING_REVIEW').then(m => setPendingMetrics(Array.isArray(m) ? m.length : 0)).catch(() => {})} />}
         {section === 'content' && !isMod && <AdminContentSection />}

@@ -21,6 +21,7 @@ import { SellerMessagesTab } from '../components/seller/SellerMessagesTab';
 import { useAuth } from '../context/AuthContext';
 import { useApprovalGate } from '../context/ApprovalGate';
 import { BORROWER_ROLES } from '../lib/roles';
+import MyAuctionsTab from '../components/auctions/MyAuctionsTab';
 import MyLoansTab from '../components/loans/MyLoansTab';
 import { useDeepLink } from '../lib/deeplink';
 import DeepLinkNotice from '../components/DeepLinkNotice';
@@ -52,7 +53,7 @@ export default function SellerDashboard() {
   const [listingsState, setListingsState] = useState('loading');
   const [testingIds, setTestingIds] = useState(null); // null until the Testing tab has loaded
   const deepLink = useDeepLink({
-    validTabs: ['overview', 'listings', 'offers', 'orders', 'warehouse', 'testing', 'loans', 'messages'],
+    validTabs: ['overview', 'listings', 'offers', 'orders', 'warehouse', 'testing', 'loans', 'auctions', 'messages'],
     setTab,
     lookup: {
       offer: { ready: offersState !== 'loading', ids: OFFERS.map(o => o.id) },
@@ -154,6 +155,7 @@ export default function SellerDashboard() {
     { id: 'listings', label: 'Listings', icon: 'package' },
     { id: 'offers', label: 'Offers', icon: 'message', badge: pendingOfferCount },
     { id: 'orders', label: 'Orders', icon: 'checklist', badge: awaitingAcceptance, badgeLabel: 'awaiting acceptance' },
+    { id: 'auctions', label: 'Auctions', icon: 'chart' },
     { id: 'warehouse', label: 'Warehouse', icon: 'warehouse' },
     { id: 'testing', label: 'Testing', icon: 'lab' },
     ...(canBorrow ? [{ id: 'loans', label: 'Loans', icon: 'bank' }] : []),
@@ -188,6 +190,8 @@ export default function SellerDashboard() {
 
       {/* eLOAN */}
       {tab === 'loans' && canBorrow && <MyLoansTab focusId={deepLink.params.type === 'loan' ? deepLink.params.id : undefined} />}
+
+      {tab === 'auctions' && <MyAuctionsTab link={deepLink.params} />}
 
       {/* TESTING (Milestone 3) */}
       {tab === 'testing' && <SellerTestingTab onLoaded={setTestingIds} />}

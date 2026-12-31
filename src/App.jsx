@@ -29,6 +29,8 @@ const WarehouseOperatorDashboard = lazy(() => import('./pages/WarehouseOperatorD
 const TestingAgencyDashboard     = lazy(() => import('./pages/TestingAgencyDashboard'));
 const TransportProviderDashboard = lazy(() => import('./pages/TransportProviderDashboard'));
 const LoansPage = lazy(() => import('./pages/LoansPage'));
+const AuctionsPage = lazy(() => import('./pages/AuctionsPage'));
+const AuctionPage = lazy(() => import('./pages/AuctionPage'));
 const BankPortal = lazy(() => import('./pages/BankPortal'));
 const TrackingPage = lazy(() => import('./pages/TrackingPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
@@ -60,6 +62,8 @@ function AppInner() {
         <Route path="/transport"   element={<TransportPage />} />
         <Route path="/warehouse"   element={<WarehousePage />} />
         <Route path="/loans"       element={<LoansPage />} />
+        <Route path="/auctions"    element={<AuctionsPage />} />
+        <Route path="/auctions/:id" element={<AuctionPage />} />
         <Route path="/seller"      element={<ProtectedRoute requireSeller><SellerDashboard /></ProtectedRoute>} />
         <Route path="/buyer"       element={<ProtectedRoute><BuyerDashboard /></ProtectedRoute>} />
         <Route path="/admin"       element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />

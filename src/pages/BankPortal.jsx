@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiBankApplications, apiBankLoans, apiGetMyInstitution } from '../lib/api';
 import { describeError } from '../lib/errors';
 import { useDeepLink } from '../lib/deeplink';
+import BankDepositsTab from '../components/auctions/BankDepositsTab';
 import { useApprovalGate } from '../context/ApprovalGate';
 import { APPLICATION_STATUS, LOAN_STATUS, day, pkr } from '../lib/loans';
 import { ActionRequired, Alert, Btn, Card, DataTable, EmptyState, ErrorState, LoadingState, PanelTitle, PortalLayout, StatCard } from '../components/ui';
@@ -33,7 +34,7 @@ export default function BankPortal() {
   }, []);
   useEffect(() => { if (gate.approved) load(); else setState({}); }, [load, gate.approved]);
   const { institution, live, applications = [], loans = [], totals: t = {} } = state;
-  const deepLink = useDeepLink({ validTabs: ['overview', 'applications', 'loans', 'products', 'institution'], setTab });
+  const deepLink = useDeepLink({ validTabs: ['overview', 'applications', 'loans', 'products', 'deposits', 'institution'], setTab });
   const { type, id, tab: linkTab } = deepLink.params;
   useEffect(() => { // loan notifications name the application
     if (type !== 'loan' || !id || !live) return;
@@ -44,7 +45,7 @@ export default function BankPortal() {
   const decider = ['APPROVER', 'MANAGER'].includes(state.memberRole);
   const canLend = institution?.status === 'APPROVED' && new Date(institution.licenceExpiresAt) > new Date();
   const toReview = applications.filter((a) => ['SUBMITTED', 'UNDER_REVIEW'].includes(a.status)).length;
-  const nav = live ? [{ id: 'overview', label: 'Overview', icon: 'dashboard' }, { id: 'applications', label: 'Applications', icon: 'checklist', badge: toReview }, { id: 'loans', label: 'Loans', icon: 'bank', badge: t.paymentsToVerify }, { id: 'products', label: 'Products', icon: 'list' }, { id: 'institution', label: 'Bank and staff', icon: 'building' }] : [{ id: 'institution', label: 'Bank details', icon: 'building' }];
+  const nav = live ? [{ id: 'overview', label: 'Overview', icon: 'dashboard' }, { id: 'applications', label: 'Applications', icon: 'checklist', badge: toReview }, { id: 'loans', label: 'Loans', icon: 'bank', badge: t.paymentsToVerify }, { id: 'products', label: 'Products', icon: 'list' }, { id: 'deposits', label: 'Auction deposits', icon: 'wallet' }, { id: 'institution', label: 'Bank and staff', icon: 'building' }] : [{ id: 'institution', label: 'Bank details', icon: 'building' }];
   const active = live ? tab : 'institution';
   const go = (x, f) => { setTab(x); f?.(); };
   const todo = [
@@ -93,6 +94,7 @@ export default function BankPortal() {
               </Card>
             )}
             {active === 'products' && <BankProductsTab bank={institution} manager={state.memberRole === 'MANAGER'} canLend={canLend} />}
+            {active === 'deposits' && <BankDepositsTab decider={decider} />}
             {active === 'institution' && <InstitutionTab institution={institution} memberRole={state.memberRole} onChanged={load} />}
           </>
         )}

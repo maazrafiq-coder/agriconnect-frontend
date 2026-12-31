@@ -28,6 +28,7 @@ import { BookingDetailModal } from '../components/warehouse-operator/BookingDeta
 import { OperatorList } from '../components/warehouse-operator/OperatorList';
 import { OperatorOverviewTab } from '../components/warehouse-operator/OperatorOverviewTab';
 import { OperatorListingTab } from '../components/warehouse-operator/OperatorListingTab';
+import AuctionReleases from '../components/auctions/AuctionReleases';
 import OperatorPledgesTab from '../components/warehouse-operator/OperatorPledgesTab';
 import { OperatorReviewTab } from '../components/warehouse-operator/OperatorReviewTab';
 
@@ -213,6 +214,7 @@ export default function WarehouseOperatorDashboard() {
         {tab === 'overview' && <OperatorOverviewTab setReceiptBooking={setReceiptBooking} setRejectBooking={setRejectBooking} actionError={actionError} actioningId={actioningId} setDetailBooking={setDetailBooking} handleAccept={handleAccept} handleComplete={handleComplete} handleGenerateInvoice={handleGenerateInvoice} handleConfirmPayment={handleConfirmPayment} handleRejectPayment={handleRejectPayment} handleRecordClearance={handleRecordClearance} handleRequestGateOut={handleRequestGateOut} openDoc={openDoc} recentBookings={recentBookings} />}
 
         {tab === 'invoices' && <OperatorList kind="invoices" fetcher={apiGetOperatorInvoices} onOpen={(row) => openDoc(apiGetInvoice, row.id)} error={actionError} />}
+        {tab === 'gateout' && <AuctionReleases />}
         {tab === 'gateout' && <OperatorList kind="gateout" fetcher={apiGetOperatorGateOutPasses} onOpen={(row) => openDoc(apiGetGateOutPass, row.id)} error={actionError} />}
 
         {tab === 'pledges' && <OperatorPledgesTab focusId={deepLink.params.type === 'loan' ? deepLink.params.id : undefined} onChanged={loadPledges} />}

@@ -12,7 +12,7 @@ import { SELLER_ROLES, portalPathForRole } from './roles';
 
 // Pages a signed-in person can legitimately open, by role.
 function allowedRoutes(role) {
-  const r = new Set(['/account', '/buyer', '/warehouse', '/marketplace', '/testing', '/transport', '/loans']);
+  const r = new Set(['/account', '/buyer', '/warehouse', '/marketplace', '/testing', '/transport', '/loans', '/auctions']);
   if (SELLER_ROLES.includes(role)) r.add('/seller');
   if (role === 'warehouse') r.add('/warehouse-portal');
   if (role === 'testing_agency') r.add('/testing-portal');
@@ -58,6 +58,8 @@ export function resolveNotificationTarget(n, user) {
   const role = user?.role;
   // A laboratory follows its own transport requests in its portal, not on the buyer page.
   if (role === 'testing_agency' && route === '/buyer' && tab === 'transport') route = '/testing-portal';
+  // One auction's own page. Its public address works for every role.
+  if (/^\/auctions\/[\w-]+$/.test(route)) return route;
   if (!allowedRoutes(role).has(route)) {
     // e.g. a seller-side link opened by an account without seller access, or an
     // operator link on the wrong account: send them to their own portal.
@@ -70,7 +72,7 @@ export function resolveNotificationTarget(n, user) {
 // Which tab shows each kind of record, when the URL names a record but no tab.
 const TYPE_TAB = {
   offer: 'offers', order: 'orders', invoice: 'orders', transport: 'transport', testing: 'testing',
-  listing: 'listings', booking: 'bookings', receipt: 'receipts', gateout: 'gateout', loan: 'loans',
+  listing: 'listings', booking: 'bookings', receipt: 'receipts', gateout: 'gateout', loan: 'loans', auction: 'auctions', award: 'auctions', qualitycase: 'auctions',
 };
 
 // Reads ?tab=&type=&id= for a page.

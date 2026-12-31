@@ -688,10 +688,10 @@ export async function apiPostBookingMessage(bookingId, body, kind = 'MESSAGE') {
 export async function apiGetGrn(id) {
   return apiFetch(`/warehouse/grn/${id}`);
 }
-export async function apiRequestGateOut(bookingId, { quantityTons, requestNote } = {}) {
+export async function apiRequestGateOut(bookingId, { quantityTons, requestNote, auctionAwardId } = {}) {
   return apiFetch(`/warehouse/bookings/${bookingId}/gate-out-request`, {
     method: 'POST',
-    body: JSON.stringify({ quantityTons, requestNote }),
+    body: JSON.stringify({ quantityTons, requestNote, auctionAwardId }),
   });
 }
 export async function apiGetGateOutPass(id) {
@@ -1453,3 +1453,68 @@ export async function apiAdminLoanWarehouses() { return apiFetch('/loans-admin/w
 export async function apiAdminSetAccreditation(id, data) { return send(`/loans-admin/warehouses/${id}/accreditation`, 'PUT', data); }
 export async function apiAdminStockProblems() { return apiFetch('/stock/admin/inconsistencies'); }
 export async function apiGetReceiptStock(id) { return apiFetch(`/stock/receipts/${id}`); }
+
+// ─── eAUCTION (M2) ──────────────────────────────────────────────────────────
+const query = (q = {}) => { const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString(); return s ? `?${s}` : ''; };
+export async function apiGetAuctions(q) { return apiFetch(`/auctions${query(q)}`); }
+export async function apiGetAuction(id) { return apiFetch(`/auctions/${id}`); }
+export async function apiGetAuctionBids(id) { return apiFetch(`/auctions/${id}/bids`); }
+export async function apiGetAuctionLive(id) { return apiFetch(`/auctions/${id}/live`); }
+export const auctionStreamUrl = (id) => `${BASE}/auctions/${id}/stream`;
+export async function apiAuctionDashboard() { return apiFetch('/auctions/dashboard'); }
+export async function apiAuctionFormOptions() { return apiFetch('/auctions/form-options'); }
+export async function apiCreateAuction(data, key) { return send('/auctions', 'POST', data, key); }
+export async function apiUpdateAuction(id, data) { return send(`/auctions/${id}`, 'PUT', data); }
+export async function apiSubmitAuction(id) { return send(`/auctions/${id}/submit`, 'POST', {}); }
+export async function apiCancelAuction(id, reason) { return send(`/auctions/${id}/cancel`, 'POST', { reason }); }
+export async function apiJoinAuction(id) { return send(`/auctions/${id}/join`, 'POST', { acceptRules: true }); }
+export async function apiPlaceBid(id, data, key) { return send(`/auctions/${id}/bids`, 'POST', data, key); }
+export async function apiGetAuctionOffers(id) { return apiFetch(`/auctions/${id}/offers`); }
+export async function apiAwardAuction(id, awards, reason) { return send(`/auctions/${id}/award`, 'POST', { awards, reason }); }
+export async function apiDeclineAuctionOffers(id, reason) { return send(`/auctions/${id}/decline-offers`, 'POST', { reason }); }
+export async function apiGetAuctionDepositInfo(id) { return apiFetch(`/auctions/${id}/deposit`); }
+export async function apiReportAuctionDeposit(id, data, file) { return apiFetch(`/auctions/${id}/deposit`, { method: 'POST', body: form(data, file) }); }
+export async function apiGetDepositProof(id) { return apiFetch(`/auctions/deposits/${id}/proof`); }
+// awards and quality cases
+export async function apiGetAward(id) { return apiFetch(`/auctions/awards/${id}`); }
+export async function apiGetAwardContract(id) { return apiFetch(`/auctions/awards/${id}/contract`); }
+export async function apiReportAwardProblem(id, reason) { return send(`/auctions/awards/${id}/problem`, 'POST', { reason }); }
+export async function apiGetInspectionLabs(awardId) { return apiFetch(`/auctions/awards/${awardId}/labs`); }
+export async function apiOrderInspection(awardId, data) { return send(`/auctions/awards/${awardId}/inspection`, 'POST', data); }
+export async function apiGetQualityCase(id) { return apiFetch(`/auctions/cases/${id}`); }
+export async function apiChangeCaseLab(id, data) { return send(`/auctions/cases/${id}/lab`, 'POST', data); }
+export async function apiWithdrawCase(id) { return send(`/auctions/cases/${id}/withdraw`, 'POST', {}); }
+export async function apiRespondCase(id, note) { return send(`/auctions/cases/${id}/respond`, 'POST', { note }); }
+export async function apiVerifyCase(id, data) { return send(`/auctions/cases/${id}/verification`, 'POST', data); }
+export async function apiProposeReduction(id, amount) { return send(`/auctions/cases/${id}/adjustment`, 'POST', { amount }); }
+export async function apiAddCaseEvidence(id, label, file) { return apiFetch(`/auctions/cases/${id}/evidence`, { method: 'POST', body: form({ label }, file) }); }
+export async function apiGetCaseEvidence(id, evidenceId) { return apiFetch(`/auctions/cases/${id}/evidence/${evidenceId}/url`); }
+// lot certificates
+export async function apiMyCertificates() { return apiFetch('/lot-certificates/mine'); }
+export async function apiGetCertificateLabs(cropId) { return apiFetch(`/lot-certificates/labs/${cropId}`); }
+export async function apiRequestLotTest(data, key) { return send('/lot-certificates/tests', 'POST', data, key); }
+export async function apiLabCertificates() { return apiFetch('/lot-certificates/lab'); }
+export async function apiIssueCertificate(data) { return send('/lot-certificates', 'POST', data); }
+export async function apiSetCertificateStatus(id, status, reason) { return send(`/lot-certificates/${id}/status`, 'PATCH', { status, reason }); }
+export async function apiGetCertificateDocument(id) { return apiFetch(`/lot-certificates/${id}/document`); }
+// bank and warehouse
+export async function apiBankDeposits() { return apiFetch('/auctions/deposits/bank'); }
+export async function apiVerifyDeposit(id, action, note) { return send(`/auctions/deposits/${id}/verify`, 'POST', { action, note: note || undefined }); }
+export async function apiDepositOutcome(id, outcome, reference) { return send(`/auctions/deposits/${id}/outcome`, 'POST', { outcome, reference }); }
+export async function apiWarehouseAuctionReleases() { return apiFetch('/warehouse/gate-out/auction-awards'); }
+// administrators
+export async function apiAdminAuctions(status) { return apiFetch(`/auctions/admin${query({ status })}`); }
+export async function apiAdminAuction(id) { return apiFetch(`/auctions/admin/${id}`); }
+export async function apiAdminReviewAuction(id, action, note) { return send(`/auctions/admin/${id}/review`, 'POST', { action, note: note || undefined }); }
+export async function apiAdminCancelAuction(id, reason) { return send(`/auctions/admin/${id}/cancel`, 'POST', { reason }); }
+export async function apiAdminVoidBid(id, bidId, reason) { return send(`/auctions/admin/${id}/bids/${bidId}/void`, 'POST', { reason }); }
+export async function apiAdminVoidAward(id, data) { return send(`/auctions/admin/awards/${id}/void`, 'POST', data); }
+export async function apiAdminAuctionConfig() { return apiFetch('/auctions/admin/config'); }
+export async function apiAdminSaveAuctionConfig(data) { return send('/auctions/admin/config', 'PUT', data); }
+export async function apiAdminSetEauction(enabled) { return send('/auctions/admin/enabled', 'PUT', { enabled }); }
+export async function apiAdminSetAuctionMetrics(cropId, metricIds) { return send(`/auctions/admin/crops/${cropId}/required-metrics`, 'PUT', { metricIds }); }
+export async function apiAdminQualityCases() { return apiFetch('/auctions/admin/cases'); }
+export async function apiAdminDecideCase(id, data) { return send(`/auctions/admin/cases/${id}/decide`, 'POST', data); }
+export async function apiAdminAuctionSuspensions() { return apiFetch('/auctions/admin/suspensions'); }
+export async function apiAdminSuspendBidder(userId, reason) { return send(`/auctions/admin/suspensions/${userId}`, 'PUT', { reason }); }
+export async function apiAdminRestoreBidder(userId) { return send(`/auctions/admin/suspensions/${userId}`, 'DELETE'); }
