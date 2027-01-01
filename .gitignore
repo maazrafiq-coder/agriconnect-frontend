@@ -3,3 +3,9 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Local patch files, repository root only
+/*.patch
+
+# Python cache from tools/ui-check
+__pycache__/

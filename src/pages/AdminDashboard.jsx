@@ -6,15 +6,20 @@ import {
   apiAdminGetWarehouses,
   apiAdminResetUserPassword,
   apiAdminGetAllAgencies,
-  apiAdminGetAllTransporters,
+  apiAdminGetAllTransporters, apiAdminGetMetrics, apiAdminServicesSummary,
   apiRequestClarification,
   apiAdminGetOrderSummary,
 } from '../lib/api';
-import { Btn, Modal } from '../components/ui';
+import { Btn, Modal, PortalLayout, Alert } from '../components/ui';
 import AdminUserDetailModal from '../components/admin/AdminUserDetailModal';
 import TextPromptModal from '../components/ui/TextPromptModal';
 import { useAuth } from '../context/AuthContext';
 import AdminAuditLog from '../components/admin/AdminAuditLog';
+import AdminInstitutions from '../components/admin/AdminInstitutions';
+import AdminAuctions from '../components/admin/AdminAuctions';
+import AdminInsurance from '../components/admin/AdminInsurance';
+import AdminRice from '../components/admin/AdminRice';
+import AdminEloan from '../components/admin/AdminEloan';
 import AdminLienQueue from '../components/admin/AdminLienQueue';
 import AdminListingDetailModal from '../components/admin/AdminListingDetailModal';
 import T from '../theme';
@@ -28,16 +33,26 @@ import { AdminMarketplaceSection } from '../components/admin/AdminMarketplaceSec
 import { AdminPaymentsSection } from '../components/admin/AdminPaymentsSection';
 import { AdminLogisticsSection } from '../components/admin/AdminLogisticsSection';
 
+import AdminContentSection from '../components/admin/cms/AdminContentSection';
+import { useDeepLink } from '../lib/deeplink';
+import { notify } from '../lib/notify';
+import Icon from '../components/ui/Icon';
 // ─── SIDEBAR NAV ──────────────────────────────────────────────────────────────
 const NAV_SECTIONS = [
-  { id: 'dashboard',   icon: '📊', label: 'Dashboard' },
-  { id: 'users',       icon: '👥', label: 'Users', children: ['Farmers', 'Buyers', 'Transporters', 'Experts', 'Admins'] },
-  { id: 'marketplace', icon: '🌾', label: 'Marketplace', children: ['Products', 'Categories', 'Orders'] },
-  { id: 'payments',    icon: '💳', label: 'Payments', children: ['Transactions', 'Payouts', 'Refunds'] },
-  { id: 'logistics',   icon: '🚛', label: 'Logistics' },
-  { id: 'liens',       icon: '🏦', label: 'Loan Applications' },
-  { id: 'settings',    icon: '⚙️', label: 'Settings' },
-  { id: 'security',    icon: '🔐', label: 'Audit Log' },
+  { id: 'dashboard',   icon: 'chart', label: 'Dashboard' },
+  { id: 'users',       icon: 'users', label: 'Users', children: ['Farmers', 'Buyers', 'Transporters', 'Experts', 'Admins'] },
+  { id: 'marketplace', icon: 'wheat', label: 'Marketplace', children: ['Products', 'Categories', 'Orders'] },
+  { id: 'payments',    icon: 'card', label: 'Payments', children: ['Transactions', 'Payouts', 'Refunds'] },
+  { id: 'logistics',   icon: 'truck', label: 'Logistics' },
+  { id: 'institutions', icon: 'building', label: 'Banks and insurers' },
+  { id: 'eloan',       icon: 'bank', label: 'eLoan' },
+  { id: 'auctions',    icon: 'chart', label: 'eAuction' },
+  { id: 'insurance',   icon: 'shield', label: 'eInsurance' },
+  { id: 'rice',        icon: 'microscope', label: 'e-Rice Analyzer' },
+  { id: 'liens',       icon: 'bank', label: 'Loan Applications' },
+  { id: 'content',     icon: 'edit', label: 'Website content' },
+  { id: 'settings',    icon: 'settings', label: 'Settings' },
+  { id: 'security',    icon: 'lock', label: 'Audit Log' },
 ];
 
 // Moderators review registrations and loan applications; everything else
@@ -66,6 +81,7 @@ export default function AdminDashboard() {
   const [productStatus, setProductStatus] = useState('ALL');
   const [productsLoading, setProductsLoading] = useState(false);
   // Dashboard numbers come from the API's totals, not from whatever rows happen to be loaded.
+  const [pendingMetrics, setPendingMetrics] = useState(0);   // lab-proposed metrics awaiting review
   const [summary, setSummary] = useState({ totalUsers: 0, pendingKyc: 0, pendingUsers: [], activeListings: 0, pendingProducts: [], totalOrders: 0 });
   const [orders, setOrders] = useState([]);
   const [orderSummary, setOrderSummary] = useState(null); // server-side totals (all orders, not just the loaded page)
@@ -74,6 +90,13 @@ export default function AdminDashboard() {
 
   // Modals
   const [kycModal, setKycModal] = useState(null);
+  // Notification links: ?tab=users|liens…&type=kyc&id=<userId> opens that section,
+  // and for a KYC conversation opens the person's review dialog directly.
+  const adminSections = isMod ? MODERATOR_SECTIONS : ['dashboard', 'users', 'marketplace', 'payments', 'logistics', 'institutions', 'eloan', 'auctions', 'insurance', 'rice', 'liens', 'content', 'settings', 'security'];
+  const deepLink = useDeepLink({ validTabs: adminSections, setTab: setSection });
+  useEffect(() => {
+    if (deepLink.params.type === 'kyc' && deepLink.params.id) setKycModal({ id: deepLink.params.id });
+  }, [deepLink.params.type, deepLink.params.id]);
   const [ask, setAsk] = useState(null); // text-prompt dialog config
   const [listingDetail, setListingDetail] = useState(null); // { type, id }
   const [createUserModal, setCreateUserModal] = useState(false);
@@ -83,6 +106,8 @@ export default function AdminDashboard() {
   const [transporters, setTransporters] = useState([]);
   const [removeModal, setRemoveModal] = useState(null);
   const [disputeModal, setDisputeModal] = useState(null);
+
+  const [services, setServices] = useState(null); // eLoan, eAuction, eInsurance and scans: what is waiting, what is running
 
   const [loadError, setLoadError] = useState(null);
 
@@ -143,7 +168,9 @@ export default function AdminDashboard() {
       adminOnly(() => apiAdminGetWarehouses()),
       adminOnly(() => apiAdminGetAllAgencies()),
       adminOnly(() => apiAdminGetAllTransporters()),
-    ]).then(([uAll, uPend, pAct, pPend, o, os, w, ta, tr]) => {
+      adminOnly(() => apiAdminGetMetrics('PENDING_REVIEW')),
+      adminOnly(() => apiAdminServicesSummary()),
+    ]).then(([uAll, uPend, pAct, pPend, o, os, w, ta, tr, pm, sv]) => {
       const failures = [];
       const ok = (r, label) => { if (r.status === 'fulfilled') return r.value; failures.push(`${label}: ${r.reason?.message || 'failed to load'}`); return null; };
       const uA = ok(uAll, 'Users'), uP = ok(uPend, 'Users'), pA = ok(pAct, 'Products'), pP = ok(pPend, 'Products');
@@ -157,9 +184,11 @@ export default function AdminDashboard() {
       });
       const ord = ok(o, 'Orders'); if (ord) { setOrders(ord.data || []); setSummary(prev => ({ ...prev, totalOrders: ord.meta?.total ?? (ord.data || []).length })); }
       const osum = ok(os, 'Order totals'); if (osum) setOrderSummary(osum);
+      setServices(ok(sv, 'Services'));
       const wh = ok(w, 'Warehouses'); if (wh) setWarehouses(Array.isArray(wh) ? wh : []);
       const ag = ok(ta, 'Testing agencies'); if (ag) setTestingAgencies(Array.isArray(ag) ? ag : []);
       const tp = ok(tr, 'Transporters'); if (tp) setTransporters(Array.isArray(tp) ? tp : []);
+      const pendM = ok(pm, 'Quality metrics'); setPendingMetrics(Array.isArray(pendM) ? pendM.length : 0);
       if (failures.length > 0) setLoadError(failures.join(' · '));
     }).finally(() => setLoading(false));
   };
@@ -185,56 +214,37 @@ export default function AdminDashboard() {
   const inProgressFees = orderSummary?.inProgress?.expectedPlatformFees ?? 0;
 
   const allStatCards = [
-    ['👥', 'Total Users', summary.totalUsers, T.green, () => { setSection('users'); setKycFilter('ALL'); }],
-    ['⏳', 'Pending KYC', pendingKyc, T.warn, () => { setSection('users'); setKycFilter('SUBMITTED'); }],
-    ['🌾', 'Active Listings', activeListings, T.mid, () => { setSection('marketplace'); setSubTab('products'); }],
-    ['📋', 'Total Orders', summary.totalOrders, T.info, () => { setSection('marketplace'); setSubTab('orders'); setOrderStatusFilter('ALL'); }],
-    ['⚠️', 'Disputed Orders', disputedOrders, T.danger, () => { setSection('marketplace'); setSubTab('orders'); setOrderStatusFilter('DISPUTED'); }],
-    ['💰', 'Platform Revenue (completed)', `₨${platformFees.toLocaleString()}`, T.gold, () => setSection('payments')],
+    ['users', 'Total Users', summary.totalUsers, T.green, () => { setSection('users'); setKycFilter('ALL'); }],
+    ['pending', 'Pending KYC', pendingKyc, T.warn, () => { setSection('users'); setKycFilter('SUBMITTED'); }],
+    ['wheat', 'Active Listings', activeListings, T.mid, () => { setSection('marketplace'); setSubTab('products'); }],
+    ['checklist', 'Total Orders', summary.totalOrders, T.info, () => { setSection('marketplace'); setSubTab('orders'); setOrderStatusFilter('ALL'); }],
+    ['warning', 'Disputed Orders', disputedOrders, T.danger, () => { setSection('marketplace'); setSubTab('orders'); setOrderStatusFilter('DISPUTED'); }],
+    ['wallet', 'Platform Revenue (completed)', `₨${platformFees.toLocaleString()}`, T.gold, () => setSection('payments')],
   ];
   const statCards = isMod ? allStatCards.slice(0, 2) : allStatCards;
 
+  const nav = NAV_SECTIONS.filter(sec => !isMod || MODERATOR_SECTIONS.includes(sec.id))
+    .map(sec => ({ id: sec.id, label: sec.label, icon: sec.icon, badge: sec.id === 'users' ? pendingKyc : sec.id === 'settings' ? pendingMetrics : undefined }));
+
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: 'calc(100vh - 58px)', background: T.bg }}>
-      {/* SIDEBAR */}
-      <div className="ac-admin-sidebar" style={{ width: 220, background: '#0F1F16', flexShrink: 0, padding: '20px 0' }}>
-        <div style={{ padding: '0 20px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: 12 }}>
-          <div style={{ color: T.gold, fontSize: 10, fontWeight: 700, letterSpacing: 1 }}>{isMod ? 'MODERATOR PORTAL' : 'ADMIN PORTAL'}</div>
-          <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, marginTop: 2 }}>AgriConnect PK</div>
+    <PortalLayout
+      title={isMod ? 'Moderator portal' : 'Admin portal'} icon="shield"
+      description="AgriConnect PK platform management"
+      nav={nav} active={section} onChange={(id) => { setSection(id); setSubTab(null); }}
+    >
+      {loadError && (
+        <div style={{ marginBottom: 16 }}>
+          <Alert tone="danger" title="Some data failed to load">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span>{loadError}</span>
+              <Btn variant="danger" size="sm" onClick={loadAll}>Retry</Btn>
+            </div>
+          </Alert>
         </div>
-        {NAV_SECTIONS.filter(s => !isMod || MODERATOR_SECTIONS.includes(s.id)).map(s => (
-          <div key={s.id}>
-            <button
-              type="button"
-              aria-current={section === s.id ? 'page' : undefined}
-              onClick={() => { setSection(s.id); setSubTab(null); }}
-              style={{
-                width: '100%', border: 'none', textAlign: 'left', fontFamily: 'inherit',
-                padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10,
-                background: section === s.id ? 'rgba(116,198,157,0.12)' : 'transparent',
-                borderLeft: section === s.id ? `3px solid ${T.mint}` : '3px solid transparent',
-                color: section === s.id ? T.mint : 'rgba(255,255,255,0.7)',
-                fontSize: 13, fontWeight: section === s.id ? 700 : 400,
-              }}
-            >
-              <span aria-hidden="true">{s.icon}</span>{s.label}
-            </button>
-          </div>
-        ))}
-      </div>
-
-      {/* MAIN CONTENT */}
-      <div style={{ flex: '1 1 320px', minWidth: 0, padding: '28px clamp(14px,3vw,32px)', maxWidth: 1200 }}>
-
-        {loadError && (
-          <div style={{ background: '#FEE2E2', border: `1px solid ${T.danger}`, borderRadius: 8, padding: '10px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontSize: 12, color: T.danger }}>⚠ Some data failed to load: {loadError}</div>
-            <Btn variant="danger" size="sm" onClick={loadAll}>Retry</Btn>
-          </div>
-        )}
+      )}
 
         {/* DASHBOARD */}
-        {section === 'dashboard' && <AdminOverviewSection setSection={setSection} setKycFilter={setKycFilter} users={users} summary={summary} orders={orders} loading={loading} setListingDetail={setListingDetail} setDisputeModal={setDisputeModal} pendingKyc={pendingKyc} pendingListings={pendingListings} disputedOrders={disputedOrders} statCards={statCards} />}
+        {section === 'dashboard' && <AdminOverviewSection services={services} setSection={setSection} setKycFilter={setKycFilter} users={users} summary={summary} orders={orders} loading={loading} setListingDetail={setListingDetail} setDisputeModal={setDisputeModal} pendingKyc={pendingKyc} pendingListings={pendingListings} disputedOrders={disputedOrders} statCards={statCards} />}
 
         {/* USERS */}
         {section === 'users' && <AdminUsersSection userSearch={userSearch} setUserSearch={setUserSearch} kycFilter={kycFilter} setKycFilter={setKycFilter} users={users} setUsers={setUsers} usersMeta={usersMeta} userPage={userPage} setUserPage={setUserPage} usersLoading={usersLoading} setKycModal={setKycModal} setCreateUserModal={setCreateUserModal} setResetPasswordModal={setResetPasswordModal} loadAll={loadAll} />}
@@ -248,10 +258,15 @@ export default function AdminDashboard() {
         {/* LOGISTICS -> reuse warehouse admin data */}
         {section === 'logistics' && <AdminLogisticsSection warehouses={warehouses} setWarehouses={setWarehouses} loading={loading} setListingDetail={setListingDetail} testingAgencies={testingAgencies} setTestingAgencies={setTestingAgencies} transporters={transporters} setTransporters={setTransporters} handleRequestProviderInfo={handleRequestProviderInfo} />}
 
+        {section === 'institutions' && !isMod && <AdminInstitutions focusId={deepLink.params.type === 'institution' ? deepLink.params.id : undefined} />}
+        {section === 'eloan' && !isMod && <AdminEloan focusId={deepLink.params.type === 'loan' ? deepLink.params.id : undefined} />}
+        {section === 'auctions' && !isMod && <AdminAuctions link={deepLink.params} />}
+        {section === 'insurance' && !isMod && <AdminInsurance link={deepLink.params} />}
+        {section === 'rice' && !isMod && <AdminRice />}
         {section === 'liens' && <AdminLienQueue />}
-        {section === 'settings' && <SettingsPanel />}
+        {section === 'settings' && <SettingsPanel pendingMetrics={pendingMetrics} onMetricsChanged={() => apiAdminGetMetrics('PENDING_REVIEW').then(m => setPendingMetrics(Array.isArray(m) ? m.length : 0)).catch(() => {})} />}
+        {section === 'content' && !isMod && <AdminContentSection />}
         {section === 'security' && <AdminAuditLog />}
-      </div>
 
       {/* ADMIN — VIEW COMPLETE PROFILE / KYC REVIEW */}
       {kycModal && (
@@ -287,27 +302,27 @@ export default function AdminDashboard() {
 
       {resetPasswordModal && (
         <Modal title={`Reset Password — ${resetPasswordModal.profile?.fullName || resetPasswordModal.phoneNumber}`} onClose={() => setResetPasswordModal(null)}>
-          <p style={{ fontSize: 13, color: T.muted, marginBottom: 16 }}>
+          <p style={{ fontSize: 14, color: T.muted, marginBottom: 16 }}>
             This generates a new temporary password for this user and immediately logs out all their active sessions. Share it with them securely.
           </p>
-          <Btn variant="amber" style={{ width: '100%' }} onClick={async () => {
+          <Btn variant="primary" style={{ width: '100%' }} onClick={async () => {
             try {
               const result = await apiAdminResetUserPassword(resetPasswordModal.id);
               setResetPasswordModal(null);
               setTempPasswordModal({ user: resetPasswordModal, temporaryPassword: result.temporaryPassword });
-            } catch (e) { alert(e.message); }
-          }}>Generate New Password →</Btn>
+            } catch (e) { notify(e.message); }
+          }}>Generate new password</Btn>
         </Modal>
       )}
 
       {tempPasswordModal && (
         <Modal title="Temporary Password Generated" onClose={() => setTempPasswordModal(null)}>
           <div style={{ textAlign: 'center', padding: '10px 0' }}>
-            <div style={{ fontSize: 44, marginBottom: 12 }}>🔑</div>
+            <div style={{ marginBottom: 12, color: T.mid }}><Icon name="key" size={40} /></div>
             <p style={{ fontSize: 13, color: T.muted, marginBottom: 16 }}>
               Share this password securely — it will not be shown again.
             </p>
-            <div style={{ background: T.surface, borderRadius: 10, padding: 16, marginBottom: 16, fontFamily: 'monospace', fontSize: 18, fontWeight: 800, color: T.green, letterSpacing: 1 }}>
+            <div style={{ background: T.surface, borderRadius: 10, padding: 16, marginBottom: 16, fontFamily: 'monospace', fontSize: 18, fontWeight: 600, color: T.green, letterSpacing: 1 }}>
               {tempPasswordModal.temporaryPassword}
             </div>
             <Btn variant="primary" style={{ width: '100%' }} onClick={() => setTempPasswordModal(null)}>Done</Btn>
@@ -326,6 +341,6 @@ export default function AdminDashboard() {
         setOrders(prev => prev.map(x => x.id === disputeModal.id ? { ...x, status } : x));
         setDisputeModal(null);
       }} />}
-    </div>
+    </PortalLayout>
   );
 }

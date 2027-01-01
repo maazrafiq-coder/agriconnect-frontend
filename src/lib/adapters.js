@@ -9,6 +9,7 @@
  */
 
 import { resolveMediaUrl } from './api';
+import { formatUnit } from './units';
 
 // ─── BADGE LOGIC ──────────────────────────────────────────────────────────────
 function deriveBadge(product) {
@@ -41,13 +42,15 @@ export function adaptProduct(p) {
     // Basic listing fields — frontend names
     name:           p.name,
     cat:            p.category,
-    stage:          titleCase(p.riceDetails?.stage) || titleCase(p.category),
+    stage:          titleCase(p.riceDetails?.stage) || p.stageName || titleCase(p.category),
     variety:        p.riceDetails?.variety || '',
     desc:           p.description || '',
     qty:            p.quantity,
-    unit:           p.unit,
+    unit:           formatUnit(p.unit),
     price:          Number(p.askingPrice),
     minOrder:       p.minOrderQty,
+    // Milestone 2B: server-converted values in the buyer's display unit (null when none/unconvertible)
+    converted:      p.converted ? { ...p.converted, unit: formatUnit(p.converted.unit) } : null,
     harvest:        p.harvestDate
                       ? new Date(p.harvestDate).toLocaleDateString('en-PK', { month: 'short', year: 'numeric' })
                       : '—',
@@ -243,12 +246,14 @@ export function adaptOffer(o) {
     id:           o.id,
     productId:    o.productId,
     product:      o.product?.name || '',
-    productUnit:  o.product?.unit || '',
+    productUnit:  formatUnit(o.product?.unit) || '',
     asking:       Number(o.product?.askingPrice || 0),
     buyer:        o.buyer?.profile?.fullName || '',
     buyerId:      o.buyerId,
     qty:          o.quantity,
     offered:      Number(o.offeredPrice),
+    rounds:       o.rounds || [],
+    platformFeePct: o.platformFeePct,
     counter:      o.counterPrice ? Number(o.counterPrice) : null,
     message:      o.message || '',
     counterMsg:   o.counterMessage || '',
@@ -264,23 +269,64 @@ export function adaptOffers(list = []) {
 }
 
 // ─── ORDER ADAPTER ────────────────────────────────────────────────────────────
+const orderDateTime = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+const orderDay = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
+
+// Compact, human-friendly order reference. Uses the order's own number when the API provides
+// one (planned ORD-YYYY-nnnnnn), otherwise the first 8 characters of its id, which is the same
+// short form already printed on invoices and transport documents.
+export function orderReference(o) {
+  if (!o) return '';
+  if (o.orderNumber) return String(o.orderNumber);
+  return o.id ? `#${String(o.id).slice(0, 8).toUpperCase()}` : '';
+}
+
+// Delivery information comes only from real shipment data on the order (never invented).
+function orderDelivery(o) {
+  const t = o.transportRequest;
+  if (!t) return { label: 'Not scheduled', kind: 'none', date: null };
+  if (t.deliveredAt) return { label: `Delivered ${orderDay(t.deliveredAt)}`, kind: 'delivered', date: t.deliveredAt };
+  const when = t.estimatedArrival || t.deliveryDeadline || t.requiredDate;
+  if (when) return { label: `${t.estimatedArrival ? 'ETA' : 'By'} ${orderDay(when)}`, kind: 'expected', date: when };
+  return { label: 'Not scheduled', kind: 'none', date: null };
+}
+
 export function adaptOrder(o) {
   if (!o) return null;
+  const qtyNum = o.quantity ?? o.offer?.quantity;
+  const unit = formatUnit(o.offer?.product?.unit) || '';
+  const totalNum = Number(o.totalAmount);
+  const unitPrice = o.unitPrice != null ? Number(o.unitPrice) : (qtyNum ? totalNum / Number(qtyNum) : null);
   return {
     id:          o.id,
+    ref:         orderReference(o),
     product:     o.offer?.product?.name || '',
-    productUnit: o.offer?.product?.unit || '',
-    qty:         `${o.offer?.quantity} ${o.offer?.product?.unit || ''}`.trim(),
+    productUnit: unit,
+    qty:         `${qtyNum} ${unit}`.trim(),
+    qtyNum,
+    unit,
+    unitPrice,
+    unitPriceLabel: unitPrice != null ? `₨${Number(unitPrice).toLocaleString()}${unit ? ` / ${unit}` : ''}` : '',
+    terms:       o.paymentTermsSnapshot || null,
     seller:      o.seller?.profile?.fullName || '',
     buyer:       o.buyer?.profile?.fullName || '',
+    sellerCity:  o.seller?.profile?.city || '',
+    buyerCity:   o.buyer?.profile?.city || '',
     value:       `₨${Number(o.totalAmount).toLocaleString()}`,
+    totalNum,
+    // Orders from an auction are binding, and an inspection may have led to an agreed price reduction.
+    award:       o.auctionAward ? { id: o.auctionAward.id, number: o.auctionAward.awardNumber, reduction: Number(o.auctionAward.cases?.[0]?.adjustmentAmount || 0) } : null,
     status:      o.status?.toLowerCase(),
     payStatus:   o.paymentStatus?.toLowerCase(),
     date:        o.createdAt?.slice(0, 10),
+    createdAtLabel: orderDateTime(o.createdAt),
+    delivery:    orderDelivery(o),
     timeline:    (o.statusHistory || []).map((h) => ({
       status: h.status?.toLowerCase(),
       note:   h.note || '',
       date:   h.createdAt?.slice(0, 10),
+      at:     h.createdAt,
+      dateTime: orderDateTime(h.createdAt),
     })),
     _raw: o,
   };
@@ -306,6 +352,8 @@ export function adaptAgency(a) {
     accred:      a.accreditations || [],
     services:    a.services || [],
     isVerified:  a.isVerified,
+    sampleAddress: a.sampleAddress || '',
+    gps:         a.gpsCoordinates || '',
     _raw: a,
   };
 }
@@ -351,6 +399,7 @@ export function toBookingRequest(form) {
     durationDays:     Number(form.duration),
     includeInsurance: form.insurance || false,
     notes:            form.notes || undefined,
+    orderId:          form.orderId || undefined,
   };
 }
 
@@ -361,6 +410,8 @@ export function toOfferRequest(form) {
     offeredPrice: Number(form.offeredPrice),
     quantity:     Number(form.quantity),
     message:      form.message || undefined,
+    ...(form.paymentTerms ? { paymentTerms: form.paymentTerms } : {}),
+    ...(form.acceptTerms !== undefined ? { acceptTerms: form.acceptTerms } : {}),
   };
 }
 
@@ -418,9 +469,15 @@ export function adaptTestingRequest(t) {
   if (!t) return null;
   return {
     id:         t.id,
+    requestNumber: t.requestNumber || '',
+    reportVersion: t.status === 'COMPLETED' ? t.reports?.[0]?.version || 1 : 0, // 0 = nothing submitted yet
     agency:     t.agency?.name || t.agency?.user?.profile?.fullName || 'Testing Agency',
     agencyCity: t.agency?.city || '',
-    product:    t._product?.name || t.productId || 'Product',
+    product:    t._product?.name || t.productSnapshot?.name || 'No listing linked',
+    productInfo: [t.productSnapshot?.variety, t.productSnapshot?.category, t.productSnapshot?.listedQuantity ? `${Number(t.productSnapshot.listedQuantity).toLocaleString()} ${t.productSnapshot.unit || ''}`.trim() : ''].filter(Boolean).join(' · '),
+    // an older backend sends no `parties`: names still show, without links
+    parties:    t.parties || { seller: t.sellerId ? { name: 'Seller', profileId: null } : null, laboratory: { name: t.agency?.name || 'Testing Agency', profileId: null }, transporter: null },
+    requestedAt: t.createdAt || null,
     services:   t.servicesRequested || [],
     status:     t.status?.toLowerCase(),
     report:     !!t.reportUrl,
@@ -429,6 +486,26 @@ export function adaptTestingRequest(t) {
     reportFileName: t.reportFileName || '',
     requester:  t.requester?.profile?.fullName || '',
     fee:        Number(t.fee || 0),
+    // Milestone 3
+    metrics:        (t.requestedMetrics || []).map(m => m.name),
+    productName:    t.productSnapshot?.name || null,
+    awaitingSeller: t.status === 'AWAITING_SELLER',
+    sellerRejectReason: t.sellerRejectReason || null,
+    sellerNote:     t.sellerNote || null,
+    // Milestone 4A
+    quotes:         (t.quotes || []).map(q => ({ ...q, total: Number(q.total), subtotal: Number(q.subtotal), otherCharges: Number(q.otherCharges || 0) })),
+    labRejectReason: t.labRejectReason || null,
+    // Milestone 4B
+    results:        Array.isArray(t.results) ? t.results : [],
+    shareResultsWithSeller: !!t.shareResultsWithSeller,
+    hasSeller:      !!t.sellerId,
+    location:       t.sampleLocation || '',
+    sample:         { by: t.sampleArrangedBy || null, method: t.sampleMethod || null, transporter: t.sampleTransporter?.companyName || '', transport: t.sampleTransport || null },
+    preferredTransporterId: t.sampleTransporter?.userId || null,
+    labAddress:     t.agency?.sampleAddress || '',
+    labGps:         t.agency?.gpsCoordinates || '',
+    invoices:       t.invoices || [],
+    scheduledAt:    t.scheduledDate || null,
     date:       t.scheduledDate?.slice(0, 10) || t.createdAt?.slice(0, 10) || '',
     _raw: t,
   };
@@ -464,7 +541,29 @@ export function adaptTransportRequest(r) {
     vehicleType:  r.vehicleType || '',
     requiredDate: fmtDate(r.requiredDate),
     provider:     r.provider?.companyName || r.provider?.user?.profile?.fullName || '',
-    requester:    r.requester?.profile?.fullName || '',
+    requester:    r.requesterName || r.requester?.profile?.fullName || '',
+    // Phase 3
+    requestRef:   r.requestRef || r.requestNumber || '',
+    orderRef:     r.orderRef || r.order?.ref || '',
+    sampleTest:   r.sampleTest || null, // the lab test whose sample this shipment carries
+    // Phase 4: the transport order number (TRO-) is distinct from the request ref (TRQ-) and the marketplace orderRef
+    transportOrderRef: r.transportOrderRef || r.orderNumber || '',
+    paymentTermsSnapshot: r.paymentTermsSnapshot || null,
+    agreedCharges: Array.isArray(r.agreedCharges) ? r.agreedCharges : [],
+    agreedConditions: r.agreedConditions || '',
+    deliveryReceiverName: r.deliveryReceiverName || '',
+    deliveryNote: r.deliveryNote || '',
+    deliveredQuantityTons: r.deliveredQuantityTons != null ? Number(r.deliveredQuantityTons) : null,
+    orderProduct: r.order?.productName || '',
+    rounds:       Array.isArray(r.rounds) ? r.rounds : [],
+    currentRound: r.currentRound || null,
+    turn:         r.turn || null,
+    vehicleRegNo: r.vehicleRegNo || '',
+    invoice:      r.invoice || null,
+    dispute:      r.dispute || null,
+    disputes:     Array.isArray(r.disputes) ? r.disputes : [],
+    canAcknowledge: !!r.canAcknowledge,
+    acknowledgedAt: fmtDateTime(r.acknowledgedAt),
     quotedPrice:  r.quotedPrice != null ? Number(r.quotedPrice) : null,
     agreedPrice:  r.agreedPrice != null ? Number(r.agreedPrice) : null,
     quoteNote:    r.quoteNote || '',

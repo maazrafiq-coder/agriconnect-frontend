@@ -33,10 +33,10 @@ export function BookingDetailModal({ booking, onClose, onAccept, onDecline }) {
     ['KYC', d.kycStatus || '—'],
   ];
   const Grid = ({ items }) => (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '10px 14px', fontSize: 12.5 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '10px 14px', fontSize: 13 }}>
       {items.map(([l, v]) => (
         <div key={l}>
-          <div style={{ color: T.muted, fontSize: 10, fontWeight: 700, marginBottom: 2 }}>{l.toUpperCase()}</div>
+          <div style={{ color: T.muted, fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{l}</div>
           <div style={{ fontWeight: 600, color: T.text, wordBreak: 'break-word' }}>{v}</div>
         </div>
       ))}
@@ -45,17 +45,17 @@ export function BookingDetailModal({ booking, onClose, onAccept, onDecline }) {
   const status = (booking.status || '').toLowerCase();
   return (
     <Modal title={`Booking ${booking.bookingReference || ''}`} onClose={onClose} width={640}>
-      <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, margin: '0 0 8px' }}>BOOKING</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, margin: '0 0 8px' }}>Booking</div>
       <Grid items={rows} />
       {booking.notes && (
-        <div style={{ marginTop: 12, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: '9px 12px', fontSize: 12.5 }}>
-          <div style={{ color: T.muted, fontSize: 10, fontWeight: 700, marginBottom: 3 }}>NOTES FROM DEPOSITOR</div>
+        <div style={{ marginTop: 12, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: '9px 12px', fontSize: 13 }}>
+          <div style={{ color: T.muted, fontSize: 12, fontWeight: 600, marginBottom: 3 }}>Notes from depositor</div>
           {booking.notes}
         </div>
       )}
-      <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, margin: '16px 0 8px' }}>REQUESTER</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, margin: '16px 0 8px' }}>Requester</div>
       <Grid items={requester} />
-      <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, margin: '16px 0 8px' }}>CONVERSATION</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, margin: '16px 0 8px' }}>Conversation</div>
       <BookingThread bookingId={booking.id} isOperator closed={['rejected', 'cancelled'].includes(status)} />
       {status === 'requested' && (
         <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>

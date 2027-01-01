@@ -1,10 +1,12 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import T from '../theme';
-import { apiGetWarehouses, apiGetMyReceipts, apiWithdrawLien, apiGetMyBookings, apiApproveGateOut, apiRejectGateOut } from '../lib/api';
+import { apiGetInsuranceProducts, apiGetLoanProducts, apiGetWarehouses, apiGetMyReceipts, apiWithdrawLien, apiGetMyBookings, apiApproveGateOut, apiRejectGateOut } from '../lib/api';
 import { adaptWarehouses, adaptReceipts, adaptBookings } from '../lib/adapters';
 import { useAuth } from '../context/AuthContext';
 import BookingThread from '../components/BookingThread';
-import { amber, Modal, TabBar } from '../components/warehouse/shared';
+import { Modal, TabBar } from '../components/warehouse/shared';
+import { PageHeader, StatCard } from '../components/ui';
 import { ReceiptDetailModal } from '../components/warehouse/ReceiptDetailModal';
 import { BankLienModal } from '../components/warehouse/BankLienModal';
 import { InsuranceModal } from '../components/warehouse/InsuranceModal';
@@ -16,9 +18,15 @@ import { BookingsTab } from '../components/warehouse/BookingsTab';
 import { ReceiptsTab } from '../components/warehouse/ReceiptsTab';
 import { HowItWorksTab } from '../components/warehouse/HowItWorksTab';
 
+import { useApprovalGate } from '../context/ApprovalGate';
+import { useDeepLink } from '../lib/deeplink';
+import DeepLinkNotice from '../components/DeepLinkNotice';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 // ─── MAIN MODULE ──────────────────────────────────────────────────────────────
 export default function WarehouseModule() {
   const { user, openLogin } = useAuth();
+  const navigate = useNavigate();
+  const gate = useApprovalGate();
   const [tab, setTab] = useState('browse');
   const [WAREHOUSES, setWAREHOUSES] = useState([]);
   const [warehousesState, setWarehousesState] = useState('loading'); // loading | ready | error
@@ -50,7 +58,7 @@ export default function WarehouseModule() {
   // private, so a fresh short-lived signed URL is fetched on click.
   const [threadBooking, setThreadBooking] = useState(null);
   const [docError, setDocError] = useState('');
-  const [docBusyId, setDocBusyId] = useState(null);
+  const [docBusyId] = useState(null);
   const openDoc = async (fetcher, id) => {
     setDocError('');
     try {
@@ -59,19 +67,9 @@ export default function WarehouseModule() {
       else setDocError('This document has not been issued yet.');
     } catch (e) { setDocError(e.message || 'Could not open the document.'); }
   };
-  const decideGateOut = async (bookingId, passId, approve) => {
-    let note;
-    if (!approve) {
-      note = window.prompt('Reason for rejecting this release (optional):', '');
-      if (note === null) return;
-    } else if (!window.confirm('Approve release of your goods? A Gate Out Pass will be issued.')) return;
-    setDocError(''); setDocBusyId(bookingId);
-    try {
-      if (approve) await apiApproveGateOut(passId); else await apiRejectGateOut(passId, note || undefined);
-      loadBookings();
-    } catch (e) { setDocError(e.message || 'Could not update the gate-out request.'); }
-    finally { setDocBusyId(null); }
-  };
+  const [gateDecision, setGateDecision] = useState(null); // { passId, approve }
+  const [withdrawTarget, setWithdrawTarget] = useState(null); // receipt whose loan application is being withdrawn
+  const decideGateOut = (bookingId, passId, approve) => { setDocError(''); setGateDecision({ bookingId, passId, approve }); };
 
   const loadBookings = () => {
     if (!user) { setBookingsState('guest'); setMY_BOOKINGS([]); return; }
@@ -90,6 +88,14 @@ export default function WarehouseModule() {
   const [insureReceipt, setInsureReceipt] = useState(null);
   const [cancelBookingTarget, setCancelBookingTarget] = useState(null);
 
+  // Notification links: ?tab=bookings&type=booking&id=… (also receipts).
+  const deepLink = useDeepLink({
+    validTabs: ['browse', 'bookings', 'receipts', 'howItWorks'],
+    setTab,
+    lookup: { booking: { ready: bookingsState === 'ready', ids: MY_BOOKINGS.map(b => b.id) } },
+  });
+
+
   // Guests must not be able to reach the booking / lien / insurance forms at
   // all — trying to submit and only then discovering the request 401'd is a
   // worse experience than being asked to log in up front. The backend
@@ -98,11 +104,20 @@ export default function WarehouseModule() {
   // through a form only to hit an auth wall at the very end.
   const requireAuth = (fn) => (...args) => {
     if (!user) { openLogin(); return; }
+    if (!gate.approved) { gate(null, 'use this warehouse service')(); return; }
     fn(...args);
   };
   const handleBook = requireAuth(setBookingWarehouse);
-  const handlePlaceLien = requireAuth(setLienReceipt);
-  const handleBuyInsurance = requireAuth(setInsureReceipt);
+  // Once eLoan is on, loans go through it; until then the original form is used.
+  const handlePlaceLien = requireAuth(async (r) => {
+    const eloan = await apiGetLoanProducts().catch(() => null);
+    if (eloan?.enabled) navigate(`/loans?receipt=${encodeURIComponent(r.id)}`); else setLienReceipt(r);
+  });
+  // Once eInsurance is on, licensed insurers offer the cover; until then the warehouse's own form is used.
+  const handleBuyInsurance = requireAuth(async (r) => {
+    const insurers = await apiGetInsuranceProducts().catch(() => null);
+    if (insurers?.enabled) navigate(`/insurance?category=WAREHOUSE&subject=${encodeURIComponent(r.id)}`); else setInsureReceipt(r);
+  });
 
   const filtered = useMemo(() => {
     let r = [...WAREHOUSES];
@@ -119,46 +134,26 @@ export default function WarehouseModule() {
   }, [filter, WAREHOUSES]);
 
   const stats = [
-    ['🏪', 'Total Warehouses', WAREHOUSES.length, T.green],
-    ['📦', 'Total Capacity', `${(WAREHOUSES.reduce((s,w)=>s+w.capacity,0)/1000).toFixed(0)}K tons`, T.mid],
-    ['✅', 'Available Now', `${(WAREHOUSES.reduce((s,w)=>s+w.available,0)/1000).toFixed(1)}K tons`, T.teal],
-    ['📄', 'My Receipts', MY_RECEIPTS.length, amber],
-    ['🏦', 'Under Lien', MY_RECEIPTS.filter(r=>r.lien?.status==='active').length, T.warn],
-    ['🛡️', 'Insured Lots', MY_RECEIPTS.filter(r=>r.insurance).length, '#7C3AED'],
+    ['store', 'Warehouses', WAREHOUSES.length],
+    ['package', 'Total capacity', WAREHOUSES.length===0 ? '—' : `${(WAREHOUSES.reduce((s,w)=>s+w.capacity,0)/1000).toFixed(0)}K tons`],
+    ['success', 'Available now', WAREHOUSES.length===0 ? '—' : `${(WAREHOUSES.reduce((s,w)=>s+w.available,0)/1000).toFixed(1)}K tons`],
+    ['document', 'My receipts', MY_RECEIPTS.length],
+    ['bank', 'Under lien', MY_RECEIPTS.filter(r=>r.status==='lien').length],
+    ['shield', 'Insured lots', MY_RECEIPTS.filter(r=>r.insurance).length],
   ];
 
   return (
-    <div style={{fontFamily:"Inter,system-ui,sans-serif",background:T.bg,minHeight:'100vh'}}>
-      {/* PAGE HEADER */}
-      <div style={{background:`linear-gradient(135deg,${T.green} 0%,${T.mid} 60%,${T.green} 100%)`,padding:'32px 24px',position:'relative',overflow:'hidden'}}>
-        <div style={{position:'absolute',inset:0,backgroundImage:'repeating-linear-gradient(45deg,transparent,transparent 30px,rgba(183,160,90,0.05) 30px,rgba(183,160,90,0.05) 60px)'}}/>
-        <div style={{maxWidth:1100,margin:'0 auto',position:'relative'}}>
-          <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:6}}>
-            <span style={{fontSize:28}}>🏪</span>
-            <div>
-              <h1 style={{margin:0,fontSize:24,fontWeight:900,color:T.bg,letterSpacing:'-0.5px'}}>Warehouse & Storage Module</h1>
-              <p style={{margin:'3px 0 0',color:T.mint,fontSize:13}}>Book storage · Get Digital Warehouse Receipts · Apply for Bank Loans · Buy Insurance</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* STATS STRIP */}
-      <div style={{background:T.gold,padding:'12px 24px'}}>
-        <div style={{maxWidth:1100,margin:'0 auto',display:'flex',justifyContent:'space-around',flexWrap:'wrap',gap:8}}>
-          {stats.map(([icon,label,val,color])=>(
-            <div key={label} style={{textAlign:'center'}}>
-              <div style={{fontSize:18,fontWeight:900,color:T.green}}>{icon} {val}</div>
-              <div style={{fontSize:10,fontWeight:700,color:`${T.green}bb`,letterSpacing:0.3}}>{label}</div>
-            </div>
-          ))}
-        </div>
+    <div style={{maxWidth:1200,margin:'0 auto',padding:'28px 20px 56px'}}>
+      <PageHeader icon="store" title="Warehouse & storage" description="Book storage, get digital warehouse receipts, apply for bank loans and buy insurance." />
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:14,marginBottom:24}}>
+        {stats.map(([icon,label,val])=><StatCard key={label} label={label} value={val} icon={icon} loading={warehousesState==='loading' && label==='Warehouses'} />)}
       </div>
 
       {/* MAIN CONTENT */}
-      <div style={{maxWidth:1100,margin:'0 auto',padding:'28px 20px'}}>
+      <div>
+        <DeepLinkNotice notice={deepLink.notice} onDismiss={deepLink.dismiss} />
         <TabBar
-          tabs={[['browse','🏪 Browse Warehouses'],['bookings','📋 My Bookings ('+MY_BOOKINGS.length+')'],['receipts','📄 My Receipts ('+MY_RECEIPTS.length+')'],['howItWorks','💡 How It Works']]}
+          tabs={[['browse','Browse Warehouses'],['bookings','My Bookings ('+MY_BOOKINGS.length+')'],['receipts','My Receipts ('+MY_RECEIPTS.length+')'],['howItWorks','How It Works']]}
           active={tab} onChange={setTab}
         />
 
@@ -183,16 +178,45 @@ export default function WarehouseModule() {
           receipt={viewReceipt}
           onClose={()=>setViewReceipt(null)}
           onPlaceLien={r=>{setViewReceipt(null);handlePlaceLien(r);}}
-          onWithdrawLien={async r=>{
-            if(!window.confirm('Withdraw this loan application? Your goods will no longer be on hold.')) return;
-            try { await apiWithdrawLien(r.lien.id); setViewReceipt(null); loadReceipts(); loadBookings(); }
-            catch(e){ alert(e?.message || 'Could not withdraw the application.'); }
-          }}
+          onWithdrawLien={r=>setWithdrawTarget(r)}
           onBuyInsurance={r=>{setViewReceipt(null);handleBuyInsurance(r);}}
         />
       )}
       {lienReceipt && <BankLienModal receipt={lienReceipt} onClose={()=>{setLienReceipt(null); loadReceipts(); loadBookings();}}/>}
-      {insureReceipt && <InsuranceModal receipt={insureReceipt} onClose={()=>setInsureReceipt(null)}/>}
+      {insureReceipt && <InsuranceModal receipt={insureReceipt} onClose={()=>{setInsureReceipt(null); loadReceipts();}}/>}
+      {gateDecision && (
+        <ConfirmDialog
+          title={gateDecision.approve ? 'Approve gate-out' : 'Reject gate-out'}
+          danger={!gateDecision.approve}
+          confirmLabel={gateDecision.approve ? 'Approve release' : 'Reject release'}
+          description={gateDecision.approve ? 'Approve release of your goods?' : 'Reject this release request?'}
+          consequences={gateDecision.approve ? ['A Gate Out Pass will be issued.'] : ['The goods stay in the warehouse.']}
+          reasonLabel={gateDecision.approve ? undefined : 'Reason for rejecting this release'}
+          reasonRequired={!gateDecision.approve}
+          success={() => ({
+            icon: gateDecision.approve ? 'gate' : 'success',
+            title: gateDecision.approve ? 'Release approved' : 'Release rejected',
+            message: gateDecision.approve ? 'The warehouse can now issue your Gate Out Pass.' : 'Your goods stay in the warehouse and the operator has been told why.',
+          })}
+          onDone={() => setGateDecision(null)}
+          onConfirm={async ({ reason }) => {
+            if (gateDecision.approve) await apiApproveGateOut(gateDecision.passId);
+            else await apiRejectGateOut(gateDecision.passId, reason);
+            loadBookings();
+          }}
+          onClose={() => setGateDecision(null)}
+        />
+      )}
+      {withdrawTarget && (
+        <ConfirmDialog
+          title="Withdraw loan application" danger confirmLabel="Withdraw application"
+          description="Withdraw this loan application?"
+          consequences={['Your goods will no longer be on hold.']}
+          success={() => ({ title: 'Application withdrawn', message: 'Your goods are no longer on hold.' })}
+          onConfirm={async () => { await apiWithdrawLien(withdrawTarget.lien.id); setViewReceipt(null); loadReceipts(); loadBookings(); }}
+          onClose={() => setWithdrawTarget(null)}
+        />
+      )}
       {threadBooking && (
         <Modal title={`Messages — ${threadBooking.reference || threadBooking.warehouseName}`} onClose={()=>{setThreadBooking(null); loadBookings();}} width={560}>
           <div style={{fontSize:12,color:T.muted,marginBottom:10}}>{threadBooking.warehouseName} · {threadBooking.commodity} — {threadBooking.qty} tons</div>
@@ -202,7 +226,7 @@ export default function WarehouseModule() {
       {cancelBookingTarget && (
         <CancelBookingModal
           booking={cancelBookingTarget}
-          onClose={()=>setCancelBookingTarget(null)}
+          onClose={()=>{ setCancelBookingTarget(null); loadBookings(); loadWarehouses(); }}
           onCancelled={()=>{ setCancelBookingTarget(null); loadBookings(); loadWarehouses(); }}
         />
       )}

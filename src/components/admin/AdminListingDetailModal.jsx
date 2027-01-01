@@ -5,7 +5,7 @@
 // fields, owner contact + submitted KYC documents, uploaded photos/documents,
 // certificates, activity stats, and the clarification thread.
 import { useState, useEffect } from 'react';
-import { Modal, Btn, LoadingState } from '../ui';
+import { Modal, Btn, LoadingState, SafeImage } from '../ui';
 import {
   apiAdminGetListingDetail, apiGetKycDocumentSignedUrl, resolveApiFileUrl,
   apiGetClarifications, apiRespondToClarification, apiResolveClarification,
@@ -17,7 +17,10 @@ import { useAuth } from '../../context/AuthContext';
 import TextPromptModal from '../ui/TextPromptModal';
 import ClarificationThread from '../ClarificationThread';
 import T from '../../theme';
+import useConfirm from '../ui/useConfirm';
+import { notify } from '../../lib/notify';
 
+import Icon from '../ui/Icon';
 const DOC_LABELS = {
   cnicFront: 'CNIC Front', cnicBack: 'CNIC Back',
   companyRegistration: 'Company Registration', ntnDocument: 'NTN / Tax Document',
@@ -51,13 +54,13 @@ function fmtValue(key, v) {
 function Section({ title, children }) {
   return (
     <div style={{ marginBottom: 18 }}>
-      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.5, color: T.muted, textTransform: 'uppercase', marginBottom: 8 }}>{title}</div>
+      <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: T.muted, textTransform: 'uppercase', marginBottom: 8 }}>{title}</div>
       {children}
     </div>
   );
 }
 
-const Empty = ({ children }) => <div style={{ fontSize: 12, color: T.muted, fontStyle: 'italic' }}>{children}</div>;
+const Empty = ({ children }) => <div style={{ fontSize: 13, color: T.muted, fontStyle: 'italic' }}>{children}</div>;
 
 export default function AdminListingDetailModal({ type, id, onClose, onOpenUser, onDecision }) {
   const { user: viewer } = useAuth();
@@ -92,7 +95,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
       if (tab) tab.location.href = resolveApiFileUrl(url);
     } catch (e) {
       if (tab) tab.close();
-      alert(e.message || 'Could not open document.');
+      notify(e.message || 'Could not open document.');
     }
   };
 
@@ -126,6 +129,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
   // close this window and find the listing in the table to act on it.
   const isProduct = type === 'product';
   const awaitingDecision = detail && (isProduct ? detail.entity?.status === 'PENDING_REVIEW' : detail.entity?.isVerified === false);
+  const [confirmNode, confirmApprove] = useConfirm();
   const approve = async () => {
     setDeciding(true);
     try {
@@ -135,7 +139,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
       else if (type === 'transport') await apiAdminVerifyTransport(id, true);
       setDetail(d => ({ ...d, entity: { ...d.entity, ...(isProduct ? { status: 'ACTIVE' } : { isVerified: true }) } }));
       onDecision?.();
-    } catch (e) { alert(e.message || 'Could not approve'); } finally { setDeciding(false); }
+    } finally { setDeciding(false); }
   };
   const rejectListing = () => setAsk({
     title: 'Reject listing', label: 'Reason (shown to the seller)', submitLabel: 'Reject listing',
@@ -155,24 +159,30 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
 
   return (
     <Modal title={`${TYPE_TITLES[type] || 'Listing'} — Complete Details`} onClose={onClose} width={760}>
-      {error && <div style={{ color: T.danger, fontSize: 13 }}>⚠ {error}</div>}
+      {error && <div style={{ color: T.danger, fontSize: 13 }}><Icon name="warning" /> {error}</div>}
+      {confirmNode}
       {!detail && !error && <LoadingState />}
       {detail && (
         <div>
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 18, fontWeight: 800 }}>{detail.entity?.name || detail.entity?.companyName || 'Listing'}</div>
-            <div style={{ fontSize: 12, color: T.muted }}>
+            <div style={{ fontSize: 18, fontWeight: 600 }}>{detail.entity?.name || detail.entity?.companyName || 'Listing'}</div>
+            <div style={{ fontSize: 13, color: T.muted }}>
               Submitted {fmtDate(detail.entity?.createdAt)}
-              {detail.entity?.isVerified !== undefined && ` · ${detail.entity.isVerified ? '✅ Verified' : '⏳ Awaiting approval'}`}
+              {detail.entity?.isVerified !== undefined && ` · ${detail.entity.isVerified ? 'Verified' : 'Awaiting approval'}`}
               {detail.entity?.status && ` · ${String(detail.entity.status).replace(/_/g, ' ')}`}
             </div>
           </div>
 
           {canDecide && awaitingDecision && (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16, padding: 12, background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 10, alignItems: 'center' }}>
-              <span style={{ fontSize: 12, color: '#92400E', fontWeight: 700, flex: '1 1 200px' }}>This {TYPE_TITLES[type]?.toLowerCase() || 'listing'} is waiting for a decision.</span>
-              <Btn variant="primary" size="sm" disabled={deciding} onClick={approve}>✅ Approve</Btn>
-              {isProduct && <Btn variant="danger" size="sm" disabled={deciding} onClick={rejectListing}>❌ Reject</Btn>}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16, padding: 12, background: '#FBF4E3', border: '1px solid #E6D3A0', borderRadius: 10, alignItems: 'center' }}>
+              <span style={{ fontSize: 13, color: '#7A5208', fontWeight: 600, flex: '1 1 200px' }}>This {TYPE_TITLES[type]?.toLowerCase() || 'listing'} is waiting for a decision.</span>
+              <Btn variant="primary" size="sm" disabled={deciding} onClick={() => confirmApprove({
+                title: `Approve ${TYPE_TITLES[type]?.toLowerCase() || 'listing'}`, confirmLabel: 'Approve',
+                description: `Approve ${detail.entity?.name || detail.entity?.companyName || 'this listing'}?`,
+                consequences: [isProduct ? 'The listing becomes visible to buyers.' : 'It is marked verified and becomes visible to customers.', 'The owner is notified.'],
+                run: approve, successTitle: 'Approved',
+              })}><Icon name="success" /> Approve</Btn>
+              {isProduct && <Btn variant="danger" size="sm" disabled={deciding} onClick={rejectListing}><Icon name="error" /> Reject</Btn>}
             </div>
           )}
 
@@ -181,8 +191,8 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
               {Object.entries(detail.stats).map(([k, v]) => (
                 <div key={k} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: '8px 14px' }}>
-                  <div style={{ fontSize: 18, fontWeight: 900, color: T.green }}>{v}</div>
-                  <div style={{ fontSize: 10, color: T.muted, fontWeight: 700 }}>{humanize(k)}</div>
+                  <div style={{ fontSize: 18, fontWeight: 600, color: T.green }}>{v}</div>
+                  <div style={{ fontSize: 12, color: T.muted, fontWeight: 600 }}>{humanize(k)}</div>
                 </div>
               ))}
             </div>
@@ -190,7 +200,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
 
           {/* ── Listing fields ── */}
           <Section title="Listing Details">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '6px 16px', fontSize: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '6px 16px', fontSize: 13 }}>
               {entityRows.map(([k, v]) => (
                 <div key={k} style={{ gridColumn: k === 'description' ? '1 / -1' : undefined }}>
                   <span style={{ color: T.muted }}>{humanize(k)}:</span> <strong>{fmtValue(k, v)}</strong>
@@ -203,7 +213,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
           <Section title="Owner / Submitted By">
             {!owner && <Empty>Owner record not found.</Empty>}
             {owner && (
-              <div style={{ fontSize: 12 }}>
+              <div style={{ fontSize: 13 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 6, marginBottom: 8 }}>
                   <div>Name: <strong>{owner.profile?.fullName || '—'}</strong></div>
                   <div>AgriConnect ID: <strong style={{ fontFamily: 'monospace' }}>{owner.agriConnectId || '—'}</strong></div>
@@ -216,7 +226,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
                   <div>KYC status: <strong>{owner.kycStatus}</strong></div>
                   <div>Account: <strong>{owner.isActive ? 'Active' : 'Suspended'}</strong></div>
                 </div>
-                {onOpenUser && <Btn variant="ghost" size="sm" onClick={() => onOpenUser(owner.id)}>Open full user profile →</Btn>}
+                {onOpenUser && <Btn variant="ghost" size="sm" onClick={() => onOpenUser(owner.id)}>Open full user profile</Btn>}
               </div>
             )}
           </Section>
@@ -228,10 +238,10 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
                 {owner.kycDocuments.map(doc => (
                   <button key={doc.id} onClick={() => openKycDoc(doc.id)}
-                    style={{ border: `1.5px solid ${T.border}`, borderRadius: 8, padding: 10, textAlign: 'left', background: '#fff', cursor: 'pointer', font: 'inherit' }}>
-                    <div style={{ fontSize: 20 }}>📄</div>
-                    <div style={{ fontSize: 11, fontWeight: 700 }}>{DOC_LABELS[doc.docType] || doc.docType}</div>
-                    <div style={{ fontSize: 10, color: T.muted }}>{fmtDate(doc.createdAt)}</div>
+                    style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 8, padding: 10, textAlign: 'left', background: '#fff', cursor: 'pointer', font: 'inherit' }}>
+                    <div style={{ fontSize: 20 }}><Icon name="document" /></div>
+                    <div style={{ fontSize: 12, fontWeight: 600 }}>{DOC_LABELS[doc.docType] || doc.docType}</div>
+                    <div style={{ fontSize: 12, color: T.muted }}>{fmtDate(doc.createdAt)}</div>
                   </button>
                 ))}
               </div>
@@ -245,7 +255,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
                 {images.map(m => (
                   <a key={m.id} href={resolveApiFileUrl(m.url)} target="_blank" rel="noreferrer">
-                    <img src={resolveApiFileUrl(m.url)} alt={m.label || ''} style={{ width: '100%', height: 90, objectFit: 'cover', borderRadius: 8, border: `1px solid ${T.border}` }} />
+                    <SafeImage src={resolveApiFileUrl(m.url)} alt={m.label || 'Listing photo'} height={90} radius={8} iconSize={24} style={{ border: `1px solid ${T.border}` }} />
                   </a>
                 ))}
               </div>
@@ -256,13 +266,13 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
             {!mediaDocs.length && !detail.documents?.length && <Empty>No documents attached to this listing.</Empty>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {mediaDocs.map(m => (
-                <a key={m.id} href={resolveApiFileUrl(m.url)} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: T.green, fontWeight: 700 }}>
-                  📎 {m.label || 'Document'}
+                <a key={m.id} href={resolveApiFileUrl(m.url)} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: T.green, fontWeight: 600 }}>
+                  <Icon name="attachment" /> {m.label || 'Document'}
                 </a>
               ))}
               {(detail.documents || []).map(d => (
-                <a key={d.id} href={resolveApiFileUrl(d.url)} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: T.green, fontWeight: 700 }}>
-                  📎 {d.label || d.title || d.docType || d.type || d.fileName || 'Certificate / lab report'}
+                <a key={d.id} href={resolveApiFileUrl(d.url)} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: T.green, fontWeight: 600 }}>
+                  <Icon name="attachment" /> {d.label || d.title || d.docType || d.type || d.fileName || 'Certificate / lab report'}
                 </a>
               ))}
             </div>
@@ -273,7 +283,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
             <Section title={`Active Bank Liens (${detail.activeLienList.length})`}>
               {!detail.activeLienList.length && <Empty>No goods are currently under lien.</Empty>}
               {detail.activeLienList.map(l => (
-                <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', border: '1px solid #FCD34D', background: '#FFFBEB', borderRadius: 8, marginBottom: 8, fontSize: 12 }}>
+                <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', border: '1px solid #E6D3A0', background: '#FBF4E3', borderRadius: 8, marginBottom: 8, fontSize: 13 }}>
                   <div>
                     <strong>{l.bankName}</strong> — ₨{Number(l.loanAmount).toLocaleString()}{l.loanRefNo ? ` · Ref ${l.loanRefNo}` : ''}
                     <div style={{ color: T.muted }}>{l.receipt?.receiptNumber} · {l.receipt?.commodity} {l.receipt?.quantityTons}t · since {fmtDate(l.placedAt)}</div>
@@ -281,7 +291,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
                   <Btn variant="primary" size="sm" onClick={() => clearLien(l)}>Record bank clearance</Btn>
                 </div>
               ))}
-              <div style={{ fontSize: 11, color: T.muted }}>Clearing a lien lets the warehouse issue the gate-out pass and notifies the operator and the depositor.</div>
+              <div style={{ fontSize: 12, color: T.muted }}>Clearing a lien lets the warehouse issue the gate-out pass and notifies the operator and the depositor.</div>
             </Section>
           )}
 
@@ -290,7 +300,7 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
             <Section title="Recent Bookings">
               {!detail.recentBookings.length && <Empty>No bookings yet.</Empty>}
               {!!detail.recentBookings.length && (
-                <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <div style={{ overflowX: 'auto' }}><table className="ac-table">
                   <tbody>
                     {detail.recentBookings.map(b => (
                       <tr key={b.id} style={{ borderBottom: `1px solid ${T.border}` }}>
@@ -315,12 +325,12 @@ export default function AdminListingDetailModal({ type, id, onClose, onOpenUser,
                 <ClarificationThread
                   clarifications={clarifications}
                   viewerRole="reviewer"
-                  onRespond={async (cid, message, files) => { await apiRespondToClarification(cid, message, files); loadClarifications(clar); }}
-                  onResolve={async (cid) => { try { await apiResolveClarification(cid); loadClarifications(clar); } catch (e) { alert(e.message); } }}
+                  onRespond={async (cid, message, files, reqId) => { const saved = await apiRespondToClarification(cid, message, files, reqId); loadClarifications(clar); return saved; }}
+                  onResolve={async (cid) => { try { await apiResolveClarification(cid); loadClarifications(clar); } catch (e) { notify(e.message); } }}
                 />
               )}
               {!clarifications.length && <Empty>No information requests yet.</Empty>}
-              <div style={{ marginTop: 8 }}><Btn variant="secondary" size="sm" onClick={requestInfo}>❓ Request more information</Btn></div>
+              <div style={{ marginTop: 8 }}><Btn variant="secondary" size="sm" onClick={requestInfo}><Icon name="help" /> Request more information</Btn></div>
             </Section>
           )}
         </div>

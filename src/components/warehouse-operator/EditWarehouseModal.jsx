@@ -9,7 +9,7 @@ import { WarehouseFormFields } from './WarehouseFormFields';
 export function EditWarehouseModal({ warehouse, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: warehouse.name || '', type: warehouse.type || 'DRY_STORAGE',
-    city: warehouse.city || '', province: warehouse.province || 'Punjab', address: warehouse.address || '',
+    city: warehouse.city || '', province: warehouse.province || 'Punjab', address: warehouse.address || '', gpsCoordinates: warehouse.gpsCoordinates || '',
     totalCapacityTons: String(warehouse.totalCapacityTons ?? ''),
     pricePerTonMonth: String(warehouse.pricePerTonMonth ?? ''),
     minDurationDays: String(warehouse.minDurationDays ?? ''),

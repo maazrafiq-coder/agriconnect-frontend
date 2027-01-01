@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import T from '../theme';
 
+import Icon from './ui/Icon';
 /**
  * Catches render-time errors anywhere in the component tree below it and
  * shows a recoverable fallback instead of a blank white screen. Without
@@ -36,8 +37,8 @@ export default class ErrorBoundary extends Component {
         background: T.bg, padding: 24, fontFamily: 'Inter, system-ui, sans-serif',
       }}>
         <div style={{ textAlign: 'center', maxWidth: 420 }}>
-          <div style={{ fontSize: 52, marginBottom: 16 }}>🌾💔</div>
-          <h1 style={{ fontSize: 20, fontWeight: 900, color: T.green, margin: '0 0 10px' }}>
+          <div style={{ fontSize: 52, marginBottom: 16 }}><Icon name="wheat" /><Icon name="broken" /></div>
+          <h1 style={{ fontSize: 20, fontWeight: 600, color: T.green, margin: '0 0 10px' }}>
             Something went wrong
           </h1>
           <p style={{ fontSize: 13, color: T.muted, lineHeight: 1.6, margin: '0 0 24px' }}>
@@ -47,10 +48,10 @@ export default class ErrorBoundary extends Component {
             onClick={this.handleReset}
             style={{
               background: T.green, color: '#fff', border: 'none', padding: '11px 24px',
-              borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
+              borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
             }}
           >
-            ← Back to Home
+            Back to Home
           </button>
         </div>
       </div>

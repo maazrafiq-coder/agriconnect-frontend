@@ -6,6 +6,7 @@ import { apiGetSellerProfile } from '../lib/api';
 import { adaptProducts } from '../lib/adapters';
 import T from '../theme';
 
+import Icon from '../components/ui/Icon';
 // Marketplace "view seller" click-through (NEW_Changes item 5): a buyer
 // browsing a listing should be able to see everything about who's selling
 // it — verification, rating, and every other active listing — not just
@@ -36,14 +37,14 @@ export default function SellerProfilePage() {
     <div style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px' }}>
       <Card style={{ marginBottom: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ width: 64, height: 64, borderRadius: '50%', background: T.green, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 800, flexShrink: 0 }}>
+          <div style={{ width: 64, height: 64, borderRadius: '50%', background: T.green, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 600, flexShrink: 0 }}>
             {displayName[0]}
           </div>
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <h2 style={{ margin: 0, color: T.text }}>{displayName}</h2>
               {seller.verified && (
-                <span style={{ fontSize: 11, background: '#DCFCE7', color: '#15803D', fontWeight: 700, padding: '3px 9px', borderRadius: 10 }}>✓ Verified</span>
+                <span style={{ fontSize: 12, background: '#EAF1EB', color: '#256B4A', fontWeight: 600, padding: '3px 9px', borderRadius: 10 }}><Icon name="check" /> Verified</span>
               )}
             </div>
             {seller.fullName && seller.businessName && (

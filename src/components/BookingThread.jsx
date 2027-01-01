@@ -3,6 +3,7 @@ import { apiGetBookingMessages, apiPostBookingMessage } from '../lib/api';
 import { Btn } from './ui';
 import T from '../theme';
 
+import Icon from './ui/Icon';
 // Conversation between a depositor and the warehouse operator, scoped to one
 // storage booking. `isOperator` unlocks the "request more information"
 // toggle — those messages are highlighted so the depositor can't miss that
@@ -53,13 +54,13 @@ export default function BookingThread({ bookingId, isOperator = false, closed = 
         {(messages || []).map(m => (
           <div key={m.id} style={{ display: 'flex', justifyContent: m.mine ? 'flex-end' : 'flex-start', marginBottom: 8 }}>
             <div style={{
-              maxWidth: '80%', padding: '7px 11px', borderRadius: 10, fontSize: 12.5, lineHeight: 1.5,
-              background: m.kind === 'INFO_REQUEST' ? '#FFFBEB' : m.mine ? '#EFFDF5' : '#fff',
-              border: `1px solid ${m.kind === 'INFO_REQUEST' ? '#FCD34D' : T.border}`,
+              maxWidth: '80%', padding: '7px 11px', borderRadius: 10, fontSize: 13, lineHeight: 1.5,
+              background: m.kind === 'INFO_REQUEST' ? '#FBF4E3' : m.mine ? '#F1F6F2' : '#fff',
+              border: `1px solid ${m.kind === 'INFO_REQUEST' ? '#E6D3A0' : T.border}`,
             }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: T.muted, marginBottom: 2 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: T.muted, marginBottom: 2 }}>
                 {m.mine ? 'You' : m.senderName} · {new Date(m.createdAt).toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                {m.kind === 'INFO_REQUEST' && <span style={{ color: '#B45309' }}> · ❓ Information requested</span>}
+                {m.kind === 'INFO_REQUEST' && <span style={{ color: '#8A5A0B' }}> · <Icon name="help" /> Information requested</span>}
               </div>
               <div style={{ whiteSpace: 'pre-wrap', color: T.text }}>{m.body}</div>
             </div>
@@ -75,7 +76,7 @@ export default function BookingThread({ bookingId, isOperator = false, closed = 
           <textarea
             value={text} onChange={e => setText(e.target.value)} maxLength={2000}
             placeholder={isOperator && asInfoRequest ? 'What do you need from the depositor? (e.g. variety, moisture level, packaging)' : 'Write a message…'}
-            style={{ width: '100%', minHeight: 56, padding: '8px 10px', border: `1.5px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', resize: 'vertical' }}
+            style={{ width: '100%', minHeight: 56, padding: '8px 10px', border: `1px solid ${T.border}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', resize: 'vertical' }}
           />
           {error && <p style={{ color: T.danger, fontSize: 12, margin: '6px 0 0' }}>{error}</p>}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
