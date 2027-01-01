@@ -20,7 +20,7 @@ function timeAgo(d) {
 }
 
 const ICONS = {
-  LOAN_UPDATE: 'bank', WAREHOUSE_UPDATE: 'store', KYC_UPDATE: 'id', ORDER_UPDATE: 'checklist', OFFER_RECEIVED: 'message',
+  LOAN_UPDATE: 'bank', INSURANCE_UPDATE: 'shield', ANALYSIS_UPDATE: 'microscope', WAREHOUSE_UPDATE: 'store', KYC_UPDATE: 'id', ORDER_UPDATE: 'checklist', OFFER_RECEIVED: 'message',
   OFFER_ACCEPTED: 'handshake', OFFER_REJECTED: 'error', TESTING_UPDATE: 'lab', TRANSPORT_UPDATE: 'truck', PAYMENT_RECEIVED: 'wallet', PAYMENT_DUE: 'pending', SYSTEM: 'bell',
 };
 

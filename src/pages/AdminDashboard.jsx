@@ -6,7 +6,7 @@ import {
   apiAdminGetWarehouses,
   apiAdminResetUserPassword,
   apiAdminGetAllAgencies,
-  apiAdminGetAllTransporters, apiAdminGetMetrics,
+  apiAdminGetAllTransporters, apiAdminGetMetrics, apiAdminServicesSummary,
   apiRequestClarification,
   apiAdminGetOrderSummary,
 } from '../lib/api';
@@ -15,6 +15,11 @@ import AdminUserDetailModal from '../components/admin/AdminUserDetailModal';
 import TextPromptModal from '../components/ui/TextPromptModal';
 import { useAuth } from '../context/AuthContext';
 import AdminAuditLog from '../components/admin/AdminAuditLog';
+import AdminInstitutions from '../components/admin/AdminInstitutions';
+import AdminAuctions from '../components/admin/AdminAuctions';
+import AdminInsurance from '../components/admin/AdminInsurance';
+import AdminRice from '../components/admin/AdminRice';
+import AdminEloan from '../components/admin/AdminEloan';
 import AdminLienQueue from '../components/admin/AdminLienQueue';
 import AdminListingDetailModal from '../components/admin/AdminListingDetailModal';
 import T from '../theme';
@@ -39,6 +44,11 @@ const NAV_SECTIONS = [
   { id: 'marketplace', icon: 'wheat', label: 'Marketplace', children: ['Products', 'Categories', 'Orders'] },
   { id: 'payments',    icon: 'card', label: 'Payments', children: ['Transactions', 'Payouts', 'Refunds'] },
   { id: 'logistics',   icon: 'truck', label: 'Logistics' },
+  { id: 'institutions', icon: 'building', label: 'Banks and insurers' },
+  { id: 'eloan',       icon: 'bank', label: 'eLoan' },
+  { id: 'auctions',    icon: 'chart', label: 'eAuction' },
+  { id: 'insurance',   icon: 'shield', label: 'eInsurance' },
+  { id: 'rice',        icon: 'microscope', label: 'e-Rice Analyzer' },
   { id: 'liens',       icon: 'bank', label: 'Loan Applications' },
   { id: 'content',     icon: 'edit', label: 'Website content' },
   { id: 'settings',    icon: 'settings', label: 'Settings' },
@@ -82,7 +92,7 @@ export default function AdminDashboard() {
   const [kycModal, setKycModal] = useState(null);
   // Notification links: ?tab=users|liens…&type=kyc&id=<userId> opens that section,
   // and for a KYC conversation opens the person's review dialog directly.
-  const adminSections = isMod ? MODERATOR_SECTIONS : ['dashboard', 'users', 'marketplace', 'payments', 'logistics', 'liens', 'content', 'settings', 'security'];
+  const adminSections = isMod ? MODERATOR_SECTIONS : ['dashboard', 'users', 'marketplace', 'payments', 'logistics', 'institutions', 'eloan', 'auctions', 'insurance', 'rice', 'liens', 'content', 'settings', 'security'];
   const deepLink = useDeepLink({ validTabs: adminSections, setTab: setSection });
   useEffect(() => {
     if (deepLink.params.type === 'kyc' && deepLink.params.id) setKycModal({ id: deepLink.params.id });
@@ -96,6 +106,8 @@ export default function AdminDashboard() {
   const [transporters, setTransporters] = useState([]);
   const [removeModal, setRemoveModal] = useState(null);
   const [disputeModal, setDisputeModal] = useState(null);
+
+  const [services, setServices] = useState(null); // eLoan, eAuction, eInsurance and scans: what is waiting, what is running
 
   const [loadError, setLoadError] = useState(null);
 
@@ -157,7 +169,8 @@ export default function AdminDashboard() {
       adminOnly(() => apiAdminGetAllAgencies()),
       adminOnly(() => apiAdminGetAllTransporters()),
       adminOnly(() => apiAdminGetMetrics('PENDING_REVIEW')),
-    ]).then(([uAll, uPend, pAct, pPend, o, os, w, ta, tr, pm]) => {
+      adminOnly(() => apiAdminServicesSummary()),
+    ]).then(([uAll, uPend, pAct, pPend, o, os, w, ta, tr, pm, sv]) => {
       const failures = [];
       const ok = (r, label) => { if (r.status === 'fulfilled') return r.value; failures.push(`${label}: ${r.reason?.message || 'failed to load'}`); return null; };
       const uA = ok(uAll, 'Users'), uP = ok(uPend, 'Users'), pA = ok(pAct, 'Products'), pP = ok(pPend, 'Products');
@@ -171,6 +184,7 @@ export default function AdminDashboard() {
       });
       const ord = ok(o, 'Orders'); if (ord) { setOrders(ord.data || []); setSummary(prev => ({ ...prev, totalOrders: ord.meta?.total ?? (ord.data || []).length })); }
       const osum = ok(os, 'Order totals'); if (osum) setOrderSummary(osum);
+      setServices(ok(sv, 'Services'));
       const wh = ok(w, 'Warehouses'); if (wh) setWarehouses(Array.isArray(wh) ? wh : []);
       const ag = ok(ta, 'Testing agencies'); if (ag) setTestingAgencies(Array.isArray(ag) ? ag : []);
       const tp = ok(tr, 'Transporters'); if (tp) setTransporters(Array.isArray(tp) ? tp : []);
@@ -230,7 +244,7 @@ export default function AdminDashboard() {
       )}
 
         {/* DASHBOARD */}
-        {section === 'dashboard' && <AdminOverviewSection setSection={setSection} setKycFilter={setKycFilter} users={users} summary={summary} orders={orders} loading={loading} setListingDetail={setListingDetail} setDisputeModal={setDisputeModal} pendingKyc={pendingKyc} pendingListings={pendingListings} disputedOrders={disputedOrders} statCards={statCards} />}
+        {section === 'dashboard' && <AdminOverviewSection services={services} setSection={setSection} setKycFilter={setKycFilter} users={users} summary={summary} orders={orders} loading={loading} setListingDetail={setListingDetail} setDisputeModal={setDisputeModal} pendingKyc={pendingKyc} pendingListings={pendingListings} disputedOrders={disputedOrders} statCards={statCards} />}
 
         {/* USERS */}
         {section === 'users' && <AdminUsersSection userSearch={userSearch} setUserSearch={setUserSearch} kycFilter={kycFilter} setKycFilter={setKycFilter} users={users} setUsers={setUsers} usersMeta={usersMeta} userPage={userPage} setUserPage={setUserPage} usersLoading={usersLoading} setKycModal={setKycModal} setCreateUserModal={setCreateUserModal} setResetPasswordModal={setResetPasswordModal} loadAll={loadAll} />}
@@ -244,6 +258,11 @@ export default function AdminDashboard() {
         {/* LOGISTICS -> reuse warehouse admin data */}
         {section === 'logistics' && <AdminLogisticsSection warehouses={warehouses} setWarehouses={setWarehouses} loading={loading} setListingDetail={setListingDetail} testingAgencies={testingAgencies} setTestingAgencies={setTestingAgencies} transporters={transporters} setTransporters={setTransporters} handleRequestProviderInfo={handleRequestProviderInfo} />}
 
+        {section === 'institutions' && !isMod && <AdminInstitutions focusId={deepLink.params.type === 'institution' ? deepLink.params.id : undefined} />}
+        {section === 'eloan' && !isMod && <AdminEloan focusId={deepLink.params.type === 'loan' ? deepLink.params.id : undefined} />}
+        {section === 'auctions' && !isMod && <AdminAuctions link={deepLink.params} />}
+        {section === 'insurance' && !isMod && <AdminInsurance link={deepLink.params} />}
+        {section === 'rice' && !isMod && <AdminRice />}
         {section === 'liens' && <AdminLienQueue />}
         {section === 'settings' && <SettingsPanel pendingMetrics={pendingMetrics} onMetricsChanged={() => apiAdminGetMetrics('PENDING_REVIEW').then(m => setPendingMetrics(Array.isArray(m) ? m.length : 0)).catch(() => {})} />}
         {section === 'content' && !isMod && <AdminContentSection />}

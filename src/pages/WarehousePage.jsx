@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import T from '../theme';
-import { apiGetWarehouses, apiGetMyReceipts, apiWithdrawLien, apiGetMyBookings, apiApproveGateOut, apiRejectGateOut } from '../lib/api';
+import { apiGetInsuranceProducts, apiGetLoanProducts, apiGetWarehouses, apiGetMyReceipts, apiWithdrawLien, apiGetMyBookings, apiApproveGateOut, apiRejectGateOut } from '../lib/api';
 import { adaptWarehouses, adaptReceipts, adaptBookings } from '../lib/adapters';
 import { useAuth } from '../context/AuthContext';
 import BookingThread from '../components/BookingThread';
@@ -24,6 +25,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 // ─── MAIN MODULE ──────────────────────────────────────────────────────────────
 export default function WarehouseModule() {
   const { user, openLogin } = useAuth();
+  const navigate = useNavigate();
   const gate = useApprovalGate();
   const [tab, setTab] = useState('browse');
   const [WAREHOUSES, setWAREHOUSES] = useState([]);
@@ -106,8 +108,16 @@ export default function WarehouseModule() {
     fn(...args);
   };
   const handleBook = requireAuth(setBookingWarehouse);
-  const handlePlaceLien = requireAuth(setLienReceipt);
-  const handleBuyInsurance = requireAuth(setInsureReceipt);
+  // Once eLoan is on, loans go through it; until then the original form is used.
+  const handlePlaceLien = requireAuth(async (r) => {
+    const eloan = await apiGetLoanProducts().catch(() => null);
+    if (eloan?.enabled) navigate(`/loans?receipt=${encodeURIComponent(r.id)}`); else setLienReceipt(r);
+  });
+  // Once eInsurance is on, licensed insurers offer the cover; until then the warehouse's own form is used.
+  const handleBuyInsurance = requireAuth(async (r) => {
+    const insurers = await apiGetInsuranceProducts().catch(() => null);
+    if (insurers?.enabled) navigate(`/insurance?category=WAREHOUSE&subject=${encodeURIComponent(r.id)}`); else setInsureReceipt(r);
+  });
 
   const filtered = useMemo(() => {
     let r = [...WAREHOUSES];
@@ -128,7 +138,7 @@ export default function WarehouseModule() {
     ['package', 'Total capacity', WAREHOUSES.length===0 ? '—' : `${(WAREHOUSES.reduce((s,w)=>s+w.capacity,0)/1000).toFixed(0)}K tons`],
     ['success', 'Available now', WAREHOUSES.length===0 ? '—' : `${(WAREHOUSES.reduce((s,w)=>s+w.available,0)/1000).toFixed(1)}K tons`],
     ['document', 'My receipts', MY_RECEIPTS.length],
-    ['bank', 'Under lien', MY_RECEIPTS.filter(r=>r.lien?.status==='active').length],
+    ['bank', 'Under lien', MY_RECEIPTS.filter(r=>r.status==='lien').length],
     ['shield', 'Insured lots', MY_RECEIPTS.filter(r=>r.insurance).length],
   ];
 

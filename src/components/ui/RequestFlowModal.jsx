@@ -47,9 +47,12 @@ export function FlowProgress({ labels, current }) {
 }
 
 export function FlowError({ error, onLogin }) {
+  // On a long form the message sits below the visible part, so bring it into view.
+  const box = useRef(null);
+  useEffect(() => { if (error) box.current?.scrollIntoView?.({ block: 'center' }); }, [error]);
   if (!error) return null;
   return (
-    <div role="alert" style={{ background: '#FBEEEC', border: '1px solid #EFCBC6', borderRadius: 8, padding: '10px 12px', margin: '0 0 14px', fontSize: 12, color: '#9B2C24', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+    <div ref={box} role="alert" style={{ background: '#FBEEEC', border: '1px solid #EFCBC6', borderRadius: 8, padding: '10px 12px', margin: '0 0 14px', fontSize: 12, color: '#9B2C24', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
       <span><Icon name="warning" /> {error.message}</span>
       {error.kind === 'auth' && onLogin && (
         <button type="button" onClick={onLogin} style={{ background: '#9B2C24', color: '#fff', border: 'none', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>Log In</button>

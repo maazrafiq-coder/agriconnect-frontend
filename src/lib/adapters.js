@@ -314,6 +314,8 @@ export function adaptOrder(o) {
     buyerCity:   o.buyer?.profile?.city || '',
     value:       `₨${Number(o.totalAmount).toLocaleString()}`,
     totalNum,
+    // Orders from an auction are binding, and an inspection may have led to an agreed price reduction.
+    award:       o.auctionAward ? { id: o.auctionAward.id, number: o.auctionAward.awardNumber, reduction: Number(o.auctionAward.cases?.[0]?.adjustmentAmount || 0) } : null,
     status:      o.status?.toLowerCase(),
     payStatus:   o.paymentStatus?.toLowerCase(),
     date:        o.createdAt?.slice(0, 10),

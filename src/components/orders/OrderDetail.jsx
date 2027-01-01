@@ -53,6 +53,8 @@ export default function OrderDetail({ order, role, invoices = [], focusInvoiceId
           <Row label="Quantity">{order.qtyNum != null ? `${Number(order.qtyNum).toLocaleString()}${order.unit ? ` ${order.unit}` : ''}` : '—'}</Row>
           <Row label="Unit price">{order.unitPriceLabel || '—'}</Row>
           <Row label="Order total">{order.value}</Row>
+          {order.award?.reduction > 0 && <Row label="Agreed reduction">₨{order.award.reduction.toLocaleString()} after the inspection. Now due: ₨{(total - order.award.reduction).toLocaleString()}. If more was already paid, the seller returns the difference directly.</Row>}
+          {order.award && <Row label="Auction award"><a href={`${role === 'seller' ? '/seller' : '/buyer'}?tab=auctions&type=award&id=${order.award.id}`}>{order.award.number}</a></Row>}
           <Row label="Ordered">{order.createdAtLabel || order.date || '—'}</Row>
           <Row label="Delivery">{order.delivery?.label || 'Not scheduled'}</Row>
           <Row label="Status">{orderStatusLabel(order.status) || SC[order.status]?.l || cap(order.status)}</Row>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { apiAdminGetSettings, apiAdminSetPlatformFee, apiAdminSetOrderAcceptance, apiAdminSetCommodityPrice, apiAdminDeleteCommodityPrice } from '../../lib/api';
+import { apiAdminGetSettings, apiAdminSetPlatformFee, apiAdminSetOrderAcceptance, apiAdminSetEloan, apiAdminSetCommodityPrice, apiAdminDeleteCommodityPrice } from '../../lib/api';
 import { Card, Btn } from '../ui';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import T from '../../theme';
@@ -15,12 +15,14 @@ export default function AdminPricingPanel() {
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(null);
   const [acceptance, setAcceptance] = useState(false);
+  const [eloan, setEloan] = useState(false);
+  const [togglingEloan, setTogglingEloan] = useState(null);
   const [togglingAcceptance, setTogglingAcceptance] = useState(null);
 
   const load = async () => {
     try {
       const s = await apiAdminGetSettings();
-      setFee(String(s.platformFeePct)); setPrices(s.commodityPrices || []); setAcceptance(!!s.orderAcceptanceRequired);
+      setFee(String(s.platformFeePct)); setPrices(s.commodityPrices || []); setAcceptance(!!s.orderAcceptanceRequired); setEloan(!!s.eloanEnabled);
     } catch (e) { setMsg({ ok: false, text: e?.message || 'Failed to load settings' }); }
   };
   useEffect(() => { load(); }, []);
@@ -54,6 +56,21 @@ export default function AdminPricingPanel() {
         </p>
         <Btn size="sm" variant={acceptance ? 'ghost' : 'primary'} disabled={busy} onClick={() => setTogglingAcceptance(!acceptance)}>{acceptance ? 'Turn off' : 'Turn on'}</Btn>
       </Card>
+
+      <Card style={{ padding: 18, marginBottom: 16 }}>
+        <h3 style={{ margin: '0 0 4px', fontSize: 15, color: T.green }}>eLoan</h3>
+        <p style={{ fontSize: 13, color: T.muted, margin: '0 0 12px', lineHeight: 1.5 }}>
+          {eloan ? 'ON: farmers and traders can apply to approved banks. The old warehouse loan form is closed to new applications.' : 'OFF: eLoan is closed and the old warehouse loan form is used. Banks can still register and prepare products.'}
+        </p>
+        <Btn size="sm" variant={eloan ? 'ghost' : 'primary'} disabled={busy} onClick={() => setTogglingEloan(!eloan)}>{eloan ? 'Turn off eLoan' : 'Turn on eLoan'}</Btn>
+      </Card>
+      {togglingEloan !== null && (
+        <ConfirmDialog
+          title={togglingEloan ? 'Turn on eLoan' : 'Turn off eLoan'} confirmLabel={togglingEloan ? 'Turn on' : 'Turn off'}
+          consequences={togglingEloan ? ['Published bank products become visible.', 'New applications through the old form stop. Existing holds stay until cleared.'] : ['New applications stop.', 'Existing applications and loans continue.']}
+          onConfirm={async () => { await apiAdminSetEloan(togglingEloan); await load(); }} onClose={() => setTogglingEloan(null)}
+        />
+      )}
 
       <Card style={{ padding: 18 }}>
         <h3 style={{ margin: '0 0 4px', fontSize: 15, color: T.green }}>Commodity prices (PKR per ton)</h3>

@@ -15,7 +15,7 @@ export function HowItWorksTab() {
             ['1','Browse Warehouses','Search by commodity, location, and storage type. Compare rates and facilities.'],
             ['2','Book & Confirm','Select duration, pay the booking fee, and schedule your delivery date.'],
             ['3','Deliver Commodity','Bring your goods to the warehouse. They are weighed and quality-checked on arrival.'],
-            ['4','Receive DWR','You receive a Digital Warehouse Receipt — a legally valid document proving ownership.'],
+            ['4','Receive DWR','You receive a Digital Warehouse Receipt, the platform record of what the warehouse holds for you.'],
             ['5','Sell or Finance','Use the DWR to get a bank loan, or sell from storage directly on the marketplace.'],
           ].map(([n,title,desc])=>(
             <div key={n} style={{display:'flex',gap:12,marginBottom:14}}>
@@ -30,10 +30,10 @@ export function HowItWorksTab() {
           <h3 style={{margin:'0 0 18px',fontSize:15,fontWeight:600,color:amber}}><Icon name="bank" /> DWR Bank Financing</h3>
           {[
             ['1','Get a DWR','After storing your commodity, you receive a Digital Warehouse Receipt (DWR).'],
-            ['2','Apply for Loan','Submit your DWR to a bank partner. Eligible for up to 70% of commodity value.'],
-            ['3','Bank Places Lien','The bank places a lien on the stored goods as collateral security.'],
-            ['4','Receive Financing','Loan disbursed within 2–5 working days (ZTBL, NBP, HBL processing).'],
-            ['5','Repay & Release','Once you repay, the lien is lifted and you regain full ownership of the DWR.'],
+            ['2','Apply for Loan','Choose a bank product and the goods to use. Each bank sets its own limits, rates and fees.'],
+            ['3','Goods Go on Hold','You cannot sell or collect the goods while they secure the loan.'],
+            ['4','Receive Financing','If the bank approves, it sends the money to you directly.'],
+            ['5','Repay & Release','After you repay in full, the bank releases the goods and the warehouse confirms it.'],
           ].map(([n,title,desc])=>(
             <div key={n} style={{display:'flex',gap:12,marginBottom:14}}>
               <div style={{width:26,height:26,borderRadius:'50%',background:'#7A5208',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:600,fontSize:12,flexShrink:0}}>{n}</div>
@@ -42,37 +42,6 @@ export function HowItWorksTab() {
           ))}
         </Card>
       </div>
-
-      {/* Eligible loans */}
-      <Card style={{marginBottom:20}}>
-        <h3 style={{margin:'0 0 14px',fontSize:15,fontWeight:600,color:T.green}}><Icon name="bank" /> Bank Partners & Eligible Loan Products</h3>
-        <div style={{overflowX:'auto'}}>
-          <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
-            <thead>
-              <tr style={{background:T.green}}>
-                {['Bank','Loan Product','Max Financing','Rate','Processing Time'].map(h=>(
-                  <th key={h} style={{padding:'9px 12px',color:'#fff',textAlign:'left',fontWeight:600,whiteSpace:'nowrap'}}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ['ZTBL','Agri Passbook / DWR Finance','70% of value','6–9% p.a.','3–5 days'],
-                ['National Bank of Pakistan','NBP Agri Loan','65% of value','8–10% p.a.','5–7 days'],
-                ['HBL','HBL Agriculture Finance','70% of value','9–12% p.a.','3–4 days'],
-                ['MCB Bank','MCB Agri Lending','60% of value','10–12% p.a.','4–6 days'],
-                ['Bank Alfalah','Agri DWR Product','65% of value','9–11% p.a.','3–5 days'],
-              ].map((row,i)=>(
-                <tr key={i} style={{background:i%2===0?T.surface:T.white}}>
-                  {row.map((cell,j)=>(
-                    <td key={j} style={{padding:'8px 12px',borderBottom:`1px solid ${T.border}`,fontWeight:j===0?700:400,color:j===2?T.teal:j===3?amber:T.text}}>{cell}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
 
       {/* Note */}
       <Card style={{background:'#F7F8F5',border:`1px solid ${T.border}`}}>

@@ -6,6 +6,7 @@
 // `r` is an adapted request (lib/adapters.adaptTransportRequest). The server decides every transition;
 // the buttons mirror it, are disabled while a call is in flight, and surface the server's message.
 import { useState } from 'react';
+import InsureShipment from './insurance/InsureShipment';
 import { apiRejectTransportQuote, apiCancelTransportRequest, apiDeclineTransportRequest, apiAcknowledgeTransportDelivery } from '../lib/api';
 import { Card, Btn } from './ui';
 import ConfirmDialog from './ui/ConfirmDialog';
@@ -105,6 +106,7 @@ export default function TransportRequestCard({ r, role = 'REQUESTER', onChanged 
         {!requester && myTurn && <Btn variant="secondary" size="sm" onClick={() => setDialog('quote')}>Revise quote</Btn>}
         {!requester && ['REQUESTED', 'QUOTED'].includes(r.status) && <Btn variant="ghost" size="sm" onClick={() => setDialog('decline')}>Decline request</Btn>}
         {requester && ['REQUESTED', 'QUOTED', 'BOOKED'].includes(r.status) && <Btn variant="ghost" size="sm" onClick={() => setDialog('cancel')}>Cancel request</Btn>}
+        {requester && r.status === 'BOOKED' && <InsureShipment id={r.id} />}
         {!!r.rounds?.length && <Btn variant="ghost" size="sm" onClick={() => setShowHistory(s => !s)}>{showHistory ? 'Hide' : 'Show'} quote history ({r.rounds.length})</Btn>}
       </div>
       {showHistory && <div style={{ marginTop: 10 }}><QuoteRoundTimeline rounds={r.rounds} viewerRole={role} /></div>}

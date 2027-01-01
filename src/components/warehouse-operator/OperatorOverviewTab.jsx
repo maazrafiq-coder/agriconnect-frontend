@@ -100,7 +100,7 @@ export function OperatorOverviewTab({ setReceiptBooking, setRejectBooking, actio
                     {b.receipt?.lien?.status === 'ACTIVE' && (
                       <div style={{ flexBasis: '100%', background: T.warnBg, border: `1px solid ${T.warnBorder}`, borderRadius: 8, padding: '10px 12px', color: T.warnText, display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
                         <span><Icon name="bank" /> <strong>{b.receipt.lien.bankName}</strong> holds a lien of ₨{Number(b.receipt.lien.loanAmount).toLocaleString()} on these goods. <strong>Do not release them</strong> — gate-out is blocked until the bank's clearance is recorded.</span>
-                        <Btn variant="secondary" size="sm" disabled={busy} onClick={() => handleRecordClearance(b)}>Record bank clearance</Btn>
+                        <Btn variant="secondary" size="sm" disabled={busy} onClick={() => handleRecordClearance(b)}>{b.receipt.lien.releaseNote ? 'Send clearance again' : 'Report bank clearance'}</Btn>
                       </div>
                     )}
 

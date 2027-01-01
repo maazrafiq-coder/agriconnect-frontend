@@ -28,6 +28,7 @@ import usePortalProfile from '../lib/usePortalProfile';
 import T from '../theme';
 import { clickable } from '../lib/a11y';
 import { useDeepLink } from '../lib/deeplink';
+import MyAuctionsTab from '../components/auctions/MyAuctionsTab';
 import DeepLinkNotice from '../components/DeepLinkNotice';
 
 import Icon from '../components/ui/Icon';
@@ -112,7 +113,7 @@ export default function BuyerDashboard() {
 
   // Notification links: ?tab=offers&type=offer&id=… opens that tab and highlights the record.
   const deepLink = useDeepLink({
-    validTabs: ['overview', 'saved', 'offers', 'orders', 'messages', 'testing', 'transport', 'warehouse'],
+    validTabs: ['overview', 'saved', 'offers', 'orders', 'messages', 'testing', 'transport', 'warehouse', 'auctions'],
     setTab,
     lookup: {
       offer: { ready: offersLoaded, ids: sentOffers.map(o => o.id) },
@@ -154,6 +155,7 @@ export default function BuyerDashboard() {
     { id: 'saved', label: 'Saved', icon: 'heart' },
     { id: 'offers', label: 'Offers', icon: 'message', badge: awaitingCounter.length },
     { id: 'orders', label: 'Orders', icon: 'checklist' },
+    { id: 'auctions', label: 'Auctions', icon: 'chart' },
     { id: 'messages', label: 'Messages', icon: 'mail' },
     { id: 'testing', label: 'Testing', icon: 'lab' },
     { id: 'transport', label: 'Transport', icon: 'truck' },
@@ -398,6 +400,7 @@ export default function BuyerDashboard() {
 
       {/* WAREHOUSE TAB */}
       {tab === 'warehouse' && <PortalWarehouseTab accent="#8A5A0B" />}
+      {tab === 'auctions' && <MyAuctionsTab link={deepLink.params} />}
 
       {reportFor && <TestReportModal request={reportFor} onClose={() => setReportFor(null)} />}
       {acceptingOffer && (

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { apiAdminGetLiens, apiAdminConfirmLien, apiAdminRejectLien } from '../../lib/api';
-import { Card, Btn, Modal, LoadingState } from '../ui';
+import { apiAdminGetLiens, apiAdminConfirmLien, apiAdminRejectLien, apiReleaseLien } from '../../lib/api';
+import { Card, Btn, Modal, LoadingState, ConfirmDialog } from '../ui';
 import TextPromptModal from '../ui/TextPromptModal';
 import T from '../../theme';
 
@@ -56,6 +56,7 @@ export default function AdminLienQueue() {
   const [error, setError] = useState('');
   const [confirming, setConfirming] = useState(null);
   const [rejecting, setRejecting] = useState(null);
+  const [clearing, setClearing] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -90,10 +91,12 @@ export default function AdminLienQueue() {
                   Depositor: {owner?.profile?.businessName || owner?.profile?.fullName || '—'}{owner?.phoneNumber ? ` · ${owner.phoneNumber}` : ''} · applied {String(l.placedAt).slice(0, 10)}
                 </div>
                 {l.loanRefNo && <div style={{ fontSize: 13 }}>Bank ref: <strong>{l.loanRefNo}</strong></div>}
+                {l.status === 'ACTIVE' && l.releaseNote && <div style={{ fontSize: 13, fontWeight: 600 }}>The warehouse reported clearance, reference {l.releaseNote}. Check it with the bank.</div>}
                 {l.decisionNote && <div style={{ fontSize: 13, color: T.muted }}>Note: {l.decisionNote}</div>}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
                 <span style={{ background: st.bg, color: st.c, padding: '2px 9px', borderRadius: 9, fontSize: 12, fontWeight: 600 }}>{st.l}</span>
+                {l.status === 'ACTIVE' && <Btn size="sm" onClick={() => setClearing(l)}>Record clearance</Btn>}
                 {l.status === 'PENDING' && (
                   <div style={{ display: 'flex', gap: 6 }}>
                     <Btn size="sm" onClick={() => setConfirming(l)}>Confirm</Btn>
@@ -106,6 +109,16 @@ export default function AdminLienQueue() {
         );
       })}
       {confirming && <ConfirmModal lien={confirming} onClose={() => setConfirming(null)} onDone={() => { setConfirming(null); load(); }} />}
+      {clearing && (
+        <ConfirmDialog
+          title="Record bank clearance" description="Do this only after the bank itself confirmed that the loan is cleared."
+          rows={[{ label: 'Bank', value: clearing.bankName }, { label: 'Receipt', value: clearing.receipt?.receiptNumber }, { label: 'Loan', value: `₨${Number(clearing.loanAmount).toLocaleString()}` }]}
+          consequences={['The goods are free to sell or collect.', 'The depositor is notified.']} confirmLabel="Record clearance" initialState={{ ref: clearing.releaseNote || '' }}
+          renderFields={(s, set) => <><label htmlFor="adminlienqueue-clear" style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 6 }}>Bank&apos;s clearance reference</label><input id="adminlienqueue-clear" value={s.ref} onChange={e => set({ ref: e.target.value })} style={fieldStyle} /></>}
+          validate={(s) => (s.ref.trim() ? null : "Enter the bank's clearance reference.")}
+          onConfirm={({ state }) => apiReleaseLien(clearing.id, state.ref.trim())} onClose={() => { setClearing(null); load(); }}
+        />
+      )}
       {rejecting && (
         <TextPromptModal
           title="Decline loan application"

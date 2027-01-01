@@ -13,11 +13,19 @@
 // through to the generic buyer portal by default.
 export const SELLER_ROLES = ['trader', 'farmer', 'miller', 'exporter'];
 
+// Roles that can apply for an eLoan (the backend enforces this).
+export const BORROWER_ROLES = ['farmer', 'trader'];
+
+// Roles that can ask insurers for cover (the backend enforces this).
+export const INSURANCE_ROLES = [...SELLER_ROLES, 'buyer'];
+
 // role -> { path, icon, label }
 export const OPERATOR_PORTALS = {
   warehouse:       { path: '/warehouse-portal', icon: 'warehouse', label: 'Warehouse Portal' },
   testing_agency:  { path: '/testing-portal',   icon: 'lab', label: 'Lab Portal' },
   transporter:     { path: '/transport-portal', icon: 'truck', label: 'Transport Portal' },
+  bank:            { path: '/bank-portal',      icon: 'bank', label: 'Bank Portal' },
+  insurance:       { path: '/insurer-portal',   icon: 'shield', label: 'Insurer Portal' },
 };
 
 export function portalPathForRole(role) {

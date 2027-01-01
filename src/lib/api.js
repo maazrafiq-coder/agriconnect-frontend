@@ -688,10 +688,10 @@ export async function apiPostBookingMessage(bookingId, body, kind = 'MESSAGE') {
 export async function apiGetGrn(id) {
   return apiFetch(`/warehouse/grn/${id}`);
 }
-export async function apiRequestGateOut(bookingId, { quantityTons, requestNote } = {}) {
+export async function apiRequestGateOut(bookingId, { quantityTons, requestNote, auctionAwardId } = {}) {
   return apiFetch(`/warehouse/bookings/${bookingId}/gate-out-request`, {
     method: 'POST',
-    body: JSON.stringify({ quantityTons, requestNote }),
+    body: JSON.stringify({ quantityTons, requestNote, auctionAwardId }),
   });
 }
 export async function apiGetGateOutPass(id) {
@@ -1376,3 +1376,223 @@ export async function apiUploadPaymentProof(kind, invoiceId, files) {
 export async function apiGetPaymentProofs(kind, invoiceId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}`); }
 export async function apiGetPaymentProofUrl(kind, invoiceId, proofId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}/${proofId}/url`); }
 export async function apiRemovePaymentProof(kind, invoiceId, proofId) { return apiFetch(`/payment-proofs/${kind}/${invoiceId}/${proofId}`, { method: 'DELETE' }); }
+
+// ─── eLOAN ────────────────────────────────────────────────────────────────────
+// The bank lends and is repaid outside AgriConnect; these calls only record what happened.
+function form(fields, file) {
+  const fd = new FormData();
+  Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') fd.append(k, v); });
+  if (file) fd.append('file', file);
+  return fd;
+}
+// borrower
+export async function apiGetLoanProducts() { return apiFetch('/loans/products'); }
+export async function apiGetMyLoans() { return apiFetch('/loans/my'); }
+export async function apiCheckLoanEligibility(productId, receiptId) { return send('/loans/eligibility', 'POST', { productId, receiptId }); }
+export async function apiCreateLoanApplication(data, key) { return apiFetch('/loans/applications', { method: 'POST', headers: idem(key), body: JSON.stringify(data) }); }
+export async function apiUpdateLoanApplication(id, data) { return send(`/loans/applications/${id}`, 'PUT', data); }
+export async function apiGetLoanApplication(id) { return apiFetch(`/loans/applications/${id}`); }
+export async function apiSubmitLoanApplication(id) { return send(`/loans/applications/${id}/submit`, 'POST', { declaration: true, kycConsent: true }); }
+export async function apiWithdrawLoanApplication(id) { return send(`/loans/applications/${id}/withdraw`, 'POST', {}); }
+export async function apiRespondLoanApplication(id, note) { return send(`/loans/applications/${id}/respond`, 'POST', { note }); }
+export async function apiAcceptLoanAgreement(id, agreementDocumentId) { return send(`/loans/applications/${id}/accept`, 'POST', { agreementDocumentId, accept: true }); }
+export async function apiAddLoanDocument(id, label, file) { return apiFetch(`/loans/applications/${id}/documents`, { method: 'POST', body: form({ label }, file) }); }
+export async function apiRemoveLoanDocument(id, docId) { return apiFetch(`/loans/applications/${id}/documents/${docId}`, { method: 'DELETE' }); }
+export async function apiGetLoanDocumentUrl(id, docId) { return apiFetch(`/loans/applications/${id}/documents/${docId}/url`); }
+export async function apiGetLoan(id) { return apiFetch(`/loans/${id}`); }
+export async function apiConfirmLoanReceived(id) { return send(`/loans/${id}/confirm-receipt`, 'POST', {}); }
+export async function apiReportLoanPayment(id, data, file, key) { return apiFetch(`/loans/${id}/payments`, { method: 'POST', headers: idem(key), body: form(data, file) }); }
+export async function apiRaiseLoanDispute(id, data) { return send(`/loans/${id}/disputes`, 'POST', data); }
+export async function apiGetLoanStatementUrl(id) { return apiFetch(`/loans/${id}/statement`); }
+// institution (bank profile, licence documents, staff)
+export async function apiGetMyInstitution() { return apiFetch('/institutions/my'); }
+export async function apiCreateInstitution(data) { return send('/institutions/my', 'POST', data); }
+export async function apiUpdateInstitution(data) { return send('/institutions/my', 'PUT', data); }
+export async function apiSubmitInstitution() { return send('/institutions/my/submit', 'POST', {}); }
+export async function apiAddInstitutionDocument(data, file) { return apiFetch('/institutions/my/documents', { method: 'POST', body: form(data, file) }); }
+export async function apiRemoveInstitutionDocument(id) { return apiFetch(`/institutions/my/documents/${id}`, { method: 'DELETE' }); }
+export async function apiGetInstitutionDocumentUrl(id) { return apiFetch(`/institutions/documents/${id}/url`); }
+export async function apiAddInstitutionMember(identifier, memberRole) { return send('/institutions/my/members', 'POST', { identifier, memberRole }); }
+export async function apiUpdateInstitutionMember(id, data) { return send(`/institutions/my/members/${id}`, 'PATCH', data); }
+// bank
+export async function apiBankCommodities() { return apiFetch('/bank/commodities'); }
+export async function apiBankProducts() { return apiFetch('/bank/products'); }
+export async function apiBankSaveProduct(data, id) { return send(id ? `/bank/products/${id}` : '/bank/products', id ? 'PUT' : 'POST', data); }
+export async function apiBankProductStatus(id, status) { return send(`/bank/products/${id}/status`, 'PATCH', { status }); }
+export async function apiBankApplications() { return apiFetch('/bank/applications'); }
+export async function apiBankApplication(id) { return apiFetch(`/bank/applications/${id}`); }
+export async function apiBankApplicationKyc(id) { return apiFetch(`/bank/applications/${id}/kyc`); }
+export async function apiBankKycDocumentUrl(id, docId) { return apiFetch(`/bank/applications/${id}/kyc/${docId}/url`); }
+// action = review | request-info | approve | reject
+export async function apiBankApplicationAction(id, action, data = {}) { return send(`/bank/applications/${id}/${action}`, 'POST', data); }
+export async function apiBankAddDocument(id, data, file) { return apiFetch(`/bank/applications/${id}/documents`, { method: 'POST', body: form(data, file) }); }
+export async function apiBankLoans() { return apiFetch('/bank/loans'); }
+export async function apiBankLoan(id) { return apiFetch(`/bank/loans/${id}`); }
+export async function apiBankDraftSchedule(id, date) { return apiFetch(`/bank/loans/${id}/draft-schedule?date=${encodeURIComponent(date)}`); }
+// action = disbursement | disbursement/confirm | cancel | charges | waivers | default | default/clear | partial-release | settlement | settlement/confirm | disputes
+export async function apiBankLoanAction(id, action, data = {}) { return send(`/bank/loans/${id}/${action}`, 'POST', data); }
+export async function apiBankRecordPayment(id, data, file, key) { return apiFetch(`/bank/loans/${id}/payments`, { method: 'POST', headers: idem(key), body: form(data, file) }); }
+export async function apiBankPaymentAction(id, paymentId, action, data = {}) { return send(`/bank/loans/${id}/payments/${paymentId}/${action}`, 'POST', data); }
+// warehouse: goods pledged to a bank
+export async function apiGetWarehousePledges() { return apiFetch('/warehouse-pledges'); }
+export async function apiConfirmPledge(id) { return send(`/warehouse-pledges/${id}/acknowledge`, 'POST', {}); }
+export async function apiConfirmPledgeRelease(id, releaseId) { return send(`/warehouse-pledges/${id}/releases/${releaseId}/acknowledge`, 'POST', {}); }
+export async function apiReportPledgeProblem(id, data) { return send(`/warehouse-pledges/${id}/problem`, 'POST', data); }
+export async function apiSetReceiptEwr(receiptId, externalEwrNumber) { return send(`/warehouse-pledges/receipts/${receiptId}/ewr`, 'PUT', { externalEwrNumber }); }
+// admin
+export async function apiAdminSetEloan(enabled) { return send('/settings/admin/eloan', 'PUT', { enabled }); }
+export async function apiAdminInstitutions() { return apiFetch('/institutions/admin/list'); }
+export async function apiAdminInstitution(id) { return apiFetch(`/institutions/admin/${id}`); }
+export async function apiAdminDecideInstitution(id, action, note) { return send(`/institutions/admin/${id}/decision`, 'POST', { action, note: note || undefined }); }
+export async function apiAdminRenewLicence(id, licenceExpiresAt) { return send(`/institutions/admin/${id}/licence`, 'PUT', { licenceExpiresAt }); }
+export async function apiAdminReviewInstitutionDocument(docId, status, note) { return send(`/institutions/admin/documents/${docId}`, 'PATCH', { status, note: note || undefined }); }
+export async function apiAdminLoanOverview() { return apiFetch('/loans-admin/overview'); }
+export async function apiAdminLoanApplication(id) { return apiFetch(`/loans-admin/applications/${id}`); }
+export async function apiAdminResolveLoanDispute(id, note) { return send(`/loans-admin/disputes/${id}/resolve`, 'POST', { note }); }
+export async function apiAdminLoanWarehouses() { return apiFetch('/loans-admin/warehouses'); }
+export async function apiAdminSetAccreditation(id, data) { return send(`/loans-admin/warehouses/${id}/accreditation`, 'PUT', data); }
+export async function apiAdminStockProblems() { return apiFetch('/stock/admin/inconsistencies'); }
+export async function apiGetReceiptStock(id) { return apiFetch(`/stock/receipts/${id}`); }
+
+// ─── eAUCTION (M2) ──────────────────────────────────────────────────────────
+const query = (q = {}) => { const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString(); return s ? `?${s}` : ''; };
+export async function apiGetAuctions(q) { return apiFetch(`/auctions${query(q)}`); }
+export async function apiGetAuction(id) { return apiFetch(`/auctions/${id}`); }
+export async function apiGetAuctionBids(id) { return apiFetch(`/auctions/${id}/bids`); }
+export async function apiGetAuctionLive(id) { return apiFetch(`/auctions/${id}/live`); }
+export const auctionStreamUrl = (id) => `${BASE}/auctions/${id}/stream`;
+export async function apiAuctionDashboard() { return apiFetch('/auctions/dashboard'); }
+export async function apiAuctionFormOptions() { return apiFetch('/auctions/form-options'); }
+export async function apiCreateAuction(data, key) { return send('/auctions', 'POST', data, key); }
+export async function apiUpdateAuction(id, data) { return send(`/auctions/${id}`, 'PUT', data); }
+export async function apiSubmitAuction(id) { return send(`/auctions/${id}/submit`, 'POST', {}); }
+export async function apiCancelAuction(id, reason) { return send(`/auctions/${id}/cancel`, 'POST', { reason }); }
+export async function apiJoinAuction(id) { return send(`/auctions/${id}/join`, 'POST', { acceptRules: true }); }
+export async function apiPlaceBid(id, data, key) { return send(`/auctions/${id}/bids`, 'POST', data, key); }
+export async function apiGetAuctionOffers(id) { return apiFetch(`/auctions/${id}/offers`); }
+export async function apiAwardAuction(id, awards, reason) { return send(`/auctions/${id}/award`, 'POST', { awards, reason }); }
+export async function apiDeclineAuctionOffers(id, reason) { return send(`/auctions/${id}/decline-offers`, 'POST', { reason }); }
+export async function apiGetAuctionDepositInfo(id) { return apiFetch(`/auctions/${id}/deposit`); }
+export async function apiReportAuctionDeposit(id, data, file) { return apiFetch(`/auctions/${id}/deposit`, { method: 'POST', body: form(data, file) }); }
+export async function apiGetDepositProof(id) { return apiFetch(`/auctions/deposits/${id}/proof`); }
+// awards and quality cases
+export async function apiGetAward(id) { return apiFetch(`/auctions/awards/${id}`); }
+export async function apiGetAwardContract(id) { return apiFetch(`/auctions/awards/${id}/contract`); }
+export async function apiReportAwardProblem(id, reason) { return send(`/auctions/awards/${id}/problem`, 'POST', { reason }); }
+export async function apiGetInspectionLabs(awardId) { return apiFetch(`/auctions/awards/${awardId}/labs`); }
+export async function apiOrderInspection(awardId, data) { return send(`/auctions/awards/${awardId}/inspection`, 'POST', data); }
+export async function apiGetQualityCase(id) { return apiFetch(`/auctions/cases/${id}`); }
+export async function apiChangeCaseLab(id, data) { return send(`/auctions/cases/${id}/lab`, 'POST', data); }
+export async function apiWithdrawCase(id) { return send(`/auctions/cases/${id}/withdraw`, 'POST', {}); }
+export async function apiRespondCase(id, note) { return send(`/auctions/cases/${id}/respond`, 'POST', { note }); }
+export async function apiVerifyCase(id, data) { return send(`/auctions/cases/${id}/verification`, 'POST', data); }
+export async function apiProposeReduction(id, amount) { return send(`/auctions/cases/${id}/adjustment`, 'POST', { amount }); }
+export async function apiAddCaseEvidence(id, label, file) { return apiFetch(`/auctions/cases/${id}/evidence`, { method: 'POST', body: form({ label }, file) }); }
+export async function apiGetCaseEvidence(id, evidenceId) { return apiFetch(`/auctions/cases/${id}/evidence/${evidenceId}/url`); }
+// lot certificates
+export async function apiMyCertificates() { return apiFetch('/lot-certificates/mine'); }
+export async function apiGetCertificateLabs(cropId) { return apiFetch(`/lot-certificates/labs/${cropId}`); }
+export async function apiRequestLotTest(data, key) { return send('/lot-certificates/tests', 'POST', data, key); }
+export async function apiLabCertificates() { return apiFetch('/lot-certificates/lab'); }
+export async function apiIssueCertificate(data) { return send('/lot-certificates', 'POST', data); }
+export async function apiSetCertificateStatus(id, status, reason) { return send(`/lot-certificates/${id}/status`, 'PATCH', { status, reason }); }
+export async function apiGetCertificateDocument(id) { return apiFetch(`/lot-certificates/${id}/document`); }
+// bank and warehouse
+export async function apiBankDeposits() { return apiFetch('/auctions/deposits/bank'); }
+export async function apiVerifyDeposit(id, action, note) { return send(`/auctions/deposits/${id}/verify`, 'POST', { action, note: note || undefined }); }
+export async function apiDepositOutcome(id, outcome, reference) { return send(`/auctions/deposits/${id}/outcome`, 'POST', { outcome, reference }); }
+export async function apiWarehouseAuctionReleases() { return apiFetch('/warehouse/gate-out/auction-awards'); }
+// administrators
+export async function apiAdminServicesSummary() { return apiFetch('/admin/services/summary'); }
+export async function apiAdminAuctions(status) { return apiFetch(`/auctions/admin${query({ status })}`); }
+export async function apiAdminAuction(id) { return apiFetch(`/auctions/admin/${id}`); }
+export async function apiAdminReviewAuction(id, action, note) { return send(`/auctions/admin/${id}/review`, 'POST', { action, note: note || undefined }); }
+export async function apiAdminCancelAuction(id, reason) { return send(`/auctions/admin/${id}/cancel`, 'POST', { reason }); }
+export async function apiAdminVoidBid(id, bidId, reason) { return send(`/auctions/admin/${id}/bids/${bidId}/void`, 'POST', { reason }); }
+export async function apiAdminVoidAward(id, data) { return send(`/auctions/admin/awards/${id}/void`, 'POST', data); }
+export async function apiAdminAuctionConfig() { return apiFetch('/auctions/admin/config'); }
+export async function apiAdminSaveAuctionConfig(data) { return send('/auctions/admin/config', 'PUT', data); }
+export async function apiAdminSetEauction(enabled) { return send('/auctions/admin/enabled', 'PUT', { enabled }); }
+export async function apiAdminSetAuctionMetrics(cropId, metricIds) { return send(`/auctions/admin/crops/${cropId}/required-metrics`, 'PUT', { metricIds }); }
+export async function apiAdminQualityCases() { return apiFetch('/auctions/admin/cases'); }
+export async function apiAdminDecideCase(id, data) { return send(`/auctions/admin/cases/${id}/decide`, 'POST', data); }
+export async function apiAdminAuctionSuspensions() { return apiFetch('/auctions/admin/suspensions'); }
+export async function apiAdminSuspendBidder(userId, reason) { return send(`/auctions/admin/suspensions/${userId}`, 'PUT', { reason }); }
+export async function apiAdminRestoreBidder(userId) { return send(`/auctions/admin/suspensions/${userId}`, 'DELETE'); }
+
+// ─── eINSURANCE ───────────────────────────────────────────────────────────────
+// Premiums and claims are paid directly between people and insurers; these calls only record what happened.
+export async function apiGetInsuranceProducts() { return apiFetch('/insurance/products'); }
+export async function apiGetMyInsurance() { return apiFetch('/insurance/my'); }
+export async function apiInsuranceSubjects(category) { return apiFetch(`/insurance/subjects/${category}`); }
+export async function apiGetPlots() { return apiFetch('/insurance/plots'); }
+export async function apiSavePlot(data, id) { return send(id ? `/insurance/plots/${id}` : '/insurance/plots', id ? 'PUT' : 'POST', data); }
+export async function apiRemovePlot(id) { return apiFetch(`/insurance/plots/${id}`, { method: 'DELETE' }); }
+export async function apiRequestQuotes(data, key) { return send('/insurance/requests', 'POST', data, key); }
+export async function apiGetInsuranceRequest(id) { return apiFetch(`/insurance/requests/${id}`); }
+export async function apiAddInsuranceRequestDocument(id, label, file) { return apiFetch(`/insurance/requests/${id}/documents`, { method: 'POST', body: form({ label }, file) }); }
+export async function apiWithdrawInsuranceRequest(id) { return send(`/insurance/requests/${id}/withdraw`, 'POST', {}); }
+export async function apiRespondQuote(id, note) { return send(`/insurance/quotes/${id}/respond`, 'POST', { note }); }
+export async function apiSelectQuote(id, data) { return send(`/insurance/quotes/${id}/select`, 'POST', { ...data, acceptTerms: true }); }
+export async function apiGetPolicy(id) { return apiFetch(`/insurance/policies/${id}`); }
+export async function apiReportPremium(id, data, file, key) { return apiFetch(`/insurance/policies/${id}/payments`, { method: 'POST', headers: idem(key), body: form(data, file) }); }
+export async function apiAddPolicyDocument(id, label, file) { return apiFetch(`/insurance/policies/${id}/documents`, { method: 'POST', body: form({ label }, file) }); }
+// action = respond | cancel | loan | fee | complaints
+export async function apiPolicyAction(id, action, data) { return send(`/insurance/policies/${id}/${action}`, 'POST', data); }
+export async function apiSubmitClaim(policyId, data, key) { return send(`/insurance/policies/${policyId}/claims`, 'POST', data, key); }
+export async function apiGetClaim(id) { return apiFetch(`/insurance/claims/${id}`); }
+export async function apiAddClaimDocument(id, kind, label, file) { return apiFetch(`/insurance/claims/${id}/documents`, { method: 'POST', body: form({ kind, label }, file) }); }
+// action = respond | withdraw | received
+export async function apiClaimAction(id, action, data = {}) { return send(`/insurance/claims/${id}/${action}`, 'POST', data); }
+export async function apiGetInsuranceDocumentUrl(id) { return apiFetch(`/insurance/documents/${id}/url`); }
+// insurer
+export async function apiInsurerOverview() { return apiFetch('/insurer/overview'); }
+export async function apiInsurerProducts() { return apiFetch('/insurer/products'); }
+export async function apiInsurerSaveProduct(data, id) { return send(id ? `/insurer/products/${id}` : '/insurer/products', id ? 'PUT' : 'POST', data); }
+export async function apiInsurerProductStatus(id, status) { return send(`/insurer/products/${id}/status`, 'POST', { status }); }
+export async function apiInsurerQuotes() { return apiFetch('/insurer/quotes'); }
+export async function apiInsurerQuote(id) { return apiFetch(`/insurer/quotes/${id}`); }
+// action = request-info | quote | decline
+export async function apiInsurerQuoteAction(id, action, data) { return send(`/insurer/quotes/${id}/${action}`, 'POST', data); }
+export async function apiInsurerPolicies() { return apiFetch('/insurer/policies'); }
+export async function apiInsurerPolicy(id) { return apiFetch(`/insurer/policies/${id}`); }
+// action = request-info | accept | reject | payments/:id | cancel
+export async function apiInsurerPolicyAction(id, action, data) { return send(`/insurer/policies/${id}/${action}`, 'POST', data); }
+export async function apiInsurerIssuePolicy(id, data, file) { return apiFetch(`/insurer/policies/${id}/issue`, { method: 'POST', body: form(data, file) }); }
+export async function apiInsurerAddDocument(id, label, file) { return apiFetch(`/insurer/policies/${id}/documents`, { method: 'POST', body: form({ label }, file) }); }
+export async function apiInsurerClaims() { return apiFetch('/insurer/claims'); }
+export async function apiInsurerClaim(id) { return apiFetch(`/insurer/claims/${id}`); }
+// action = review | request-info | inspection | decision | reopen | settle
+export async function apiInsurerClaimAction(id, action, data = {}) { return send(`/insurer/claims/${id}/${action}`, 'POST', data); }
+export async function apiInsurerAssessClaim(id, data, file) { return apiFetch(`/insurer/claims/${id}/assessment`, { method: 'POST', body: form(data, file) }); }
+export async function apiInsurerComplaints() { return apiFetch('/insurer/complaints'); }
+export async function apiInsurerReplyComplaint(id, note) { return send(`/insurer/complaints/${id}/reply`, 'POST', { note }); }
+// bank: replace the cover recorded on a running loan
+export async function apiBankSetInsurance(id, data) { return send(`/bank/loans/${id}/insurance`, 'PUT', data); }
+// admin
+export async function apiAdminSetEinsurance(enabled) { return send('/settings/admin/einsurance', 'PUT', { enabled }); }
+export async function apiAdminInsuranceOverview() { return apiFetch('/insurance/admin/overview'); }
+export async function apiAdminInsuranceConfig() { return apiFetch('/insurance/admin/config'); }
+export async function apiAdminSaveInsuranceConfig(data) { return send('/insurance/admin/config', 'PUT', data); }
+export async function apiAdminPolicy(id) { return apiFetch(`/insurance/admin/policies/${id}`); }
+export async function apiAdminDecideFee(id, outcome, note) { return send(`/insurance/admin/policies/${id}/fee`, 'POST', { outcome, note: note || undefined }); }
+export async function apiAdminClaim(id) { return apiFetch(`/insurance/admin/claims/${id}`); }
+export async function apiAdminCloseComplaint(id, note) { return send(`/insurance/admin/complaints/${id}/resolve`, 'POST', { note }); }
+
+// ─── e-RICE ANALYZER ──────────────────────────────────────────────────────────
+// Indicative photo assessments. The backend talks to Claude; no key is ever in this app.
+export async function apiRiceInfo() { return apiFetch('/rice-scans/info'); }
+export async function apiMyRiceScans(page = 1) { return apiFetch(`/rice-scans/my?page=${page}`); }
+export async function apiCreateRiceScan(data, photo, key) { return apiFetch('/rice-scans', { method: 'POST', headers: idem(key), body: form(data, photo) }); }
+export async function apiGetRiceScan(id) { return apiFetch(`/rice-scans/${id}`); }
+export async function apiRiceScanImage(id) { return apiFetch(`/rice-scans/${id}/image`); }
+export async function apiDeleteRiceScanImage(id) { return apiFetch(`/rice-scans/${id}/image`, { method: 'DELETE' }); }
+export async function apiRiceScanReport(id) { return apiFetch(`/rice-scans/${id}/report`); }
+export async function apiRiceLinkOptions() { return apiFetch('/rice-scans/link-options'); }
+export async function apiLinkRiceScan(id, target) { return send(`/rice-scans/${id}/links`, 'POST', target); }
+export async function apiUnlinkRiceScan(linkId) { return apiFetch(`/rice-scans/links/${linkId}`, { method: 'DELETE' }); }
+// kind = listing | auction
+export async function apiRiceScansFor(kind, id) { return apiFetch(`/rice-scans/for/${kind}/${id}`); }
+export async function apiAdminRiceOverview() { return apiFetch('/rice-scans/admin/overview'); }
+export async function apiAdminRiceConfig() { return apiFetch('/rice-scans/admin/config'); }
+export async function apiAdminSaveRiceConfig(data) { return send('/rice-scans/admin/config', 'PUT', data); }

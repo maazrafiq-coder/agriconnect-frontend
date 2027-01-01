@@ -2,6 +2,7 @@ import LabServicesPanel from '../components/testing/LabServicesPanel';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDeepLink } from '../lib/deeplink';
+import LabCertificatesTab from '../components/auctions/LabCertificatesTab';
 import DeepLinkNotice from '../components/DeepLinkNotice';
 import {
   apiGetMyAgency, apiGetMyTestingRequests, apiGetTestingReportFile, apiRegisterAgency, apiUpdateMyAgency, apiSubmitTestingReport, apiUploadTestingReportFile,
@@ -342,7 +343,7 @@ export default function TestingAgencyDashboard() {
   const [noteFor, setNoteFor] = useState(null); // { request, next, label }
   // Notification links (?type=testing&id=…) open the request list and highlight the request.
   const deepLink = useDeepLink({
-    validTabs: ['requests', 'transport', 'services', 'review'],
+    validTabs: ['requests', 'certificates', 'transport', 'services', 'review'],
     setTab,
     lookup: { testing: { ready: !loading, ids: (data?.recentRequests || []).map(r => r.id) }, transport: { ready: !loading && transport.state === 'ready', ids: transport.rows.map(r => r.id) } },
   });
@@ -383,6 +384,7 @@ export default function TestingAgencyDashboard() {
   const nav = [
     { id: 'requests', label: 'Test requests', icon: 'lab', badge: newCount },
     { id: 'transport', label: 'Transport', icon: 'truck', badge: transport.rows.filter(r => r.status === 'QUOTED' && r.turn === 'REQUESTER').length },
+    { id: 'certificates', label: 'Lot certificates', icon: 'document' },
     { id: 'services', label: 'Test services', icon: 'settings' },
     ...(clarifications.length > 0 ? [{ id: 'review', label: 'Listing Review', icon: 'search', badge: openClar }] : []),
   ];
@@ -509,6 +511,7 @@ export default function TestingAgencyDashboard() {
         </div>
       )}
 
+      {activeTab === 'certificates' && <LabCertificatesTab />}
       {activeTab === 'services' && <LabServicesPanel />}
 
       {activeTab === 'review' && (

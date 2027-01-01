@@ -144,7 +144,7 @@ export const BookingModal = ({ warehouse:w, order, onClose, onDone }) => {
               {insuranceRateKnown ? (
                 <div style={{fontSize:12,color:T.muted}}>Protect against fire, theft, flood and spoilage. ₨{w.insurancePricePerTonMonth}/ton/month{form.qty && form.duration ? ` — ₨${insuranceCost.toLocaleString()} for this booking` : ''}</div>
               ) : (
-                <div style={{fontSize:12,color:T.muted}}>This warehouse hasn't set an insurance rate yet, so it isn't available for this booking.</div>
+                <div style={{fontSize:12,color:T.muted}}>Not available with this booking. Once your goods are stored, you can ask insurers for cover under eInsurance, when it is open.</div>
               )}
             </div>
           </label>

@@ -14,6 +14,10 @@ const SERVICE_LINKS = [
   { to: '/testing',   icon: 'lab',       id: 'testing' },
   { to: '/transport', icon: 'truck',     id: 'transport' },
   { to: '/warehouse', icon: 'warehouse', id: 'warehouse' },
+  { to: '/loans',     icon: 'bank',      id: 'loans' },
+  { to: '/auctions',  icon: 'chart',     id: 'auctions' },
+  { to: '/insurance', icon: 'shield',    id: 'insurance' },
+  { to: '/rice-analyzer', icon: 'microscope', id: 'rice' },
 ];
 
 function portalLabel(role) {

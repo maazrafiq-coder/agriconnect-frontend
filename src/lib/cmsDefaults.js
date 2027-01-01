@@ -48,7 +48,15 @@ export const CMS_DEFAULTS = {
     "services.transport.label": "Transport",
     "services.transport.desc": "Request and track shipments",
     "services.warehouse.label": "Warehousing",
-    "services.warehouse.desc": "Storage and digital receipts"
+    "services.warehouse.desc": "Storage and digital receipts",
+    "services.loans.label": "eLoan",
+    "services.loans.desc": "Bank loans against stored goods",
+    "services.auctions.label": "eAuction",
+    "services.auctions.desc": "Live auctions of certified crops",
+    "services.insurance.label": "eInsurance",
+    "services.insurance.desc": "Cover for crops, transport and stored goods",
+    "services.rice.label": "e-Rice Analyzer",
+    "services.rice.desc": "Indicative rice quality from a photo"
   },
   "footer": {
     "tagline": "Pakistan's agricultural commodities marketplace for buyers, millers, traders and exporters.",

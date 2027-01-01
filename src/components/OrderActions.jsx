@@ -59,7 +59,8 @@ export default function OrderActions({ order, role, onChanged, layout = 'row' })
     if (layout === 'stack') return <span className="ac-actions-note"><Icon name="scale" /> Under dispute — an admin will review it</span>;
     return <span style={{ fontSize: 12, color: '#9B2C24', fontWeight: 600 }}><Icon name="scale" /> Under dispute — an admin will review it</span>;
   }
-  const actions = ACTIONS[role]?.[order.status] || [];
+  // An auction order is binding: neither side can cancel it. Problems are reported on the auction award.
+  const actions = (ACTIONS[role]?.[order.status] || []).filter(([status]) => !(order.award && status === 'CANCELLED'));
   // Milestone 4: either party can ask for a warehouse or a transporter once the order is accepted and open.
   const logisticsKeys = logisticsActionKeys(order);
   if (!actions.length && !logisticsKeys.length) return null;

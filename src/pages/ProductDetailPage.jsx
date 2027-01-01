@@ -8,6 +8,7 @@ import { adaptProduct, adaptAgencies } from '../lib/adapters';
 import { listingDisplay } from '../lib/units';
 import { Badge, Btn, Card, Stars, SafeImage, Tabs, Modal, MetricPill, ErrorState, LoadingState } from '../components/ui';
 import { BADGE_TYPE } from '../components/ui/statusColors';
+import RicePanel from '../components/rice/RicePanel';
 import T from '../theme';
 
 import { useApprovalGate } from '../context/ApprovalGate';
@@ -173,6 +174,7 @@ export default function ProductDetailPage() {
                     : <span style={{ color: T.muted, fontSize: 14 }}>No certificates have been uploaded for this listing yet.</span>}
                 </div>
               </Card>
+              <RicePanel kind="listing" id={p._raw?.id || p.id} style={{ marginTop: 20 }} />
             </>
           )}
 

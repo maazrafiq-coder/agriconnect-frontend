@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDeepLink } from '../lib/deeplink';
+import DeepLinkNotice from '../components/DeepLinkNotice';
 import {
   apiGetMyProvider, apiRegisterProvider, apiUpdateMyProvider, apiGetMyTransportRequests,
   apiGetMyProviderClarifications, apiRespondToClarification,
@@ -151,6 +153,13 @@ export default function TransportProviderDashboard() {
   const [tab, setTab] = useState('shipments');
   const [clarifications, setClarifications] = useState([]);
 
+  // Notification links open the shipment they are about. Older ones name only the shipment, not the tab.
+  const deepLink = useDeepLink({
+    validTabs: ['shipments', 'review', 'transport'],
+    setTab: (t) => setTab(t === 'transport' ? 'shipments' : t),
+    lookup: { transport: { ready: !loading && shipmentsState === 'ready', ids: shipments.map(r => r.id) } },
+  });
+
   const loadClarifications = () => {
     apiGetMyProviderClarifications('TRANSPORT_PROFILE')
       .then(d => setClarifications(Array.isArray(d) ? d : []))
@@ -231,6 +240,7 @@ export default function TransportProviderDashboard() {
         <Btn variant="ghost" size="sm" onClick={() => navigate('/transport')}>View public listing</Btn>
       </>}
       nav={nav} active={activeTab} onChange={setTab}
+      banner={<DeepLinkNotice notice={deepLink.notice} onDismiss={deepLink.dismiss} />}
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 14, marginBottom: 24 }}>
         <StatCard label="Total shipments" value={stats.totalRequests} icon="truck" />
