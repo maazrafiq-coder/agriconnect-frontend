@@ -1,7 +1,7 @@
 // Create or correct an auction: details, review, sent for approval. The draft is saved only on confirm; trying again after a
 // dropped connection continues the same draft.
-import { useRef, useState } from 'react';
-import { apiCreateAuction, apiSubmitAuction, apiUpdateAuction } from '../../lib/api';
+import { useEffect, useRef, useState } from 'react';
+import { apiCreateAuction, apiLinkRiceScan, apiMyRiceScans, apiSubmitAuction, apiUpdateAuction } from '../../lib/api';
 import useRequestId from '../../lib/useRequestId';
 import { blankTermsForm, describeTerms, formFromTerms, termsFromForm, validateTermsForm } from '../../lib/paymentTerms';
 import { amountOf, day, extensionLabel, fromLocalInput, moment, pkr, requirementLabel, toLocalInput, toleranceLabel } from '../../lib/auctions';
@@ -25,6 +25,11 @@ export default function AuctionFormModal({ options, auction: a, type: firstType,
   const [terms, setTerms] = useState(a?.paymentTerms ? formFromTerms(a.paymentTerms) : blankTermsForm('FULL_ADVANCE'));
   const [limits, setLimits] = useState(() => Object.fromEntries((a?.tolerances || []).map((t) => [t.metricId, { direction: t.direction, limit: t.limit ?? '' }])));
   const [needs, setNeeds] = useState(() => Object.fromEntries((a?.requirements || []).map((r) => [r.metricId, { min: r.min ?? '', max: r.max ?? '' }])));
+  // Optional extra: a rice scan shown beside the certificate. It never replaces the certificate.
+  const [scans, setScans] = useState([]);
+  const [scanId, setScanId] = useState('');
+  const scanLinked = useRef(null);
+  useEffect(() => { apiMyRiceScans().then((r) => setScans((r?.data || []).filter((s) => s.status === 'COMPLETED'))).catch(() => {}); }, []);
   const set = (patch) => setF((s) => ({ ...s, ...patch }));
   const on = (k) => (v) => set({ [k]: v });
   const selling = f.type === 'SELLER';
@@ -32,6 +37,7 @@ export default function AuctionFormModal({ options, auction: a, type: firstType,
   const certificate = receipt?.certificates.find((c) => c.id === f.certificateId);
   const usable = (receipt?.certificates || []).filter((c) => !c.problem || c.id === f.certificateId);
   const crop = options.crops.find((c) => c.id === f.cropId);
+  const isRice = /rice|paddy|basmati/i.test(crop?.name || '');
   const metrics = (crop?.metrics || []).filter((m) => m.required);
   const limitOf = (m) => limits[m.id] || (numeric(m) ? { direction: m.unit === '%' ? 'HIGHER' : 'LOWER', limit: '' } : { direction: 'SAME', limit: '' });
   const pickReceipt = (receiptId) => { const r = options.receipts.find((x) => x.id === receiptId); const good = (r?.certificates || []).filter((c) => !c.problem); set({ receiptId, certificateId: '', cropId: '', ...(good.length === 1 && fromCertificate(good[0])) }); };
@@ -76,7 +82,10 @@ export default function AuctionFormModal({ options, auction: a, type: firstType,
     const data = payload();
     if (saved.current) await apiUpdateAuction(saved.current, data);
     else { const made = await apiCreateAuction(data, key()); saved.current = made.id; if (made.title !== data.title || made.quantity !== data.quantity) await apiUpdateAuction(made.id, data); }
-    return apiSubmitAuction(saved.current);
+    const sent = await apiSubmitAuction(saved.current);
+    // The auction is already sent, so a problem here is reported on the last page and never repeats the auction.
+    if (selling && isRice && scanId) scanLinked.current = await apiLinkRiceScan(scanId, { auctionId: saved.current }).then(() => true, () => false);
+    return sent;
   };
 
   const names = Object.fromEntries(metrics.map((m) => [m.id, m]));
@@ -97,6 +106,7 @@ export default function AuctionFormModal({ options, auction: a, type: firstType,
           <Input id="af-city" label="Deliver to: city" value={f.locationCity} onChange={on('locationCity')} maxLength={80} /><Input id="af-prov" label="Province" value={f.locationProvince} onChange={on('locationProvince')} maxLength={80} />
         </Grid>
       )}
+      {selling && isRice && scans.length > 0 && <Select id="af-scan" label="Rice photo analysis (optional)" hint="Extra information for bidders. It does not replace the laboratory certificate." value={scanId} onChange={setScanId} options={[['', 'None'], ...scans.map((s) => [s.id, `${s.scanNumber}, ${day(s.createdAt)}${s.sampleReference ? `, ${s.sampleReference}` : ''}`])]} />}
       <Input id="af-title" label="Auction title" value={f.title} onChange={on('title')} maxLength={140} />
       <Grid><Input id="af-qty" label={selling ? 'Quantity to sell' : 'Quantity needed'} type="number" min="0" step="0.001" value={f.quantity} onChange={on('quantity')} hint={certificate ? `${receipt.availableTons} tons free, ${certificate.certifiedTons} tons certified` : undefined} /><Select id="af-unit" label="Unit" value={f.unit} onChange={on('unit')} options={[['', 'Choose a unit'], ...options.units.map((u) => [u.name, u.name])]} /></Grid>
       <Check checked={f.allowPartial} onChange={on('allowPartial')} label={selling ? 'Several buyers may share the quantity' : 'Several sellers may each supply a part'} />
@@ -153,7 +163,7 @@ export default function AuctionFormModal({ options, auction: a, type: firstType,
       reviewNotice={selling ? 'Your goods are reserved as soon as you send this. The terms cannot be changed after AgriConnect approves the auction.' : 'The terms cannot be changed after AgriConnect approves the auction.'}
       review={crop ? (
         <SummaryRows rows={[
-          { label: 'Title', value: f.title }, { label: 'Crop', value: [crop.name, f.variety, f.stageName].filter(Boolean).join(', ') }, selling && { label: 'Receipt', value: receipt?.receiptNumber }, selling && { label: 'Certificate', value: certificate?.certificateNumber }, { label: 'Quantity', value: amountOf(f.quantity, f.unit) }, { label: 'Shared quantity', value: f.allowPartial ? 'Allowed' : 'No' },
+          { label: 'Title', value: f.title }, { label: 'Crop', value: [crop.name, f.variety, f.stageName].filter(Boolean).join(', ') }, selling && { label: 'Receipt', value: receipt?.receiptNumber }, selling && isRice && scanId && { label: 'Rice photo analysis', value: scans.find((s) => s.id === scanId)?.scanNumber }, selling && { label: 'Certificate', value: certificate?.certificateNumber }, { label: 'Quantity', value: amountOf(f.quantity, f.unit) }, { label: 'Shared quantity', value: f.allowPartial ? 'Allowed' : 'No' },
           { label: selling ? 'Opening price' : 'Highest price', value: `${pkr(f.openingPrice)} per ${f.unit}` }, { label: `Total at ${selling ? 'the opening' : 'the highest'} price`, value: pkr(f.quantity * f.openingPrice) }, selling && f.reservePrice !== '' && { label: 'Reserve price', value: pkr(f.reservePrice) }, f.limitPrice !== '' && { label: selling ? 'Highest price allowed' : 'Lowest price allowed', value: pkr(f.limitPrice) }, { label: 'Price step', value: pkr(f.increment) },
           { label: 'Starts', value: moment(f.startsAt) }, { label: 'Closes', value: moment(f.closesAt) }, { label: 'Extensions', value: extensionLabel(extension) }, { label: 'Deliver by', value: day(f.deliveryBy) }, { label: 'Transport', value: f.transportBy === 'BUYER' ? 'Buyer arranges' : 'Seller arranges' }, { label: 'Payment', value: describeTerms(termsFromForm(terms)) },
           num(f.participantDeposit) > 0 && { label: 'Participant deposit', value: pkr(f.participantDeposit) }, num(f.creatorDeposit) > 0 && { label: 'Your deposit', value: pkr(f.creatorDeposit) },
@@ -162,7 +172,7 @@ export default function AuctionFormModal({ options, auction: a, type: firstType,
         ].filter(Boolean)} />
       ) : null}
       confirmLabel="Send for approval" confirmingLabel="Sending…" onSubmit={submit}
-      success={(r) => ({ icon: 'chart', title: 'Sent for approval', reference: r.auctionNumber, referenceLabel: 'Auction', status: 'Waiting for AgriConnect', nextSteps: [num(f.creatorDeposit) > 0 && 'Pay your deposit and report it on the auction page.', 'AgriConnect checks the auction and tells you the result.', 'After approval, everyone can see it and join.'].filter(Boolean) })}
+      success={(r) => ({ icon: 'chart', title: 'Sent for approval', reference: r.auctionNumber, referenceLabel: 'Auction', status: 'Waiting for AgriConnect', nextSteps: [scanLinked.current === false && 'The rice photo analysis could not be added. Add it from the Rice Analyzer, under My scans.', num(f.creatorDeposit) > 0 && 'Pay your deposit and report it on the auction page.', 'AgriConnect checks the auction and tells you the result.', 'After approval, everyone can see it and join.'].filter(Boolean) })}
       onClose={onClose}
     />
   );

@@ -1577,3 +1577,21 @@ export async function apiAdminPolicy(id) { return apiFetch(`/insurance/admin/pol
 export async function apiAdminDecideFee(id, outcome, note) { return send(`/insurance/admin/policies/${id}/fee`, 'POST', { outcome, note: note || undefined }); }
 export async function apiAdminClaim(id) { return apiFetch(`/insurance/admin/claims/${id}`); }
 export async function apiAdminCloseComplaint(id, note) { return send(`/insurance/admin/complaints/${id}/resolve`, 'POST', { note }); }
+
+// ─── e-RICE ANALYZER ──────────────────────────────────────────────────────────
+// Indicative photo assessments. The backend talks to Claude; no key is ever in this app.
+export async function apiRiceInfo() { return apiFetch('/rice-scans/info'); }
+export async function apiMyRiceScans(page = 1) { return apiFetch(`/rice-scans/my?page=${page}`); }
+export async function apiCreateRiceScan(data, photo, key) { return apiFetch('/rice-scans', { method: 'POST', headers: idem(key), body: form(data, photo) }); }
+export async function apiGetRiceScan(id) { return apiFetch(`/rice-scans/${id}`); }
+export async function apiRiceScanImage(id) { return apiFetch(`/rice-scans/${id}/image`); }
+export async function apiDeleteRiceScanImage(id) { return apiFetch(`/rice-scans/${id}/image`, { method: 'DELETE' }); }
+export async function apiRiceScanReport(id) { return apiFetch(`/rice-scans/${id}/report`); }
+export async function apiRiceLinkOptions() { return apiFetch('/rice-scans/link-options'); }
+export async function apiLinkRiceScan(id, target) { return send(`/rice-scans/${id}/links`, 'POST', target); }
+export async function apiUnlinkRiceScan(linkId) { return apiFetch(`/rice-scans/links/${linkId}`, { method: 'DELETE' }); }
+// kind = listing | auction
+export async function apiRiceScansFor(kind, id) { return apiFetch(`/rice-scans/for/${kind}/${id}`); }
+export async function apiAdminRiceOverview() { return apiFetch('/rice-scans/admin/overview'); }
+export async function apiAdminRiceConfig() { return apiFetch('/rice-scans/admin/config'); }
+export async function apiAdminSaveRiceConfig(data) { return send('/rice-scans/admin/config', 'PUT', data); }

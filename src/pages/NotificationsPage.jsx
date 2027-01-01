@@ -14,10 +14,10 @@ import { notifyNotificationsChanged } from '../lib/useUnreadNotifications';
 const TYPE_LABELS = {
   ORDER_UPDATE: 'Orders', OFFER_RECEIVED: 'Offers received', OFFER_ACCEPTED: 'Offers accepted', OFFER_REJECTED: 'Offers declined',
   PAYMENT_RECEIVED: 'Payments received', PAYMENT_DUE: 'Payments due', TESTING_UPDATE: 'Lab testing', TRANSPORT_UPDATE: 'Transport',
-  WAREHOUSE_UPDATE: 'Warehouse', KYC_UPDATE: 'Account verification', LOAN_UPDATE: 'Loans and liens', INSURANCE_UPDATE: 'Insurance', SYSTEM: 'System',
+  WAREHOUSE_UPDATE: 'Warehouse', KYC_UPDATE: 'Account verification', LOAN_UPDATE: 'Loans and liens', INSURANCE_UPDATE: 'Insurance', ANALYSIS_UPDATE: 'Rice analysis', SYSTEM: 'System',
 };
 const ICONS = {
-  LOAN_UPDATE: 'bank', INSURANCE_UPDATE: 'shield', WAREHOUSE_UPDATE: 'store', KYC_UPDATE: 'id', ORDER_UPDATE: 'checklist', OFFER_RECEIVED: 'message',
+  LOAN_UPDATE: 'bank', INSURANCE_UPDATE: 'shield', ANALYSIS_UPDATE: 'microscope', WAREHOUSE_UPDATE: 'store', KYC_UPDATE: 'id', ORDER_UPDATE: 'checklist', OFFER_RECEIVED: 'message',
   OFFER_ACCEPTED: 'handshake', OFFER_REJECTED: 'error', TESTING_UPDATE: 'lab', TRANSPORT_UPDATE: 'truck', PAYMENT_RECEIVED: 'wallet', PAYMENT_DUE: 'pending', SYSTEM: 'bell',
 };
 

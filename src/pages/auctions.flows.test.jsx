@@ -196,6 +196,25 @@ describe('creating an auction', () => {
     expect(api.apiCreateAuction).toHaveBeenCalledTimes(1);
     expect(api.apiCreateAuction.mock.calls[0][0]).toMatchObject({ type: 'SELLER', receiptId: 'r1', certificateId: 'c1', cropId: 'rice', quantity: 10, tolerances: [{ metricId: 'm1', direction: 'HIGHER', limit: 0.5 }], paymentTerms: { type: 'FULL_ADVANCE' } });
   });
+  it('adds a chosen rice scan after sending, and says so if that fails without repeating the auction', async () => {
+    const user = userEvent.setup();
+    api.apiAuctionFormOptions.mockResolvedValue(options([{ ...certificate, cropId: 'rice', problem: null }]));
+    api.apiMyRiceScans.mockResolvedValue({ data: [{ id: 'sc1', scanNumber: 'RSC-1', status: 'COMPLETED', createdAt: '2027-01-01' }, { id: 'sc2', scanNumber: 'RSC-2', status: 'FAILED', createdAt: '2027-01-01' }] });
+    api.apiCreateAuction.mockResolvedValue({ id: 'a1', title: 'New crop rice', quantity: 10 }); api.apiSubmitAuction.mockResolvedValue({ auctionNumber: 'AUC-9' });
+    api.apiLinkRiceScan.mockRejectedValue(new Error('x'));
+    wrap(<MyAuctionsTab />);
+    await user.click(await screen.findByRole('button', { name: 'Sell by auction' }));
+    await user.selectOptions(await screen.findByLabelText('Stored goods'), 'r1');
+    expect(screen.getByText(/does not replace the laboratory certificate/)).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /RSC-2/ })).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Rice photo analysis (optional)'), 'sc1');
+    for (const [label, v] of [['Auction title', 'New crop rice'], ['Quantity to sell', '10'], ['Opening price (₨)', '100000'], ['Smallest increase (₨)', '1000'], ['Expected delivery date', new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10)]]) await user.type(screen.getByLabelText(label), v);
+    await user.selectOptions(screen.getByLabelText('Unit'), 'Tons'); await user.type(screen.getByLabelText(/Accepted difference for Moisture/), '0.5');
+    await user.click(screen.getByRole('button', { name: 'Review' })); expect(screen.getByText('RSC-1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send for approval' }));
+    expect(await screen.findByText(/could not be added/)).toBeInTheDocument();
+    expect(api.apiLinkRiceScan).toHaveBeenCalledWith('sc1', { auctionId: 'a1' }); expect(api.apiSubmitAuction).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('after the auction', () => {

@@ -12,7 +12,7 @@ import { SELLER_ROLES, portalPathForRole } from './roles';
 
 // Pages a signed-in person can legitimately open, by role.
 function allowedRoutes(role) {
-  const r = new Set(['/account', '/buyer', '/warehouse', '/marketplace', '/testing', '/transport', '/loans', '/auctions', '/insurance']);
+  const r = new Set(['/account', '/buyer', '/warehouse', '/marketplace', '/testing', '/transport', '/loans', '/auctions', '/insurance', '/rice-analyzer']);
   if (SELLER_ROLES.includes(role)) r.add('/seller');
   if (role === 'warehouse') r.add('/warehouse-portal');
   if (role === 'testing_agency') r.add('/testing-portal');
@@ -74,7 +74,7 @@ export function resolveNotificationTarget(n, user) {
 const TYPE_TAB = {
   offer: 'offers', order: 'orders', invoice: 'orders', transport: 'transport', testing: 'testing',
   listing: 'listings', booking: 'bookings', receipt: 'receipts', gateout: 'gateout', loan: 'loans', auction: 'auctions', award: 'auctions', qualitycase: 'auctions',
-  insurancequote: 'my', insurancepolicy: 'my', insuranceclaim: 'my',
+  insurancequote: 'my', insurancepolicy: 'my', insuranceclaim: 'my', ricescan: 'history',
 };
 
 // Reads ?tab=&type=&id= for a page.

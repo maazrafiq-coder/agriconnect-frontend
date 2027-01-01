@@ -11,6 +11,7 @@ import { Alert, Btn, Card, ConfirmDialog, DataTable, EmptyState, ErrorState, Loa
 import { AuctionStatus, CertificatePanel, Countdown, Events, Facts, Muted } from '../components/auctions/shared';
 import BidPanel from '../components/auctions/BidPanel';
 import OffersPanel from '../components/auctions/OffersPanel';
+import RicePanel from '../components/rice/RicePanel';
 import T from '../theme';
 
 const CONNECTION = { connecting: 'Connecting…', live: 'Live updates on', polling: 'Updating every 5 seconds', offline: 'No connection. Trying again…' };
@@ -91,6 +92,8 @@ export default function AuctionPage() {
         {a.certificate && <CertificatePanel c={a.certificate} tolerances={a.tolerances} canOpen={!!user && gate.approved} />}
         {buying && <><p style={{ fontSize: 13, margin: '0 0 12px' }}>Every seller must offer goods with their own valid laboratory certificate.</p><DataTable ariaLabel="Quality needed" rowKey={(t) => t.metricId} rows={a.tolerances} columns={[{ key: 'name', header: 'Measurement' }, { key: 'need', header: 'Needed', render: (t) => { const r = a.requirements?.find((x) => x.metricId === t.metricId); return r ? requirementLabel(r) : 'No limit'; } }, { key: 'limit', header: 'Accepted difference after delivery', render: toleranceLabel }]} /></>}
       </Card>
+
+      {!buying && <RicePanel kind="auction" id={a.id} style={{ marginBottom: 16 }} />}
 
       <Card style={{ marginBottom: 16 }}>
         <PanelTitle action={live.bids > (live.recent?.length || 0) && !allBids ? <Btn size="sm" variant="ghost" onClick={() => apiGetAuctionBids(id).then(setAllBids).catch((e) => setError(describeError(e).message))}>Show all</Btn> : allBids && running ? <Btn size="sm" variant="ghost" onClick={() => setAllBids(null)}>Show latest</Btn> : null}>{buying ? 'Offer history' : 'Bid history'}</PanelTitle>
