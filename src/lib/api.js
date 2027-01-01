@@ -1503,6 +1503,7 @@ export async function apiVerifyDeposit(id, action, note) { return send(`/auction
 export async function apiDepositOutcome(id, outcome, reference) { return send(`/auctions/deposits/${id}/outcome`, 'POST', { outcome, reference }); }
 export async function apiWarehouseAuctionReleases() { return apiFetch('/warehouse/gate-out/auction-awards'); }
 // administrators
+export async function apiAdminServicesSummary() { return apiFetch('/admin/services/summary'); }
 export async function apiAdminAuctions(status) { return apiFetch(`/auctions/admin${query({ status })}`); }
 export async function apiAdminAuction(id) { return apiFetch(`/auctions/admin/${id}`); }
 export async function apiAdminReviewAuction(id, action, note) { return send(`/auctions/admin/${id}/review`, 'POST', { action, note: note || undefined }); }

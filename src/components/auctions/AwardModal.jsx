@@ -35,6 +35,7 @@ export default function AwardModal({ id, onCase, onClose }) {
             {live && !w.problem && <Btn variant="ghost" onClick={() => setDialog('problem')}>Report a problem</Btn>}
           </div>
           {live && w.heldTons > 0 && <Alert tone="info" style={{ marginBottom: 14 }}>The warehouse must release the goods before the order can be marked as in transit. {buyer ? 'The seller approves the gate-out.' : 'Ask the warehouse to request the gate-out, then approve it under Warehouse.'}</Alert>}
+          {live && ['PENDING', 'CONFIRMED'].includes(w.order.status) && w.side !== 'ADMIN' && <Alert tone="info" style={{ marginBottom: 14 }}>{w.auction.transportBy === w.side ? 'You arrange the transport: open the order and book it there.' : `The ${buyer ? 'seller' : 'buyer'} arranges the transport.`} Once a transporter is booked, either of you can insure the shipment from the booking, before the goods leave.</Alert>}
           {w.cases.length > 0 && <><Heading>Quality cases</Heading>{w.cases.map((c) => <div key={c.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13, marginBottom: 8 }}><strong>{c.caseNumber}</strong><Status map={CASE_STATUS} value={c.status} /><Btn size="sm" variant="ghost" onClick={() => onCase(c.id)}>Open</Btn></div>)}</>}
           <Heading>Agreed quality</Heading>
           <CertificatePanel c={w.certificate} tolerances={w.auction.tolerances} />

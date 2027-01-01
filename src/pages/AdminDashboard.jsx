@@ -6,7 +6,7 @@ import {
   apiAdminGetWarehouses,
   apiAdminResetUserPassword,
   apiAdminGetAllAgencies,
-  apiAdminGetAllTransporters, apiAdminGetMetrics,
+  apiAdminGetAllTransporters, apiAdminGetMetrics, apiAdminServicesSummary,
   apiRequestClarification,
   apiAdminGetOrderSummary,
 } from '../lib/api';
@@ -107,6 +107,8 @@ export default function AdminDashboard() {
   const [removeModal, setRemoveModal] = useState(null);
   const [disputeModal, setDisputeModal] = useState(null);
 
+  const [services, setServices] = useState(null); // eLoan, eAuction, eInsurance and scans: what is waiting, what is running
+
   const [loadError, setLoadError] = useState(null);
 
   // Round 2, Milestone 6 — admin opens a clarification request against a
@@ -167,7 +169,8 @@ export default function AdminDashboard() {
       adminOnly(() => apiAdminGetAllAgencies()),
       adminOnly(() => apiAdminGetAllTransporters()),
       adminOnly(() => apiAdminGetMetrics('PENDING_REVIEW')),
-    ]).then(([uAll, uPend, pAct, pPend, o, os, w, ta, tr, pm]) => {
+      adminOnly(() => apiAdminServicesSummary()),
+    ]).then(([uAll, uPend, pAct, pPend, o, os, w, ta, tr, pm, sv]) => {
       const failures = [];
       const ok = (r, label) => { if (r.status === 'fulfilled') return r.value; failures.push(`${label}: ${r.reason?.message || 'failed to load'}`); return null; };
       const uA = ok(uAll, 'Users'), uP = ok(uPend, 'Users'), pA = ok(pAct, 'Products'), pP = ok(pPend, 'Products');
@@ -181,6 +184,7 @@ export default function AdminDashboard() {
       });
       const ord = ok(o, 'Orders'); if (ord) { setOrders(ord.data || []); setSummary(prev => ({ ...prev, totalOrders: ord.meta?.total ?? (ord.data || []).length })); }
       const osum = ok(os, 'Order totals'); if (osum) setOrderSummary(osum);
+      setServices(ok(sv, 'Services'));
       const wh = ok(w, 'Warehouses'); if (wh) setWarehouses(Array.isArray(wh) ? wh : []);
       const ag = ok(ta, 'Testing agencies'); if (ag) setTestingAgencies(Array.isArray(ag) ? ag : []);
       const tp = ok(tr, 'Transporters'); if (tp) setTransporters(Array.isArray(tp) ? tp : []);
@@ -240,7 +244,7 @@ export default function AdminDashboard() {
       )}
 
         {/* DASHBOARD */}
-        {section === 'dashboard' && <AdminOverviewSection setSection={setSection} setKycFilter={setKycFilter} users={users} summary={summary} orders={orders} loading={loading} setListingDetail={setListingDetail} setDisputeModal={setDisputeModal} pendingKyc={pendingKyc} pendingListings={pendingListings} disputedOrders={disputedOrders} statCards={statCards} />}
+        {section === 'dashboard' && <AdminOverviewSection services={services} setSection={setSection} setKycFilter={setKycFilter} users={users} summary={summary} orders={orders} loading={loading} setListingDetail={setListingDetail} setDisputeModal={setDisputeModal} pendingKyc={pendingKyc} pendingListings={pendingListings} disputedOrders={disputedOrders} statCards={statCards} />}
 
         {/* USERS */}
         {section === 'users' && <AdminUsersSection userSearch={userSearch} setUserSearch={setUserSearch} kycFilter={kycFilter} setKycFilter={setKycFilter} users={users} setUsers={setUsers} usersMeta={usersMeta} userPage={userPage} setUserPage={setUserPage} usersLoading={usersLoading} setKycModal={setKycModal} setCreateUserModal={setCreateUserModal} setResetPasswordModal={setResetPasswordModal} loadAll={loadAll} />}

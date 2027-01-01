@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { stubApi } from '../test/stubApi';
 
@@ -15,8 +15,11 @@ const lab = {
     { id: 'r3', status: 'COMPLETED', requestNumber: 'TST-2026-000003', servicesRequested: ['Full Panel'], fee: 9000, requester: { profile: { fullName: 'Ali' } } },
   ],
 };
-vi.mock('../lib/api', async (orig) => stubApi(await orig(), { apiGetMyAgency: vi.fn(() => Promise.resolve(lab)) }));
+const fleet = { provider: { id: 'p1', companyName: 'Ravi Movers', coverageProvinces: ['Punjab'], isVerified: true }, stats: { totalRequests: 2, pendingRequests: 2, deliveredRequests: 0 } };
+const shipments = [{ id: 't1', status: 'BOOKED', pickupCity: 'Okara', deliveryCity: 'Karachi' }, { id: 't2', status: 'BOOKED', pickupCity: 'Multan', deliveryCity: 'Lahore' }];
+vi.mock('../lib/api', async (orig) => stubApi(await orig(), { apiGetMyAgency: vi.fn(() => Promise.resolve(lab)), apiGetMyProvider: vi.fn(() => Promise.resolve(fleet)), apiGetMyTransportRequests: vi.fn(() => Promise.resolve(shipments)) }));
 import TestingAgencyDashboard from './TestingAgencyDashboard';
+import TransportProviderDashboard from './TransportProviderDashboard';
 import { AdminOverviewSection } from '../components/admin/AdminOverviewSection';
 
 describe('Action required in the operational portals', () => {
@@ -37,5 +40,37 @@ describe('Action required in the operational portals', () => {
     expect(within(panel).getByText('3 accounts waiting for KYC review')).toBeInTheDocument();
     expect(within(panel).getByText('1 listing waiting for approval')).toBeInTheDocument();
     expect(within(panel).getByText('1 disputed order needs a decision')).toBeInTheDocument();
+  });
+
+  it('admin: lists service work that AgriConnect must decide, and opens the right section', () => {
+    const setSection = vi.fn();
+    render(<AdminOverviewSection
+      services={{ waiting: { institutions: 2, qualityCases: 1, complaints: 0 }, running: { activeLoans: 4, liveAuctions: 3 } }}
+      setSection={setSection} setKycFilter={vi.fn()} users={[]} summary={{ pendingUsers: [] }} orders={[]} loading={false}
+      setListingDetail={vi.fn()} setDisputeModal={vi.fn()} pendingKyc={0} pendingListings={[]} disputedOrders={0} statCards={[]} />);
+    const panel = screen.getByRole('region', { name: 'Action required' });
+    expect(within(panel).getByText('2 banks or insurance companies are waiting for approval')).toBeInTheDocument();
+    expect(within(panel).queryByText(/complaint/)).toBeNull();
+    const row = within(panel).getByText('1 auction quality case needs a decision');
+    expect(row).toBeInTheDocument();
+    fireEvent.click(within(panel).getAllByRole('button', { name: /Open/ })[1]);
+    expect(setSection).toHaveBeenCalledWith('auctions');
+    expect(within(screen.getByRole('region', { name: 'Services' })).getByText('Active loans')).toBeInTheDocument();
+  });
+});
+
+describe('Transporter notification links', () => {
+  const open = (url) => render(<MemoryRouter initialEntries={[url]}><TransportProviderDashboard /></MemoryRouter>);
+  const scrolled = vi.fn();
+  it.each(['/transport-portal?tab=shipments&type=transport&id=t2', '/transport-portal?type=transport&id=t2'])('brings the shipment into view: %s', async (url) => {
+    scrolled.mockClear();
+    Element.prototype.scrollIntoView = function () { scrolled(this.getAttribute('data-focus-id')); };
+    open(url);
+    await vi.waitFor(() => expect(scrolled).toHaveBeenCalledWith('t2'));
+    expect(screen.queryByText(/no longer available/)).toBeNull();
+  });
+  it('says so when the shipment is not theirs', async () => {
+    open('/transport-portal?tab=shipments&type=transport&id=other');
+    expect(await screen.findByText(/no longer available/)).toBeInTheDocument();
   });
 });
