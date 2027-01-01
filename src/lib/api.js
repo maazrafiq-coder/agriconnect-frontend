@@ -1587,7 +1587,8 @@ export async function apiCreateRiceScan(data, photo, key) { return apiFetch('/ri
 export async function apiGetRiceScan(id) { return apiFetch(`/rice-scans/${id}`); }
 export async function apiRiceScanImage(id) { return apiFetch(`/rice-scans/${id}/image`); }
 export async function apiDeleteRiceScanImage(id) { return apiFetch(`/rice-scans/${id}/image`, { method: 'DELETE' }); }
-export async function apiRiceScanReport(id) { return apiFetch(`/rice-scans/${id}/report`); }
+export async function apiRiceScanReport(id, format = 'pdf') { return apiFetch(`/rice-scans/${id}/report?format=${format}`); }
+export async function apiCompareRiceScans(ids, format) { return apiFetch(`/rice-scans/compare?ids=${ids.join(',')}${format ? `&format=${format}` : ''}`); }
 export async function apiRiceLinkOptions() { return apiFetch('/rice-scans/link-options'); }
 export async function apiLinkRiceScan(id, target) { return send(`/rice-scans/${id}/links`, 'POST', target); }
 export async function apiUnlinkRiceScan(linkId) { return apiFetch(`/rice-scans/links/${linkId}`, { method: 'DELETE' }); }

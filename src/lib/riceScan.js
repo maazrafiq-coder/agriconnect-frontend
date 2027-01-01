@@ -59,8 +59,10 @@ export function measurePhoto(photo, m) {
 export const pct = (v) => (v === null || v === undefined ? null : `${v}%`);
 export const mm = (v) => (v === null || v === undefined ? null : `${v} mm`);
 
-/** Every measured grain as a file for Excel. */
-export function grainCsv(scan) {
-  const r = scan.results, group = (l) => { const s = l / r.typicalLengthMm; return s >= 0.85 ? 'Whole' : s >= 0.65 ? 'Head broken' : s >= 0.5 ? 'B1' : s >= 0.25 ? 'B2' : 'B3'; };
-  return ['Grain,Length (mm),Width (mm),Group', ...scan.grains.map(([l, w], i) => `${i + 1},${l},${w},${group(l)}`), '', `"${scan.scanNumber}. ${INDICATIVE}"`].join('\r\n');
-}
+/** Groups by share of a whole grain's length. The limits are the ones the backend measures with. */
+export const GROUPS = [
+  { key: 'whole', name: 'Whole', share: '85% or more', colour: '#2E7D5B' }, { key: 'headBroken', name: 'Head broken', share: '65 to 84%', colour: '#8FBF9F' }, { key: 'b1', name: 'B1', share: '50 to 64%', colour: '#D9A441' }, { key: 'b2', name: 'B2', share: '25 to 49%', colour: '#CC7A3B' }, { key: 'b3', name: 'B3', share: 'under 25%', colour: '#B3372E' },
+];
+export const lengthName = (r) => (r.avgLengthMm > 7 ? 'Extra long' : r.avgLengthMm >= 6 ? 'Long' : r.avgLengthMm > 5 ? 'Medium' : 'Short');
+export const shapeName = (r) => (r.lwRatio > 3 ? 'Slender' : r.lwRatio > 2 ? 'Medium' : r.lwRatio > 1 ? 'Bold' : 'Round');
+export const MAX_COMPARE = 5;

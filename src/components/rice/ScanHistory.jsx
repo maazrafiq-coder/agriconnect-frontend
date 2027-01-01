@@ -1,20 +1,35 @@
 // The person's own scans: open, compare, share on a listing or auction, download, delete the photo.
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiDeleteRiceScanImage, apiGetRiceScan, apiLinkRiceScan, apiMyRiceScans, apiRiceLinkOptions, apiRiceScanImage, apiUnlinkRiceScan } from '../../lib/api';
+import { apiCompareRiceScans, apiDeleteRiceScanImage, apiGetRiceScan, apiLinkRiceScan, apiMyRiceScans, apiRiceLinkOptions, apiRiceScanImage, apiUnlinkRiceScan } from '../../lib/api';
 import { describeError } from '../../lib/errors';
-import { SAMPLES, grainCsv, mm, pct } from '../../lib/riceScan';
+import { MAX_COMPARE, SAMPLES } from '../../lib/riceScan';
 import { day, moment } from '../../lib/loans';
 import { Alert, Btn, ConfirmDialog, DataTable, EmptyState, ErrorState, LoadingState, Modal } from '../ui';
 import { Check, Heading, Select, openSigned } from '../loans/shared';
 import ScanResult, { Indicative, ReportButton, ScanStatus } from './ScanResult';
 import T from '../../theme';
 
-const lines = (s) => [['Status', <ScanStatus key="s" value={s.status} />], ['Indicative score', s.score == null ? 'None' : `${s.score}, ${s.grade}`], ['Average length', mm(s.results?.avgLengthMm)], ['Average width', mm(s.results?.avgWidthMm)], ['Whole grains', pct(s.results?.wholePct)], ['Head broken', pct(s.results?.headBrokenPct)], ['Broken', pct(s.results?.brokenPct)], ['Likely variety', s.assessment?.variety?.name], ['Chalky, by eye', pct(s.assessment?.chalkyPct)], ['Damaged, by eye', pct(s.assessment?.damagedPct)]];
-
-function saveCsv(scan) {
-  const url = URL.createObjectURL(new Blob([`\ufeff${grainCsv(scan)}`], { type: 'text/csv' })), a = document.createElement('a');
-  a.href = url; a.download = `${scan.scanNumber}-grains.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+function CompareModal({ ids, onClose }) {
+  const [c, setC] = useState(null);
+  const [error, setError] = useState('');
+  const load = useCallback(() => { setError(''); apiCompareRiceScans(ids).then(setC).catch((e) => setError(describeError(e).message)); }, [ids]);
+  useEffect(() => { load(); }, [load]);
+  const save = (format) => openSigned(() => apiCompareRiceScans(ids, format));
+  return (
+    <Modal title="Compare scans" onClose={onClose} width={960}>
+      <Indicative style={{ marginBottom: 12 }} />
+      {error && <ErrorState message={error} onRetry={load} />}
+      {!c && !error && <LoadingState label="Comparing…" />}
+      {c && (
+        <>
+          <DataTable ariaLabel="Scan comparison" rowKey={(r) => r.label} rows={c.rows} columns={[{ key: 'x', header: 'Result', render: (r) => <strong>{r.label}</strong> }, ...c.scans.map((s, i) => ({ key: s.id, header: s.reference ? `${s.scanNumber} (${s.reference})` : s.scanNumber,
+            render: (r) => (r.values[i] === null ? 'Not available' : r.best.includes(i) ? <strong style={{ color: T.tealText }}>{r.values[i]} (best)</strong> : r.values[i]) }))]} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}><Btn variant="ghost" onClick={() => save('pdf')}>Download comparison PDF</Btn><Btn variant="ghost" onClick={() => save('xlsx')}>Download comparison Excel</Btn></div>
+        </>
+      )}
+    </Modal>
+  );
 }
 
 export function ScanModal({ id, onClose, onChanged }) {
@@ -47,7 +62,7 @@ export function ScanModal({ id, onClose, onChanged }) {
             : options && <p style={{ fontSize: 13, color: T.muted, margin: '10px 0 0' }}>{s.links.length ? 'It is shown on all your open rice listings and auctions.' : 'You have no open rice listing or seller auction yet.'}</p>}
           <Heading>Need certified quality?</Heading>
           <p style={{ fontSize: 13, margin: '0 0 10px' }}>Only an approved laboratory can certify rice. Auctions always need a laboratory certificate.</p>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Btn variant="secondary" onClick={() => navigate('/testing')}>Request a laboratory test</Btn><ReportButton scan={s} />{s.grains?.length > 0 && <Btn variant="ghost" onClick={() => saveCsv(s)}>Download grain sizes (Excel)</Btn>}</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Btn variant="secondary" onClick={() => navigate('/testing')}>Request a laboratory test</Btn><ReportButton scan={s} /></div>
         </>
       )}
       {s && s.status !== 'PROCESSING' && (
@@ -67,10 +82,10 @@ export default function ScanHistory({ refresh, openId, onOpen, onClose, onNew })
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ loading: true });
   const [picked, setPicked] = useState([]);
-  const [comparing, setComparing] = useState(false);
+  const [comparing, setComparing] = useState(null); // the ids being compared
   const load = useCallback(() => apiMyRiceScans(page).then((r) => setState({ rows: r.data || [], meta: r.meta || {} })).catch((e) => setState({ error: describeError(e).message })), [page]);
   useEffect(() => { load(); }, [load, refresh]);
-  const chosen = picked.map((p) => p.scan), has = (s) => picked.some((p) => p.scan.id === s.id);
+  const has = (s) => picked.some((p) => p.scan.id === s.id);
   return (
     <>
       {state.loading && <LoadingState label="Loading your scans…" />}
@@ -79,17 +94,17 @@ export default function ScanHistory({ refresh, openId, onOpen, onClose, onNew })
       {state.rows?.length > 0 && (
         <>
           <Indicative style={{ marginBottom: 14 }} />
-          {picked.length > 1 && <Btn variant="secondary" style={{ marginBottom: 12 }} onClick={() => setComparing(true)}>Compare {picked.length} scans</Btn>}
+          {picked.length > 1 && <Btn variant="secondary" style={{ marginBottom: 12 }} onClick={() => setComparing(picked.map((p) => p.scan.id))}>Compare {picked.length} scans</Btn>}
           <DataTable ariaLabel="My rice scans" rows={state.rows} columns={[
             { key: 'n', header: 'Scan', render: (s) => <span><strong>{s.scanNumber}</strong><br /><span style={{ fontSize: 12, color: T.muted }}>{moment(s.createdAt)}</span></span> }, { key: 'k', header: 'Sample', render: (s) => <span>{SAMPLES[s.sampleType]}{(s.sampleReference || s.variety) && <><br /><span style={{ fontSize: 12, color: T.muted }}>{[s.sampleReference, s.variety].filter(Boolean).join(', ')}</span></>}</span> },
             { key: 'r', header: 'Indicative result', render: (s) => (s.status !== 'COMPLETED' ? <ScanStatus value={s.status} /> : s.score == null ? 'No score' : `${s.score}, ${s.grade}`) }, { key: 'l', header: 'Shown on', render: (s) => s.links.map((l) => l.name).join(', ') || 'Nowhere' },
-            { key: 'c', header: 'Compare', render: (s) => (s.status === 'COMPLETED' ? <Check checked={has(s)} label={`Compare ${s.scanNumber}`} onChange={(on) => setPicked((p) => (on ? [...p, { scan: s }].slice(-3) : p.filter((x) => x.scan.id !== s.id)))} /> : null) },
+            { key: 'c', header: 'Compare', render: (s) => (s.status === 'COMPLETED' ? <Check checked={has(s)} label={`Compare ${s.scanNumber}`} onChange={(on) => setPicked((p) => (on ? [...p, { scan: s }].slice(-MAX_COMPARE) : p.filter((x) => x.scan.id !== s.id)))} /> : null) },
             { key: 'go', header: 'Actions', hideHeader: true, render: (s) => <Btn size="sm" variant="ghost" onClick={() => onOpen(s.id)} aria-label={`Open scan ${s.scanNumber}`}>Open</Btn> },
           ]} />
           {state.meta.totalPages > 1 && <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12, fontSize: 13 }}><Btn size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Btn>Page {page} of {state.meta.totalPages}<Btn size="sm" variant="ghost" disabled={page >= state.meta.totalPages} onClick={() => setPage(page + 1)}>Next</Btn></div>}
         </>
       )}
-      {comparing && <Modal title="Compare scans" onClose={() => setComparing(false)} width={860}><Indicative style={{ marginBottom: 12 }} /><DataTable ariaLabel="Scan comparison" rowKey={(r) => r[0]} rows={lines(chosen[0]).map(([label], i) => [label, ...chosen.map((s) => lines(s)[i][1])])} columns={[{ key: 'x', header: 'Result', render: (r) => <strong>{r[0]}</strong> }, ...chosen.map((s, i) => ({ key: s.id, header: s.sampleReference ? `${s.scanNumber} (${s.sampleReference})` : s.scanNumber, render: (r) => r[i + 1] ?? 'Not available' }))]} /></Modal>}
+      {comparing && <CompareModal ids={comparing} onClose={() => setComparing(null)} />}
       {openId && <ScanModal id={openId} onClose={onClose} onChanged={load} />}
     </>
   );

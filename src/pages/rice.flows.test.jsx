@@ -11,9 +11,10 @@ vi.mock('../lib/api', async (orig) => stubApi(await orig()));
 // jsdom has no canvas or workers; the measuring itself is tested in riceEngine.test.js
 vi.mock('../lib/riceScan', async (orig) => ({ ...(await orig()), loadPhoto: photo.load, measurePhoto: photo.measure, photoToSend: photo.send }));
 import * as api from '../lib/api';
-import { grainCsv, markProblem } from '../lib/riceScan';
+import { markProblem } from '../lib/riceScan';
 import { ApprovalGateProvider } from '../context/ApprovalGate';
 import RiceAnalyzerPage from './RiceAnalyzerPage';
+import ScanResult, { ReportButton } from '../components/rice/ScanResult';
 import RicePanel from '../components/rice/RicePanel';
 import AdminDashboard from './AdminDashboard';
 import AdminRice from '../components/admin/AdminRice';
@@ -145,9 +146,30 @@ it('refuses marks that would give a wrong size', () => {
   expect(markProblem(p, { ...m, confirmed: false })).toMatch(/centimetre marks/);
 });
 
-it('names each grain group in the Excel file', () => {
-  const csv = grainCsv(scan());
-  expect(csv).toContain('1,7.2,1.8,Whole'); expect(csv).toContain('2,3,1.8,B2'); expect(csv).toMatch(INDICATIVE);
+describe('report', () => {
+  const full = { variety: { name: 'Super Kernel Basmati', confidence: 'Medium', alternatives: [], category: 'Basmati', origin: 'Pakistan' }, mainVariety: { name: 'Super Kernel Basmati', pct: 96, basis: 'Shape' }, otherVarieties: [{ kind: 'Non-Basmati', name: 'PK 386', pct: 4, cues: 'Bolder' }], chalkyPct: 2, damagedPct: 1, deadPct: 0.2, admixturePct: 4, colour: 'White', colours: [{ label: 'Cream', pct: 5 }], cannotAssess: ['Aroma'], scoreBasis: [], opinion: { priceTier: 'Premium', market: 'Gulf', tipBrokenPct: 2 }, observations: 'Clean.', conclusion: 'Good sample.' };
+  const checks = { overall: 'WARN', items: [{ level: 'WARN', text: 'A warning.' }, ...[1, 2, 3, 4].map((n) => ({ level: 'PASS', text: `Check ${n}` }))] };
+
+  it("shows the original's sections in order, with opinions marked as opinions", async () => {
+    const user = userEvent.setup(); render(<ScanResult scan={scan({ assessment: full, checks, contact: { name: 'Test Owner', phone: '+920000000001' }, grains: Array.from({ length: 70 }, () => [7.2, 1.8, 'Whole']) })} />);
+    expect(screen.getAllByRole('heading').map((h) => h.textContent.replace(/(By eye|Measured)$/, ''))).toEqual(['Validation: Passed with warnings', 'Sample information', 'Photo and measurement', 'Main figures', 'Quality', 'Variety', 'Main and other varieties', 'Individual grains (70)', 'Broken grains', 'Defects', 'Size of whole grains', 'Colour: White', 'Cannot be judged from a photo', 'Observations', 'Conclusion']);
+    for (const x of ['Test Owner', 'Premium', 'Gulf', 'PK 386', 'Dead grains', 'Aroma', 'Cream']) expect(screen.getByText(x)).toBeInTheDocument();
+    expect(screen.getByText(/It is not an official grade or price/)).toBeInTheDocument(); expect(screen.getByText(INDICATIVE)).toBeInTheDocument();
+    expect(screen.queryByText('Check 4')).not.toBeInTheDocument(); await user.click(screen.getByRole('button', { name: 'Show 1 more checks' })); expect(screen.getByText('Check 4')).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Individual grains' }); expect(within(list).getAllByRole('listitem')).toHaveLength(60);
+    await user.click(screen.getByRole('button', { name: 'Show all 70 grains' })); expect(within(list).getAllByRole('listitem')).toHaveLength(70);
+  });
+  it('shows no sizes, broken grains, price or market without a measurement, and no contact to buyers', () => {
+    render(<ScanResult scan={scan({ results: null, score: null, grade: null, assessment: { ...full, opinion: null }, measuring: { ok: false, reason: 'There was no ruler in the photo.' }, sampleReference: undefined, grains: undefined })} />);
+    expect(screen.getByText(/There was no ruler in the photo/)).toBeInTheDocument(); expect(screen.getByText(/No score or grade/)).toBeInTheDocument();
+    for (const x of ['Average length', 'Broken grains', 'Size of whole grains', 'Price level', 'Contact', 'Phone', 'Reference']) expect(screen.queryByText(x)).not.toBeInTheDocument();
+  });
+  it('downloads the report as PDF and as Excel', async () => {
+    const user = userEvent.setup(), tab = { location: {}, close: vi.fn() }, open = vi.spyOn(window, 'open').mockReturnValue(tab); api.apiRiceScanReport.mockResolvedValue({ url: 'https://example.test/r' });
+    render(<ReportButton scan={scan()} />);
+    await user.click(screen.getByRole('button', { name: /Download PDF/ })); await user.click(screen.getByRole('button', { name: /Download Excel/ }));
+    expect(api.apiRiceScanReport.mock.calls).toEqual([['s1', 'pdf'], ['s1', 'xlsx']]); open.mockRestore();
+  });
 });
 
 describe('history', () => {
@@ -176,12 +198,15 @@ describe('history', () => {
     expect(screen.getByText('88 of 100')).toBeInTheDocument();
   });
 
-  it('compares scans and marks missing figures', async () => {
-    const user = userEvent.setup(); wrap(<RiceAnalyzerPage />, '/rice-analyzer?tab=history');
+  it('compares scans, marks the best and missing figures, and saves the comparison', async () => {
+    const user = userEvent.setup(), open = vi.spyOn(window, 'open').mockReturnValue({ location: {}, close: vi.fn() }); wrap(<RiceAnalyzerPage />, '/rice-analyzer?tab=history');
+    api.apiCompareRiceScans.mockResolvedValue({ scans: [{ id: 's1', scanNumber: 'RSC-2027-000001', reference: 'Bag 4' }, { id: 's2', scanNumber: 'RSC-2027-000002', reference: null }], rows: [{ label: 'Average length, mm', values: [7.1, null], best: [] }, { label: 'Chalky by eye, %', values: [2, 3], best: [0] }] });
     await user.click(await screen.findByRole('checkbox', { name: 'Compare RSC-2027-000001' })); await user.click(screen.getByRole('checkbox', { name: 'Compare RSC-2027-000002' }));
     await user.click(screen.getByRole('button', { name: 'Compare 2 scans' }));
-    const table = screen.getByRole('dialog', { name: 'Compare scans' });
-    expect(within(table).getByText('7.1 mm')).toBeInTheDocument(); expect(within(table).getAllByText('Not available').length).toBeGreaterThan(0);
+    const box = screen.getByRole('dialog', { name: 'Compare scans' });
+    expect(await within(box).findByText('7.1')).toBeInTheDocument(); expect(within(box).getByText('Not available')).toBeInTheDocument(); expect(within(box).getByText('2 (best)')).toBeInTheDocument();
+    expect(api.apiCompareRiceScans).toHaveBeenCalledTimes(1);
+    await user.click(within(box).getByRole('button', { name: 'Download comparison Excel' })); expect(api.apiCompareRiceScans).toHaveBeenLastCalledWith(['s1', 's2'], 'xlsx'); open.mockRestore();
   });
 });
 
